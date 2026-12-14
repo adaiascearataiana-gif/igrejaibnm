@@ -286,5 +286,56 @@
     });
   };
 
+  /* ---------- texto rico (negrito, itálico, listas, links, títulos) ----------
+     Escreve-se simples: **negrito**, _itálico_, linhas começando com "- " viram lista,
+     "## Título" vira título, links http viram clicáveis. Tudo passa por UI.esc antes. */
+  UI.rico = function (texto) {
+    var t = UI.esc(texto || '');
+    if (!t) return '';
+    t = t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+         .replace(/(^|[\s(])_(.+?)_(?=[\s).,;!?]|$)/g, '$1<i>$2</i>')
+         .replace(/(https?:\/\/[^\s<]+)/g, function (m) { return '<a href="' + m + '" target="_blank" rel="noopener">' + m + '</a>'; });
+    var linhas = t.split(/\r?\n/), out = '', lista = false;
+    linhas.forEach(function (l) {
+      var li = /^\s*[-•]\s+(.*)$/.exec(l);
+      if (li) { if (!lista) { out += '<ul>'; lista = true; } out += '<li>' + li[1] + '</li>'; return; }
+      if (lista) { out += '</ul>'; lista = false; }
+      var h = /^\s*#{1,3}\s+(.*)$/.exec(l);
+      if (h) { out += '<h4>' + h[1] + '</h4>'; return; }
+      var q = /^\s*&gt;\s+(.*)$/.exec(l);
+      if (q) { out += '<blockquote>' + q[1] + '</blockquote>'; return; }
+      out += (l.trim() === '' ? '<br>' : '<p>' + l + '</p>');
+    });
+    if (lista) out += '</ul>';
+    return out.replace(/(<br>){2,}/g, '<br>');
+  };
+
+  /* ---------- esqueletos de carregamento ---------- */
+  UI.esqueleto = function (n, altura) {
+    var h = '';
+    for (var i = 0; i < (n || 3); i++) h += '<div class="esqueleto" style="height:' + (altura || 86) + 'px;margin-bottom:10px"></div>';
+    return h;
+  };
+
+  /* ---------- tempo relativo ("há 2 h") ---------- */
+  UI.tempoRelativo = function (iso) {
+    var d = new Date(iso); if (isNaN(d)) return '';
+    var s = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (s < 60) return 'agora';
+    if (s < 3600) return 'há ' + Math.floor(s / 60) + ' min';
+    if (s < 86400) return 'há ' + Math.floor(s / 3600) + ' h';
+    if (s < 86400 * 7) return 'há ' + Math.floor(s / 86400) + ' d';
+    return UI.dataBR(d.toISOString().slice(0, 10));
+  };
+
+  /* ---------- vibração leve ao tocar (quando o aparelho permite) ---------- */
+  UI.vibrar = function (ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) {} };
+
+  /* ---------- barra de progresso ---------- */
+  UI.progresso = function (pct, cor) {
+    pct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    return '<div class="prog"><div class="prog-barra" style="width:' + pct + '%' + (cor ? ';background:' + cor : '') + '"></div></div>';
+  };
+
   window.IBNM.UI = UI;
 })();

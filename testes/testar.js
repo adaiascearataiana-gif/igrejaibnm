@@ -103,7 +103,38 @@ function mockFetch(url, opcoes) {
   ]);
   if (u.includes('/rest/v1/ibnm_palavras')) return resposta([{ id: 'p1', titulo: 'Uma igreja que cuida', autor: 'Pastor Teste', resumo: 'Resumo', texto: 'Texto', data: iso(hoje), publicado: true }]);
   if (u.includes('/rest/v1/ibnm_avisos')) return resposta([{ id: 'a1', titulo: 'Aviso de teste', texto: 'Conteúdo do aviso', urgencia: 'importante' }]);
-  if (u.includes('/rest/v1/ibnm_oracoes')) return resposta([]);
+  if (u.includes('/rest/v1/rpc/ibnm_minhas_secoes')) return resposta(['conteudo', 'comunidade', 'ministerios', 'secretaria', 'financeiro', 'push', 'ebd']);
+  if (u.includes('/rest/v1/rpc/ibnm_dashboard')) return resposta({ membros: 4, novos_mes: 1, aniversariantes_mes: 2, oracoes_abertas: 1, ofertas_mes: 150, ofertas_pendentes: 1, presencas_semana: 10, push: 3, testemunhos_pendentes: 1, inscricoes_abertas: 2 });
+  if (u.includes('/rest/v1/rpc/ibnm_enquete_resultado')) return resposta([{ opcao: 0, votos: 3 }, { opcao: 1, votos: 1 }]);
+  if (u.includes('/rest/v1/rpc/ibnm_inscritos')) return resposta(2);
+  if (u.includes('/rest/v1/rpc/ibnm_fazer_checkin')) return resposta({ ok: true, titulo: 'Culto de teste' });
+  if (u.includes('/rest/v1/rpc/ibnm_membros_resumo')) return resposta([{ id: perfil.id, nome: perfil.nome, foto: '', ministerio: '' }]);
+  if (u.includes('/rest/v1/ibnm_secoes')) return resposta([{ id: 's1', chave: 'conteudo', nome: 'Conteúdo', icone: '📝', descricao: '', tipo: 'painel', ordem: 10 }]);
+  if (u.includes('/rest/v1/ibnm_secao_adms')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_testemunhos')) return resposta([{ id: 't1', user_id: 'x', nome: 'João', titulo: 'Cura', texto: 'Deus me curou', imagem: '', anonimo: false, status: 'aprovado', criado_em: new Date().toISOString() }]);
+  if (u.includes('/rest/v1/ibnm_albuns')) return resposta([{ id: 'al1', titulo: 'Batismo 2026', descricao: '', data: iso(hoje), capa: '', publicado: true }]);
+  if (u.includes('/rest/v1/ibnm_fotos')) return resposta([{ id: 'f1', album_id: 'al1', url: 'https://x/f1.jpg', legenda: 'Foto 1', ordem: 0 }]);
+  if (u.includes('/rest/v1/ibnm_enquetes')) return resposta([{ id: 'en1', pergunta: 'Melhor horário do culto?', opcoes: ['18h', '19h'], ativa: true, encerra_em: null, criado_em: new Date().toISOString() }]);
+  if (u.includes('/rest/v1/ibnm_enquete_votos')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_grupos')) return resposta([{ id: 'g1', nome: 'Louvor', tipo: 'ministerio', descricao: 'Equipe de louvor', lider_nome: 'Ana', lider_id: null, whatsapp: '', dia_semana: 4, hora: '19:30', local: 'Templo', imagem: '', icone: '🎵', ativo: true, ordem: 1 }]);
+  if (u.includes('/rest/v1/ibnm_grupo_membros')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_escalas')) return resposta([{ id: 'es1', grupo_id: 'g1', titulo: 'Culto de domingo', data: iso(new Date(hoje.getTime() + 2 * 864e5)), hora: '18:00', observacao: '', publicado: true }]);
+  if (u.includes('/rest/v1/ibnm_escala_pessoas')) return resposta([{ id: 'ep1', escala_id: 'es1', user_id: perfil.id, nome: perfil.nome, funcao: 'Vocal', confirmado: false, pediu_troca: false }]);
+  if (u.includes('/rest/v1/ibnm_louvor')) return resposta([{ id: 'm1', titulo: 'Grande é o Senhor', artista: 'Adhemar', tom: 'G', categoria: 'adoração', letra: 'Grande é o Senhor', cifra: 'G  D\nGrande', youtube: '', ativo: true }]);
+  if (u.includes('/rest/v1/ibnm_setlists')) return resposta([{ id: 'sl1', data: iso(hoje), titulo: 'Culto', itens: [{ id: 'm1', titulo: 'Grande é o Senhor', tom: 'G' }] }]);
+  if (u.includes('/rest/v1/ibnm_inscricoes')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_presencas')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_checkin_codigos')) return resposta([{ codigo: 'ABCD', titulo: 'Culto', data: iso(hoje) }]);
+  if (u.includes('/rest/v1/ibnm_pessoas')) return resposta([{ id: 'ps1', nome: 'Visitante Teste', telefone: '', situacao: 'visitante', como_conheceu: '', etapas: {}, criado_em: new Date().toISOString() }]);
+  if (u.includes('/rest/v1/ibnm_documentos')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_campanhas')) return resposta([{ id: 'cp1', titulo: 'Missões 2026', descricao: 'Vamos juntos', meta: 1000, arrecadado: 250, imagem: '', inicio: iso(hoje), fim: null, ativa: true, criado_em: new Date().toISOString() }]);
+  if (u.includes('/rest/v1/ibnm_transparencia')) return resposta([{ id: 'tr1', mes: iso(hoje).slice(0, 7) + '-01', entradas: 5000, saidas: 4200, descricao: '', arquivo: '', publicado: true }]);
+  if (u.includes('/rest/v1/ibnm_notificacoes')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_push_assinaturas')) return resposta([]);
+  if (u.includes('/rest/v1/ibnm_favoritos') || u.includes('/rest/v1/ibnm_anotacoes') || u.includes('/rest/v1/ibnm_leitura') || u.includes('/rest/v1/ibnm_erros') || u.includes('/rest/v1/ibnm_oracao_apoios')) return resposta([]);
+  if (u.includes('/biblia/livros.json')) return resposta(JSON.parse(fs.readFileSync(pasta('biblia/livros.json'), 'utf8')));
+  if (u.match(/\/biblia\/[\w]+\.json/)) { const ab = u.match(/\/biblia\/([\w]+)\.json/)[1]; return resposta(JSON.parse(fs.readFileSync(pasta('biblia/' + ab + '.json'), 'utf8'))); }
+  if (u.includes('/rest/v1/ibnm_oracoes')) return resposta([{ id: 'o1', user_id: perfil.id, nome: perfil.nome, pedido: 'Pela minha família', privado: false, anonimo: false, apoios: 2, status: 'orando', resposta: '', testemunho: '', criado_em: new Date().toISOString() }]);
   if (u.includes('/rest/v1/ibnm_ofertas')) return resposta([]);
   if (u.includes('/rest/v1/ibnm_perfis')) return resposta(opcoes && opcoes.method === 'GET' ? [perfil] : [perfil]);
   return resposta([]);
@@ -132,7 +163,9 @@ function criarApp(logado, radioLigada) {
     w.localStorage.setItem('ibnm.sessao.v1', JSON.stringify({ access_token: 'fake', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: perfil.id, email: perfil.email } }));
     w.localStorage.setItem('ibnm.perfil.v1', JSON.stringify(perfil));
   }
-  ['vendor/qrcode.js', 'js/config.js', 'js/db.js', 'js/pix.js', 'js/ui.js', 'js/views.js', 'js/radio.js', 'js/admin.js', 'js/admin-radio.js', 'js/app.js']
+  w.localStorage.setItem('ibnm.boasvindas', '1');
+  w.localStorage.setItem('ibnm.novidades.visto', String(Date.now()));
+  ['vendor/qrcode.js', 'js/config.js', 'js/db.js', 'js/pix.js', 'js/ui.js', 'js/views.js', 'js/radio.js', 'js/admin.js', 'js/admin-radio.js', 'js/admin-extra.js', 'js/biblia.js', 'js/comunidade.js', 'js/ministerios.js', 'js/financeiro.js', 'js/extras.js', 'js/app.js']
     .forEach((f) => w.eval(fs.readFileSync(pasta(f), 'utf8')));
   return w;
 }
@@ -272,7 +305,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms || 60));
     w.App.ir('#/admin'); await espera(200);
     ok(doc.querySelector('#tela').textContent.includes('Painel do administrador'), 'painel do administrador abre');
     const abas = Array.from(doc.querySelectorAll('[data-adm]')).map((b) => b.getAttribute('data-adm'));
-    ok(abas.length === 10, 'painel tem 10 abas de edição');
+    ok(abas.length >= 26, 'painel tem todas as abas da 2.0 (' + abas.length + ')');
     ok(abas.includes('pix') && abas.includes('radio') && abas.includes('eventos'), 'abas de PIX, rádio e agenda');
 
     for (const aba of abas) {
@@ -452,6 +485,146 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms || 60));
     ok(doc.querySelector('#rdCorpo').textContent.includes('Grande é o Senhor'), 'pedidos mostram a música pedida');
     doc.querySelector('[data-rsub="stats"]').click(); await espera(250);
     ok(doc.querySelector('#rdCorpo').textContent.includes('Mais ouvidas'), 'números mostram as mais ouvidas');
+  }
+
+  console.log('\n== 8. Versão 2.0 — Bíblia, comunidade, ministérios, financeiro, extras ==');
+  {
+    const w = criarApp(false);
+    await espera(250);
+    const doc = w.document;
+    const tela = () => doc.querySelector('#tela');
+    ok(!!w.IBNM.Biblia && !!w.IBNM.Comunidade && !!w.IBNM.Ministerios && !!w.IBNM.Financeiro && !!w.IBNM.Extras, 'todos os módulos da 2.0 carregam');
+    ok(doc.documentElement.getAttribute('data-tema') === 'claro', 'tema aplicado (claro por padrão)');
+    ok(!!doc.querySelector('#vdia'), 'início mostra o cartão do versículo do dia');
+    await espera(200);
+    ok(doc.querySelector('#vdia').textContent.length > 40 && !doc.querySelector('#vdia .esqueleto'), 'versículo do dia preenchido a partir da Bíblia local');
+    ok(tela().textContent.includes('Comunidade') && !!tela().querySelector('[data-ir="#/biblia"]'), 'início tem atalhos da Bíblia e comunidade');
+    ok(!!doc.querySelector('#enqInicio .enquete'), 'enquete ativa aparece no início');
+    ok(!!doc.querySelector('#cpInicio .campanha'), 'campanha ativa aparece no início');
+
+    /* Bíblia */
+    w.App.ir('#/biblia'); await espera(250);
+    ok(doc.querySelectorAll('.livro').length === 66, 'Bíblia lista os 66 livros');
+    w.App.ir('#/biblia/sl'); await espera(250);
+    ok(doc.querySelectorAll('.cap').length === 150, 'Salmos tem 150 capítulos');
+    w.App.ir('#/biblia/sl/23'); await espera(300);
+    ok(tela().textContent.includes('O Senhor é o meu pastor') || tela().textContent.toLowerCase().includes('pastor'), 'Salmo 23 abre o texto');
+    ok(doc.querySelectorAll('.vs').length === 6, 'Salmo 23 tem 6 versículos');
+    doc.querySelector('.vs[data-v="1"]').click(); await espera(100);
+    ok(!!doc.querySelector('#modal .folha'), 'tocar no versículo abre as ações');
+    w.IBNM.UI.fecharFolha();
+    w.App.ir('#/biblia/jb/1'); await espera(300);
+    ok(doc.querySelectorAll('.vs').length === 22, 'Jó 1 abre com a abreviação nova (jb)');
+    ok(w.IBNM.Biblia.PLANOS && Object.keys(w.IBNM.Biblia.PLANOS).length >= 5, 'há pelo menos 5 planos de leitura');
+    ok(w.IBNM.Biblia.diasDoPlano('salmos30').length === 30, 'plano Salmos em 30 dias tem 30 dias');
+
+    /* públicas da comunidade */
+    w.App.ir('#/grupos'); await espera(250);
+    ok(tela().textContent.includes('Louvor') && tela().textContent.includes('Ana'), 'grupos listam o ministério e o líder');
+    w.App.ir('#/enquetes'); await espera(250);
+    ok(doc.querySelectorAll('.enq-op').length === 2, 'enquete mostra as 2 opções para votar');
+    w.App.ir('#/galeria'); await espera(250);
+    ok(doc.querySelectorAll('.album').length === 1, 'galeria lista o álbum');
+    w.App.ir('#/galeria/al1'); await espera(250);
+    ok(doc.querySelectorAll('.foto').length === 1, 'álbum mostra as fotos');
+    w.App.ir('#/campanhas'); await espera(250);
+    ok(tela().textContent.includes('Missões 2026') && tela().textContent.includes('25%'), 'campanha mostra a meta e o percentual');
+    w.App.ir('#/aovivo'); await espera(150);
+    ok(tela().textContent.includes('YouTube'), 'tela ao vivo com link do YouTube');
+    w.App.ir('#/visitante'); await espera(150);
+    ok(!!doc.querySelector('#vsNome'), 'formulário de visitante é público');
+    w.App.ir('#/instalar'); await espera(150);
+    ok(tela().textContent.includes('Instalar o app'), 'tela de instalação');
+    w.App.ir('#/buscar'); await espera(150);
+    doc.querySelector('#bq').value = 'esperan';
+    doc.querySelector('#bq').dispatchEvent(new w.Event('input')); await espera(50);
+    ok(doc.querySelector('#bres').textContent.includes('A esperança que não decepciona'), 'busca encontra o devocional');
+    w.App.ir('#/privacidade'); await espera(150);
+    ok(tela().textContent.includes('LGPD'), 'tela de privacidade');
+    w.App.ir('#/notificacoes'); await espera(200);
+    ok(tela().textContent.includes('Notificações no celular'), 'tela de notificações');
+    w.IBNM.Extras.Tema.aplicar('escuro');
+    ok(doc.documentElement.getAttribute('data-tema') === 'escuro' && w.localStorage.getItem('ibnm.tema') === 'escuro', 'modo escuro liga e fica salvo');
+    w.IBNM.Extras.Tema.aplicar('claro');
+
+    /* gate: novas telas de membro */
+    ok(w.IBNM.Views.precisaLogin('escalas') && w.IBNM.Views.precisaLogin('minhasofertas') && w.IBNM.Views.precisaLogin('carteirinha') && w.IBNM.Views.precisaLogin('checkin'), 'escalas, minhas ofertas, carteirinha e presença pedem login');
+    ok(!w.IBNM.Views.precisaLogin('biblia') && !w.IBNM.Views.precisaLogin('galeria') && !w.IBNM.Views.precisaLogin('campanhas'), 'Bíblia, galeria e campanhas são públicas');
+    w.App.ir('#/escalas'); await espera(150);
+    ok(w.location.hash === '#/entrar', 'visitante é levado ao login nas escalas');
+
+    /* marcação rica */
+    ok(w.IBNM.UI.rico('**forte** e _leve_\n- item') .includes('<b>forte</b>') && w.IBNM.UI.rico('- a\n- b').includes('<li>'), 'texto com negrito e listas vira HTML');
+    ok(!w.IBNM.UI.rico('<script>x</script>').includes('<script>'), 'marcação rica escapa HTML perigoso');
+  }
+
+  console.log('\n== 9. Versão 2.0 — membro logado ==');
+  {
+    const w = criarApp(true);
+    await espera(300);
+    const doc = w.document;
+    const tela = () => doc.querySelector('#tela');
+    w.App.ir('#/oracao'); await espera(250);
+    ok(!!doc.querySelector('#orTexto') && !!doc.querySelector('#orAnon'), 'oração tem opção de anônimo');
+    doc.querySelector('[data-aba="mural"]').click(); await espera(250);
+    ok(tela().textContent.includes('Pela minha família') && !!doc.querySelector('[data-apoio]'), 'mural da igreja com botão Estou orando');
+    doc.querySelector('[data-aba="meus"]').click(); await espera(250);
+    ok(!!doc.querySelector('[data-test]'), 'meus pedidos têm "Deus respondeu?"');
+    w.App.ir('#/escalas'); await espera(300);
+    ok(tela().textContent.includes('Culto de domingo') && !!doc.querySelector('[data-conf]'), 'minhas escalas com botão de confirmar');
+    w.App.ir('#/louvor'); await espera(300);
+    ok(tela().textContent.includes('Grande é o Senhor'), 'repertório lista a música');
+    doc.querySelector('[data-mus]').click(); await espera(100);
+    ok(!!doc.querySelector('#lvTexto') && !!doc.querySelector('[data-m="cifra"]'), 'música abre com letra e aba de cifra');
+    w.IBNM.UI.fecharFolha();
+    w.App.ir('#/testemunhos'); await espera(300);
+    ok(tela().textContent.includes('Deus me curou') && !!doc.querySelector('#tNovo'), 'testemunhos aprovados aparecem e dá para enviar');
+    w.App.ir('#/minhasofertas'); await espera(250);
+    ok(tela().textContent.includes('Nenhuma oferta registrada') || tela().textContent.includes('Total em'), 'histórico de ofertas abre');
+    w.App.ir('#/carteirinha'); await espera(200);
+    ok(!!doc.querySelector('.cartao-membro') && tela().textContent.includes('Maria da Silva'), 'carteirinha digital com o nome');
+    w.App.ir('#/checkin'); await espera(200);
+    doc.querySelector('#ckCod').value = 'ABCD';
+    doc.querySelector('#ckOk').click(); await espera(200);
+    ok(doc.querySelector('#ckMsg').textContent.includes('Presença confirmada'), 'check-in confirma presença');
+    w.App.ir('#/inscricoes'); await espera(200);
+    ok(tela().textContent.includes('Minhas inscrições'), 'tela de inscrições do membro');
+    w.App.ir('#/pastor'); await espera(200);
+    ok(!!doc.querySelector('#fpOk'), 'fale com o pastor permite mensagem em sigilo');
+    w.App.ir('#/transparencia'); await espera(250);
+    ok(tela().textContent.includes('Entradas'), 'transparência mostra entradas e saídas');
+    w.App.ir('#/perfil'); await espera(200);
+    ok(!!doc.querySelector('#pEC') && !!doc.querySelector('#pDesde') && !!doc.querySelector('#pFoto'), 'perfil com estado civil, membro desde e foto');
+    w.App.ir('#/mais'); await espera(200);
+    ok(doc.querySelectorAll('.menu-grupo').length >= 6 && tela().textContent.includes('Bíblia') && tela().textContent.includes('Escalas'), 'menu Mais agrupado com as novas entradas');
+
+    /* agenda: evento com inscrição */
+    w.IBNM.Views.Estado.eventos.push({ id: 'e9', titulo: 'Retiro de Carnaval', descricao: 'Inscreva-se', categoria: 'especial', recorrente: false, data: iso(new Date(hoje.getTime() + 2 * 864e5)), hora: '08:00', local: 'Sítio', publicado: true, inscricao: true, vagas: 50, valor: 120 });
+    w.App.ir('#/agenda'); await espera(200);
+    const ev = Array.from(doc.querySelectorAll('[data-evento]')).filter((e) => e.getAttribute('data-evento') === 'e9')[0];
+    ok(!!ev, 'evento com inscrição aparece na agenda');
+    if (ev) { ev.click(); await espera(250); }
+    ok(!!doc.querySelector('#inscBox') && doc.querySelector('#inscVagas').textContent.includes('48'), 'detalhe do evento mostra inscrição e vagas restantes');
+    w.IBNM.UI.fecharFolha();
+
+    /* painel: abas novas */
+    w.App.ir('#/admin'); await espera(300);
+    const abasNovas = ['painel', 'aovivo', 'testemunhos', 'galeria', 'enquetes', 'grupos', 'escalas', 'louvor', 'setlists', 'pessoas', 'inscricoes', 'presenca', 'documentos', 'campanhas', 'transparencia', 'push', 'permissoes', 'erros'];
+    for (const aba of abasNovas) {
+      const b = doc.querySelector('[data-adm="' + aba + '"]');
+      ok(!!b, 'painel tem a aba "' + aba + '"');
+      if (!b) continue;
+      b.click(); await espera(250);
+      ok(doc.querySelector('#admCorpo').childElementCount > 0 && !doc.querySelector('#admCorpo .msg-erro'), 'aba "' + aba + '" carrega sem erro');
+    }
+    doc.querySelector('[data-adm="eventos"]').click(); await espera(250);
+    doc.querySelector('[data-edit-ev]') && doc.querySelector('[data-edit-ev]').click(); await espera(150);
+    ok(!!doc.querySelector('#evInsc') && !!doc.querySelector('#evLink'), 'editor de evento tem inscrição e link');
+    w.IBNM.UI.fecharFolha();
+    doc.querySelector('[data-adm="avisos"]').click(); await espera(250);
+    doc.querySelector('#avNovo').click(); await espera(150);
+    ok(!!doc.querySelector('#avFix') && !!doc.querySelector('#avImagem'), 'editor de aviso tem fixar e imagem');
+    w.IBNM.UI.fecharFolha();
   }
 
   console.log('\n' + (falhas ? '❌ ' + falhas + ' verificação(ões) falharam' : '✅ TODOS OS TESTES PASSARAM'));
