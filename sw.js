@@ -1,11 +1,17 @@
 /* Service Worker — app da Igreja Batista em Nova Metrópole
    Guarda o app no celular para abrir rápido e funcionar sem internet. */
-var CACHE = 'ibnm-app-1.1.0';
+var CACHE = 'ibnm-app-1.2.0';
 var SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './css/app.css',
+  './fonts/inter-latin-wght-normal.woff2',
+  './fonts/inter-latin-wght-italic.woff2',
+  './fonts/montserrat-latin-wght-normal.woff2',
+  './fonts/fraunces-latin-wght-normal.woff2',
+  './fonts/fraunces-latin-wght-italic.woff2',
+  './fonts/fraunces-latin-ext-wght-normal.woff2',
   './js/config.js',
   './js/db.js',
   './js/pix.js',
