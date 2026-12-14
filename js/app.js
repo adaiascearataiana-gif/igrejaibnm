@@ -54,6 +54,29 @@
 
   function render() {
     var rota = rotaLimpa();
+
+    /* o aviso "Entre para acessar" só vale enquanto a pessoa está na tela de entrar.
+       O destino de volta fica guardado até alguém entrar (também no login com Google,
+       que sai da página e volta com a sessão pronta) — mas é esquecido se a pessoa
+       desistir e seguir navegando sem conta. */
+    if (rota !== 'entrar') {
+      try {
+        sessionStorage.removeItem('ibnm.querLogin');
+        if (!Auth.logado()) sessionStorage.removeItem('ibnm.depoisLogin');
+      } catch (e) {}
+    }
+
+    /* GATE: sem login, as telas do membro levam para a tela de entrar.
+       Depois de entrar, a pessoa volta direto para a tela que queria. */
+    if (Views.precisaLogin(rota)) {
+      try {
+        sessionStorage.setItem('ibnm.depoisLogin', '#/' + rota);
+        sessionStorage.setItem('ibnm.querLogin', rota);
+      } catch (e) {}
+      ir('#/entrar');
+      return;
+    }
+
     App.rotaAtual = rota;
     var tela = document.getElementById('tela');
     if (!tela) return;
@@ -158,6 +181,14 @@
     if (retorno && retorno.ok === false) {
       setTimeout(function () { UI.toast(retorno.erro || 'Não foi possível entrar com o Google.'); }, 700);
     }
+    /* quem entrou pelo Google volta direto para a tela que queria */
+    if (retorno && retorno.ok) {
+      var destinoGoogle = '';
+      try { destinoGoogle = sessionStorage.getItem('ibnm.depoisLogin') || ''; sessionStorage.removeItem('ibnm.depoisLogin'); } catch (e) {}
+      if (destinoGoogle && location.hash !== destinoGoogle) {
+        try { history.replaceState(null, '', location.pathname + location.search + destinoGoogle); } catch (e) { location.hash = destinoGoogle; }
+      }
+    }
 
     /* primeira pintura com o que estiver salvo */
     Views.usarCache();
@@ -193,6 +224,11 @@
       var alvo = ev.target.closest ? ev.target.closest('[data-ir]') : null;
       if (alvo) {
         ev.preventDefault();
+        /* botões "Entrar para..." guardam para onde voltar depois do login */
+        var voltar = alvo.getAttribute('data-voltar');
+        if (voltar && !Auth.logado()) {
+          try { sessionStorage.setItem('ibnm.depoisLogin', voltar); } catch (e) {}
+        }
         ir(alvo.getAttribute('data-ir'));
       }
     });
@@ -238,6 +274,7 @@
 
   App.ir = ir;
   App.render = render;
+  App.rotaLimpa = rotaLimpa;
   App.atualizarTopo = atualizarTopo;
   App.recarregar = recarregar;
   App.aplicarConfig = aplicarConfig;

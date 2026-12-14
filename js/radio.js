@@ -739,7 +739,7 @@
     if (!box) return;
     if (!Auth.logado()) {
       box.innerHTML = '<p class="small" style="margin:0 0 10px">Entre no app para pedir uma música ou mandar uma dedicatória para a igreja.</p>' +
-        '<button class="btn btn-dourado btn-bloco" data-ir="#/entrar">Entrar para pedir uma música</button>';
+        '<button class="btn btn-dourado btn-bloco" data-ir="#/entrar" data-voltar="#/radio">Entrar para pedir uma música</button>';
       return;
     }
     box.innerHTML =

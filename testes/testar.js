@@ -183,11 +183,6 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms || 60));
     btnMes.click(); await espera(80);
     ok(doc.querySelectorAll('.cal-dia').length >= 28, 'agenda mensal mostra o calendário');
 
-    w.App.ir('#/oferta'); await espera(80);
-    ok(!!doc.querySelector('#pixQr svg'), 'tela de oferta gera o QR Code');
-    ok(doc.querySelector('#pixChave').textContent.includes('99999'), 'mostra a chave PIX');
-    ok(doc.querySelector('#tela').textContent.includes('Entrar para registrar'), 'visitante é convidado a entrar');
-
     w.App.ir('#/igreja'); await espera(60);
     ok(doc.querySelector('#tela').textContent.includes('Rua das Flores'), 'página da igreja mostra o endereço');
     ok(doc.querySelector('#tela').innerHTML.includes('instagram.com/ibnm'), 'link do Instagram');
@@ -202,6 +197,68 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms || 60));
     w.App.ir('#/mais'); await espera(60);
     ok(doc.querySelector('#tela').textContent.includes('Como usar o app'), 'menu Mais tem ajuda');
     ok(doc.querySelector('#tela').textContent.includes('Tamanho da letra'), 'menu Mais tem tamanho da letra');
+    ok(!doc.querySelector('[data-acao="sair"]'), 'visitante não vê o botão Sair da conta');
+    ok(doc.querySelector('#tela').textContent.includes('Entrar ou criar conta'), 'visitante vê o convite para entrar');
+
+    /* tela inicial: palavra pastoral fica reservada para quem entrou */
+    w.App.ir('#/inicio'); await espera(80);
+    ok(doc.querySelector('#tela').textContent.includes('Entre na sua conta para ler'), 'palavra pastoral vira convite para visitante');
+    ok(!doc.querySelector('#tela [data-palavra]'), 'conteúdo da palavra pastoral não aparece para visitante');
+  }
+
+  console.log('\n== 2b. Gate de login (opção parcial) ==');
+  {
+    const w = criarApp(false);
+    await espera(120);
+    const doc = w.document;
+
+    /* só o que é público fica aberto */
+    ok(w.IBNM.Views.precisaLogin('devocional') === false, 'devocional é público');
+    ok(w.IBNM.Views.precisaLogin('agenda') === false, 'agenda é pública');
+    ok(w.IBNM.Views.precisaLogin('radio') === false, 'rádio é pública');
+    ok(w.IBNM.Views.precisaLogin('igreja') === false, 'nossa igreja é pública');
+    ok(w.IBNM.Views.precisaLogin('ajuda') === false, 'ajuda é pública');
+    ok(w.IBNM.Views.precisaLogin('oferta') === true, 'oferta pede login');
+    ok(w.IBNM.Views.precisaLogin('oracao') === true, 'oração pede login');
+    ok(w.IBNM.Views.precisaLogin('palavra') === true, 'palavra pastoral pede login');
+    ok(w.IBNM.Views.precisaLogin('programacoes') === true, 'programações pedem login');
+    ok(w.IBNM.Views.precisaLogin('perfil') === true, 'perfil pede login');
+    ok(w.IBNM.Views.precisaLogin('admin') === true, 'painel pede login');
+
+    w.App.ir('#/oferta'); await espera(120);
+    ok(w.location.hash === '#/entrar', 'visitante que abre Ofertar vai para a tela de entrar');
+    ok(doc.querySelector('#tela').textContent.includes('Entre para acessar: Ofertas'), 'aviso diz qual tela pede login');
+    ok(!!doc.querySelector('#lEmail') && !doc.querySelector('#pixQr'), 'tela de login aparece no lugar da oferta');
+
+    w.App.ir('#/perfil'); await espera(100);
+    ok(w.location.hash === '#/entrar', 'visitante que abre Meu perfil vai para a tela de entrar');
+    w.App.ir('#/admin'); await espera(100);
+    ok(w.location.hash === '#/entrar', 'visitante que abre o painel vai para a tela de entrar');
+    w.App.ir('#/oracao'); await espera(100);
+    ok(w.location.hash === '#/entrar' && doc.querySelector('#tela').textContent.includes('Entre para acessar: Pedido de oração'), 'pedido de oração barra o visitante');
+
+    /* visitante que segue navegando sem entrar não fica preso na tela de entrar */
+    w.App.ir('#/inicio'); await espera(100);
+    ok(w.location.hash === '#/inicio' && !!doc.querySelector('#heroEntrar'), 'visitante pode voltar ao início sem entrar');
+
+    /* entra e volta direto para a tela que queria */
+    w.App.ir('#/oracao'); await espera(100);
+    ok(w.location.hash === '#/entrar', 'ao voltar para a área do membro, pede login de novo');
+    doc.querySelector('#lEmail').value = 'maria@teste.com';
+    doc.querySelector('#lSenha').value = '123456';
+    doc.querySelector('#lEntrar').click(); await espera(500);
+    ok(w.IBNM.DB.Auth.logado() === true, 'login pela tela de entrar funciona');
+    ok(w.location.hash === '#/oracao', 'depois de entrar volta para a tela que a pessoa queria');
+    ok(!!doc.querySelector('#orTexto'), 'a tela pedida (oração) abre para o membro');
+
+    /* visitante que desiste e segue navegando não fica com destino guardado */
+    const w2 = criarApp(false);
+    await espera(100);
+    w2.App.ir('#/oitava'); await espera(50);
+    w2.App.ir('#/oferta'); await espera(100);
+    w2.App.ir('#/inicio'); await espera(100);
+    ok(w2.location.hash === '#/inicio', 'visitante continua navegando livremente');
+    ok(w2.document.querySelector('#tela').textContent.includes('Entrar no app da igreja'), 'início mostra o botão Entrar para o visitante');
   }
 
   console.log('\n== 3. Membro logado (administrador) ==');
@@ -247,6 +304,22 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms || 60));
 
     w.App.ir('#/oracao'); await espera(120);
     ok(!!doc.querySelector('#orTexto'), 'formulário de pedido de oração');
+
+    /* Sair da conta: botão no Perfil e no menu Mais */
+    w.App.ir('#/mais'); await espera(120);
+    const sairMais = doc.querySelector('[data-acao="sair"]');
+    ok(!!sairMais && sairMais.textContent.includes('Sair da conta'), 'menu Mais tem Sair da conta para quem está logado');
+    ok(!doc.querySelector('#tela').textContent.includes('Entrar ou criar conta'), 'membro logado não vê Entrar ou criar conta');
+
+    w.App.ir('#/perfil'); await espera(120);
+    ok(!!doc.querySelector('#pSair'), 'botão Sair no topo do perfil');
+    doc.querySelector('#pSair').click(); await espera(80);
+    ok(!!doc.querySelector('#cfSim'), 'pede confirmação antes de sair');
+    doc.querySelector('#cfSim').click(); await espera(300);
+    ok(w.IBNM.DB.Auth.logado() === false, 'sessão encerrada ao confirmar');
+    ok(w.location.hash === '#/inicio', 'volta para o início público');
+    ok(!!doc.querySelector('#heroEntrar'), 'visitante volta a ver o botão Entrar no início');
+    ok(!doc.querySelector('#saudacao').textContent.includes('Maria'), 'o nome some do topo depois de sair');
   }
 
   console.log('\n== 4. Tamanho da letra ==');

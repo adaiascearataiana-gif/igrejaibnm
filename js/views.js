@@ -25,6 +25,26 @@
   function cfgLinks() { return (config().links) || {}; }
 
   /* ============================================================
+     ACESSO — o que é público e o que pede login
+     Qualquer pessoa vê: início, devocional, agenda, rádio, nossa igreja,
+     ajuda e o menu Mais. O resto pede conta (opção "gate parcial").
+     ============================================================ */
+  var ROTAS_COM_LOGIN = {
+    programacoes: 'Programações e atividades',
+    palavra: 'Palavra pastoral',
+    oferta: 'Ofertas',
+    oracao: 'Pedido de oração',
+    perfil: 'Meu perfil',
+    admin: 'Painel do administrador'
+  };
+
+  function precisaLogin(rota) {
+    return !Auth.logado() && !!ROTAS_COM_LOGIN[rota];
+  }
+
+  function tituloRotaComLogin(rota) { return ROTAS_COM_LOGIN[rota] || ''; }
+
+  /* ============================================================
      CARREGAR DADOS (com cache para funcionar sem internet)
      ============================================================ */
   function carregarTudo() {
@@ -282,8 +302,8 @@
       html += '</section>';
     }
 
-    /* palavra pastoral */
-    if (palavra) {
+    /* palavra pastoral — área do membro: visitante vê o convite para entrar */
+    if (palavra && Auth.logado()) {
       html += '<section class="secao"><div class="sec-topo"><h3 class="sec-titulo">Palavra pastoral</h3>' +
         '<button class="sec-link" data-ir="#/palavra">Ver todas</button></div>' +
         '<div class="card card-clicavel" data-palavra="' + UI.esc(palavra.id) + '">' +
@@ -293,10 +313,20 @@
         '<p>' + UI.esc(palavra.resumo || String(palavra.texto || '').slice(0, 90) + '…') + '</p>' +
         '<small>' + UI.esc(palavra.autor || 'Pastor') + ' • ' + UI.esc(UI.dataBR(palavra.data)) + '</small></div>' +
         '</div></div></section>';
+    } else if (palavra) {
+      html += '<section class="secao"><div class="sec-topo"><h3 class="sec-titulo">Palavra pastoral</h3>' +
+        '<button class="sec-link" data-ir="#/palavra">Ver todas</button></div>' +
+        '<div class="card card-clicavel" data-ir="#/palavra">' +
+        '<div class="palavra-card">' +
+        '<div style="width:62px;height:62px;border-radius:14px;background:var(--verde-claro);display:grid;place-items:center;font-size:1.5rem;flex:none">🔐</div>' +
+        '<div><h4>Mensagens do pastor</h4>' +
+        '<p>Entre na sua conta para ler as palavras pastorais.</p>' +
+        '<small>Toque para entrar</small></div>' +
+        '</div></div></section>';
     }
 
-    /* aniversariantes */
-    if (aniv.length) {
+    /* aniversariantes (área do membro) */
+    if (aniv.length && Auth.logado()) {
       var mes = UI.MESES[new Date().getMonth()];
       html += '<section class="secao"><div class="sec-topo"><h3 class="sec-titulo">Aniversariantes de ' + mes + '</h3></div>' +
         '<div class="aniv">' + aniv.slice(0, 8).map(function (a) {
@@ -982,11 +1012,12 @@
     if (Auth.logado()) itens.push({ ic: '👤', t: 'Meu perfil', s: 'Seus dados e senha', ir: '#/perfil' });
     else itens.push({ ic: '🔑', t: 'Entrar ou criar conta', s: 'Acesse todos os recursos', ir: '#/entrar' });
     if (adm) itens.push({ ic: '🛠️', t: 'Painel do administrador', s: 'Editar tudo no app', ir: '#/admin', destaque: true });
+    if (Auth.logado()) itens.push({ ic: '🚪', t: 'Sair da conta', s: 'Encerrar este acesso neste aparelho', acao: 'sair', perigo: true });
 
     var html = '<div class="detalhe-topo"><button class="voltar" data-ir="#/inicio">← Início</button></div>' +
       '<h2 style="font-size:1.2rem;margin:0 0 12px">Mais</h2><div class="menu-lista">' +
       itens.map(function (i) {
-        return '<button class="menu-item" ' + (i.ir ? 'data-ir="' + i.ir + '"' : 'data-acao="' + i.acao + '"') + '>' +
+        return '<button class="menu-item' + (i.perigo ? ' perigo' : '') + '" ' + (i.ir ? 'data-ir="' + i.ir + '"' : 'data-acao="' + i.acao + '"') + '>' +
           '<span class="ic">' + i.ic + '</span><span class="tx"><b>' + i.t + '</b><small>' + i.s + '</small></span>' +
           '<span class="seta">›</span></button>';
       }).join('') + '</div>' +
@@ -999,6 +1030,7 @@
           b.onclick = function () {
             var a = b.getAttribute('data-acao');
             if (a === 'fonte') UI.escolherFonte();
+            if (a === 'sair') sairDaConta();
             if (a === 'radio' && window.App) window.App.tocarRadio(true);
           };
         });
@@ -1029,17 +1061,30 @@
      ============================================================ */
   var LoginAba = 'entrar';
 
+  /* Depois de entrar/criar conta: volta para a tela que a pessoa queria
+     (ex.: #/oferta) ou para o início. */
+  function irDepoisDoLogin(padrao) {
+    var destino = '';
+    try { destino = sessionStorage.getItem('ibnm.depoisLogin') || ''; sessionStorage.removeItem('ibnm.depoisLogin'); } catch (e) {}
+    window.App.ir(destino || padrao || '#/inicio');
+    window.App.atualizarTopo();
+  }
+
   function entrar() {
     if (Auth.logado()) {
-      window.App.ir('#/perfil');
+      irDepoisDoLogin('#/perfil');
       return { html: '' };
     }
+    var aviso = '';
+    try { aviso = tituloRotaComLogin(sessionStorage.getItem('ibnm.querLogin') || ''); } catch (e) {}
     var html = '<div class="login-tela">' +
       '<div class="login-capa">' +
       '<img src="icons/icon-192.png" alt="IBNM">' +
       '<h1>' + UI.esc(config().nome || 'Igreja Batista em Nova Metrópole') + '</h1>' +
       '<p>Acesse para acompanhar a vida da igreja</p>' +
       '</div>' +
+      (aviso ? '<div class="aviso login-aviso"><span class="aviso-ic">🔐</span><div><b>Entre para acessar: ' + UI.esc(aviso) + '</b>' +
+        '<p>Use sua conta ou crie uma agora — depois de entrar você volta direto para esta tela.</p></div></div>' : '') +
       '<div class="card">' +
       '<div class="abas">' +
       '<button data-aba="entrar" class="' + (LoginAba === 'entrar' ? 'on' : '') + '">Entrar</button>' +
@@ -1075,15 +1120,23 @@
 
     html += '<div id="lMsg"></div>' +
       '</div>' +
-      '<div class="txt-c mt14"><button class="link-fino" data-ir="#/inicio">Continuar sem entrar (ver igreja)</button></div>' +
+      '<div class="txt-c mt14"><button class="link-fino" id="lContinuar">Continuar sem entrar (ver a igreja)</button></div>' +
       '</div>';
 
     return {
       html: html,
       montar: function (raiz) {
         UI.$$('[data-aba]', raiz).forEach(function (b) {
-          b.onclick = function () { LoginAba = b.getAttribute('data-aba'); window.App.ir('#/entrar'); };
+          b.onclick = function () {
+            LoginAba = b.getAttribute('data-aba');
+            window.App.render();
+          };
         });
+        var cont = document.getElementById('lContinuar');
+        if (cont) cont.onclick = function () {
+          try { sessionStorage.removeItem('ibnm.depoisLogin'); sessionStorage.removeItem('ibnm.querLogin'); } catch (e) {}
+          window.App.ir('#/inicio');
+        };
         var msg = document.getElementById('lMsg');
         var avisar = function (t, ok) {
           if (!msg) return;
@@ -1106,8 +1159,7 @@
             return DB.garantirPerfil();
           }).then(function () {
             UI.toast('Bem-vindo(a)!');
-            window.App.ir('#/inicio');
-            window.App.atualizarTopo();
+            irDepoisDoLogin();
           }).catch(function (e) {
             avisar(e.message || 'Não foi possível entrar.');
             btnE.disabled = false; btnE.textContent = 'Entrar';
@@ -1207,8 +1259,7 @@
                 return DB.garantirPerfil();
               }).then(function () {
                 UI.toast('Conta criada. Que alegria ter você aqui! 🎉');
-                window.App.ir('#/inicio');
-                window.App.atualizarTopo();
+                irDepoisDoLogin();
               });
             })
             .catch(function (e) {
@@ -1218,6 +1269,22 @@
         };
       }
     };
+  }
+
+  /* ============================================================
+     SAIR DA CONTA (botão do Perfil e item do menu Mais)
+     ============================================================ */
+  function sairDaConta() {
+    return UI.confirmar('Sair da conta', 'Você vai precisar entrar novamente para ver seus dados e registrar ofertas.', 'Sair', true).then(function (ok) {
+      if (!ok) return false;
+      return Auth.sair().then(function () {
+        try { sessionStorage.removeItem('ibnm.querLogin'); } catch (e) {}
+        window.App.ir('#/inicio');
+        window.App.atualizarTopo();
+        UI.toast('Você saiu da conta.');
+        return true;
+      });
+    });
   }
 
   /* ============================================================
@@ -1265,16 +1332,7 @@
     return {
       html: html,
       montar: function (raiz) {
-        document.getElementById('pSair').onclick = function () {
-          UI.confirmar('Sair do app', 'Você vai precisar entrar novamente para ver seus dados.', 'Sair', true).then(function (ok) {
-            if (!ok) return;
-            Auth.sair().then(function () {
-              window.App.ir('#/inicio');
-              window.App.atualizarTopo();
-              UI.toast('Você saiu.');
-            });
-          });
-        };
+        document.getElementById('pSair').onclick = sairDaConta;
         document.getElementById('pSalvar').onclick = function () {
           var b = this;
           var msg = document.getElementById('pMsg');
@@ -1356,6 +1414,9 @@
     igreja: igreja,
     mais: mais,
     ajuda: ajuda,
+    precisaLogin: precisaLogin,
+    tituloRotaComLogin: tituloRotaComLogin,
+    sairDaConta: sairDaConta,
     entrar: entrar,
     perfil: perfil,
     ocorrencias: ocorrencias,
