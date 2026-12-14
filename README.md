@@ -15,6 +15,11 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 > pedidos de oração, aniversariantes, oferta por PIX (com QR Code), painel do administrador,
 > tamanhos de letra e a **rádio online completa** (programação, grade, pedidos e painel).
 >
+> **Versão 1.3:** botão **Sair da conta** no menu Mais (e no Perfil) e **acesso com login nas
+> áreas do membro** — sem conta, a pessoa vê início, devocional, agenda, rádio, nossa igreja,
+> ajuda e o menu Mais; Ofertar, Pedido de oração, Palavra pastoral, Programações, Perfil e o
+> painel pedem login e, depois de entrar, voltam direto para a tela que a pessoa queria.
+>
 > **Versão 1.2:** imagem oficial do app (o logo da igreja) como ícone, cor principal e imagem
 > do topo da tela inicial; fontes próprias (funcionam sem internet); visual renovado; e a
 > **Rádio IBNM já ligada** com 15 músicas na playlist "Programação IBNM".
@@ -33,6 +38,7 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 | Rádio online | ✅ ligada no Supabase — 15 músicas na playlist "Programação IBNM" (seção 3) |
 | Banco da rádio (`sql/02-radio.sql`) | ✅ aplicado no Supabase (7 tabelas, pasta `radio` no Storage) |
 | Imagem oficial do app | ✅ logo da igreja em todos os ícones, cor principal e topo da tela inicial |
+| Acesso (v1.3) | ✅ áreas do membro pedem login (gate parcial); botão Sair da conta no Mais e no Perfil |
 
 ---
 
@@ -307,7 +313,8 @@ node testes/testar.js        # roda os testes automáticos (precisa de Node)
 ```
 
 O teste confere: login, telas, agenda da semana e do mês, QR Code do PIX,
-painel do administrador (10 abas), a rádio (motor de programação, player e painel) e os 4 tamanhos de letra.
+painel do administrador (10 abas), a rádio (motor de programação, player e painel),
+os 4 tamanhos de letra, o gate de login (o que é público e o que pede conta) e o botão Sair da conta.
 
 ---
 
@@ -333,6 +340,17 @@ sql/02-radio.sql    banco da rádio (rodar depois do 01)
 testes/testar.js    testes automáticos
 ```
 
+### Acesso com login (versão 1.3)
+
+- **Público (sem conta):** início, devocional, agenda, rádio, nossa igreja, ajuda e menu Mais.
+- **Pedem login:** ofertar, pedido de oração, palavra pastoral, programações e atividades,
+  meu perfil e painel do administrador. Quem tenta abrir sem conta vai para a tela de entrar
+  com o aviso "Entre para acessar: …" e, depois de entrar (ou criar conta), volta direto para
+  a tela que queria. O login com Google também volta para a tela certa.
+- **Sair da conta:** item vermelho **🚪 Sair da conta** no menu **Mais** (só para quem está
+  logado) e botão **Sair** no topo de **Meu perfil**. Pede confirmação e volta ao início.
+- Para mudar quem é público ou pede login: edite `ROTAS_COM_LOGIN` no início de `js/views.js`.
+
 ### Identidade visual (versão 1.2)
 
 - **Imagem oficial**: o logo da igreja (gradiente verde-água → azul) está em todos os ícones
@@ -354,6 +372,7 @@ testes/testar.js    testes automáticos
 - Plano de leitura da Bíblia e versículo do dia automático.
 - Transmissão ao vivo do culto com vídeo dentro do app (a rádio já transmite o áudio ao vivo).
 - Cadastro de visitantes e acompanhamento de discipulado.
+- Login obrigatório para tudo (hoje é parcial, só as áreas do membro pedem conta).
 - Relatórios de ofertas por mês e por tipo (dízimo, oferta, missões).
 - Área de células/pequenos grupos com endereço e líder.
 
