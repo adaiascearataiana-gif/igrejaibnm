@@ -13,7 +13,7 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 > Já vem com: login por e-mail e Google, cadastro com data de nascimento e endereço,
 > devocional do dia, agenda semanal e mensal, programações, atividades, palavra pastoral,
 > pedidos de oração, aniversariantes, oferta por PIX (com QR Code), painel do administrador,
-> tamanhos de letra e a **rádio da igreja pronta, mas desligada**.
+> tamanhos de letra e a **rádio online completa** (programação, grade, pedidos e painel).
 
 ---
 
@@ -26,7 +26,7 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 | Login por e-mail e senha | ✅ ativado |
 | App completo (telas, PIX, QR Code, rádio) | ✅ neste repositório |
 | Endereços de retorno do login | ✅ liberados para o GitHub Pages |
-| Rádio | ⏸️ pronta e **desligada** — liga quando você quiser |
+| Rádio online | ✅ no código — falta rodar `sql/02-radio.sql` e ligar no painel (seção 3) |
 
 ---
 
@@ -53,16 +53,47 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 
 ---
 
-## 3. Como ligar a rádio (quando você mandar)
+## 3. Rádio online da igreja (versão 1.1)
 
-1. Entre como administrador → **Painel → 📻 Rádio**.
-2. Cole o **link do áudio** da rádio (ex.: `https://servidor.com:8000/radio.mp3`).
-3. Nome, imagem da capa (link) e mensagem (opcional).
-4. Ligue a chave **“Rádio da igreja ligada”** e toque em **Salvar**.
-5. No mesmo instante aparece um player em todas as telas do app, com botão de play.
-6. Para desligar depois: desligue a mesma chave.
+A rádio toca **sozinha, 24 horas**, com a programação que você montar. Todos os ouvintes
+escutam a mesma música ao mesmo tempo (como numa rádio de verdade): quem aperta o play
+entra no ponto certo da música.
 
-O player toca o link direto (Icecast/Shoutcast, `.mp3`, `.m3u8`). Não precisa mexer no código.
+**O ouvinte tem:** botão de play, nome da música e do cantor, barra de tempo, selo
+NO AR / AO VIVO, programa e locutor do momento, "a seguir", grade do dia (Dom a Sáb),
+"tocou há pouco", pedido de música/dedicatória, volume, timer para dormir, quantas pessoas
+estão ouvindo, compartilhar, controle na tela de bloqueio do celular e mini player em todas as telas.
+
+**Você (administrador) tem**, em *Mais › Painel do administrador › 📻 Rádio*:
+
+| Área | Para que serve |
+|---|---|
+| 📡 Painel | Ligar/desligar, nome, frase, capa, recado, fuso, playlist de reserva, **transmissão ao vivo** e "No ar agora" |
+| 🎵 Músicas | Enviar vários MP3 de uma vez (até 50 MB cada), editar, ouvir, ocultar, excluir, adicionar por link |
+| 📋 Playlists | Criar listas, ordenar (↑ ↓), embaralhar |
+| 🗓️ Grade | Programas com dia, horário, locutor e playlist (aceita passar da meia-noite) |
+| 🙏 Pedidos | Pedidos e dedicatórias dos ouvintes |
+| 📊 Números | Ouvintes agora, músicas ouvidas hoje e em 7 dias, mais ouvidas |
+
+### Primeira vez (5 passos)
+
+1. No Supabase (**SQL Editor**), rode o arquivo **`sql/02-radio.sql`** (uma vez só).
+2. Entre como administrador → **📻 Rádio › 🎵 Músicas** e envie as músicas.
+3. **📋 Playlists**: crie uma playlist e adicione músicas (ex.: "Louvores da manhã").
+4. **🗓️ Grade**: crie programas e escolha a playlist de cada horário (opcional: sem grade,
+   a rádio toca todas as músicas ativas).
+5. **📡 Painel**: ligue **"Rádio da igreja ligada"** e toque em **Salvar**.
+
+Pronto: o cartão da rádio aparece na tela inicial e o link `.../#/radio` pode ser divulgado.
+
+### Transmitir o culto ao vivo
+
+No **📡 Painel**, cole o link de áudio da transmissão (Icecast/Shoutcast, `.mp3`, `.aac`),
+ligue **"Transmitir ao vivo agora"** e salve. Ao desligar, a programação volta sozinha.
+O modo **"Rádio externa"** usa só o link (como na versão 1.0).
+
+> Observação: o limite de 50 MB por arquivo vem do plano gratuito do Supabase.
+> Os horários seguem o fuso escolhido no painel (padrão: Fortaleza), não o relógio do celular de quem ouve.
 
 ---
 
@@ -107,8 +138,10 @@ Projeto usado: **mmibnm** — `https://whtbzermbyuxicswyvsy.supabase.co`
   no **SQL Editor** do Supabase (pode rodar quantas vezes quiser).
 - Tabelas criadas (todas com segurança por linha — RLS):
   `ibnm_perfis`, `ibnm_config`, `ibnm_devocionais`, `ibnm_eventos`,
-  `ibnm_palavras`, `ibnm_avisos`, `ibnm_oracoes`, `ibnm_ofertas`.
-- Pastas de arquivos: `igreja` (privada, comprovantes) e `igreja-publico` (fotos).
+  `ibnm_palavras`, `ibnm_avisos`, `ibnm_oracoes`, `ibnm_ofertas` e, da rádio, `ibnm_radio_musicas`,
+  `ibnm_radio_playlists`, `ibnm_radio_playlist_itens`, `ibnm_radio_grade`, `ibnm_radio_pedidos`,
+  `ibnm_radio_ouvintes`, `ibnm_radio_tocadas`.
+- Pastas de arquivos: `igreja` (privada, comprovantes), `igreja-publico` (fotos) e `radio` (músicas).
 - Funções: `ibnm_is_adm()`, `ibnm_aniversariantes(mês)`.
 
 ### Ativar login com Google (se um dia trocar de projeto)
@@ -254,7 +287,7 @@ node testes/testar.js        # roda os testes automáticos (precisa de Node)
 ```
 
 O teste confere: login, telas, agenda da semana e do mês, QR Code do PIX,
-painel do administrador (10 abas) e os 4 tamanhos de letra.
+painel do administrador (10 abas), a rádio (motor de programação, player e painel) e os 4 tamanhos de letra.
 
 ---
 
@@ -269,10 +302,13 @@ js/pix.js           código PIX + QR Code
 js/ui.js            ajuda de telas, datas, avisos, tamanho da letra
 js/views.js         telas: início, agenda, devocional, oferta, oração, perfil...
 js/admin.js         painel do administrador
-js/app.js           navegação, rádio e instalação
+js/app.js           navegação e instalação
+js/radio.js         rádio: motor da programação, player e tela do ouvinte
+js/admin-radio.js   painel de gerenciamento da rádio
 vendor/qrcode.js    gerador de QR Code (funciona sem internet)
 icons/              ícones e logo
 sql/01-base.sql     banco de dados completo
+sql/02-radio.sql    banco da rádio (rodar depois do 01)
 testes/testar.js    testes automáticos
 ```
 
@@ -283,7 +319,7 @@ testes/testar.js    testes automáticos
 - Escala de louvor e de obreiros (com aviso para quem está escalado).
 - Notificações no celular quando sair aviso ou devocional novo.
 - Plano de leitura da Bíblia e versículo do dia automático.
-- Transmissão ao vivo do culto dentro do app (além da rádio).
+- Transmissão ao vivo do culto com vídeo dentro do app (a rádio já transmite o áudio ao vivo).
 - Cadastro de visitantes e acompanhamento de discipulado.
 - Relatórios de ofertas por mês e por tipo (dízimo, oferta, missões).
 - Área de células/pequenos grupos com endereço e líder.

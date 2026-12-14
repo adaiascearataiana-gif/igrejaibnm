@@ -285,51 +285,17 @@
   }
 
   /* ============================================================
-     RÁDIO (ligar quando quiser)
+     RÁDIO (painel completo em js/admin-radio.js)
      ============================================================ */
   function abaRadio(corpo) {
-    var r = cfg().radio || {};
-    corpo.innerHTML =
-      '<div class="adm-aviso">A rádio já está pronta no app, mas <b>desligada</b>. Quando você tiver o link da rádio, cole abaixo e ligue a chave. Na hora aparece um player para todos os membros. Para desligar depois, é só desativar.</div>' +
-      '<div class="card">' +
-      ligaSwitch('rdAtiva', 'Rádio da igreja ligada', 'Mostra o player no app para todos.', !!r.ativa) +
-      ligaSwitch('rdVivo', 'Marcar como "ao vivo"', 'Exibe o selo vermelho de transmissão ao vivo.', !!r.ao_vivo) +
-      campo('rdNome', 'Nome da rádio', r.nome || 'Rádio IBNM') +
-      campo('rdUrl', 'Link do áudio (stream)', r.url || '', 'url', 'placeholder="https://…"', 'Aceita link .mp3, .m3u8 ou de rádio online (Icecast/Shoutcast).') +
-      campo('rdCapa', 'Imagem da rádio (link)', r.capa || '', 'url', 'placeholder="https://…/capa.jpg"') +
-      area('rdMsg', 'Mensagem da rádio', r.mensagem || '', '', 70) +
-      '</div>' +
-      '<button class="btn btn-primario btn-bloco mt14" id="rdSalvar">💾 Salvar rádio</button>' +
-      '<div id="rdMsgBox"></div>' +
-      (r.ativa && r.url ? '<div class="mt20"><button class="btn btn-dourado btn-bloco" id="rdTestar">▶️ Testar agora</button></div>' : '');
-
-    document.getElementById('rdSalvar').onclick = function () {
-      var b = this;
-      var novo = {
-        ativa: document.getElementById('rdAtiva').checked,
-        ao_vivo: document.getElementById('rdVivo').checked,
-        nome: document.getElementById('rdNome').value.trim() || 'Rádio IBNM',
-        url: document.getElementById('rdUrl').value.trim(),
-        capa: document.getElementById('rdCapa').value.trim(),
-        mensagem: document.getElementById('rdMsg').value.trim()
-      };
-      var box = document.getElementById('rdMsgBox');
-      if (novo.ativa && !novo.url) {
-        box.innerHTML = '<div class="msg-erro">Para ligar a rádio, informe o link do áudio.</div>';
-        return;
-      }
-      b.disabled = true; b.textContent = 'Salvando…';
-      salvarConfig({ radio: novo }).then(function () {
-        box.innerHTML = '<div class="msg-ok">Rádio ' + (novo.ativa ? 'ligada' : 'desligada') + '. ' +
-          (novo.ativa ? 'O player já aparece no app.' : 'Nada aparece para os membros.') + '</div>';
-        if (window.App && window.App.aplicarRadio) window.App.aplicarRadio();
-      }).catch(function (e) {
-        box.innerHTML = '<div class="msg-erro">' + UI.esc(e.message) + '</div>';
-      }).then(function () { b.disabled = false; b.textContent = '💾 Salvar rádio'; });
-    };
-
-    var t = document.getElementById('rdTestar');
-    if (t) t.onclick = function () { window.App.tocarRadio(true); };
+    if (!window.IBNM.AdminRadio) {
+      corpo.innerHTML = '<div class="msg-erro">O painel da rádio não foi carregado. Atualize o app.</div>';
+      return;
+    }
+    window.IBNM.AdminRadio.montar(corpo, {
+      campo: campo, area: area, ligaSwitch: ligaSwitch, salvarConfig: salvarConfig,
+      enviarImagem: enviarImagem, cfg: cfg, estado: estado
+    });
   }
 
   /* ============================================================

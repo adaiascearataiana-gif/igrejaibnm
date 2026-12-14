@@ -240,6 +240,9 @@
       '<button class="acao destaque" data-ir="#/oferta"><span class="acao-ic">💚</span><span>Ofertar</span></button>' +
       '</div></section>';
 
+    /* rádio no ar */
+    if (window.IBNM.Radio) html += window.IBNM.Radio.cartaoInicio();
+
     /* devocional do dia */
     html += '<section class="secao"><div class="sec-topo"><h3 class="sec-titulo">Devocional do dia</h3>' +
       '<button class="sec-link" data-ir="#/devocional">Ver todos</button></div>';
@@ -968,7 +971,7 @@
     itens.push({ ic: '💬', t: 'Palavra pastoral', s: 'Mensagens do pastor', ir: '#/palavra' });
     itens.push({ ic: '🙏', t: 'Pedido de oração', s: 'Estamos aqui para orar com você', ir: '#/oracao' });
     itens.push({ ic: '⛪', t: 'Nossa igreja', s: 'Endereço, horários e contatos', ir: '#/igreja' });
-    if (radio.ativa) itens.push({ ic: '📻', t: radio.nome || 'Rádio da igreja', s: 'Ouça agora', acao: 'radio' });
+    if (radio.ativa) itens.push({ ic: '📻', t: radio.nome || 'Rádio da igreja', s: 'Ouça agora, com a programação do dia', ir: '#/radio' });
     itens.push({ ic: '🔠', t: 'Tamanho da letra', s: 'Deixe o app mais confortável', acao: 'fonte' });
     itens.push({ ic: '❓', t: 'Como usar o app', s: 'Ajuda rápida e simples', ir: '#/ajuda' });
     if (Auth.logado()) itens.push({ ic: '👤', t: 'Meu perfil', s: 'Seus dados e senha', ir: '#/perfil' });

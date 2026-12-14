@@ -1,6 +1,6 @@
 /* Service Worker — app da Igreja Batista em Nova Metrópole
    Guarda o app no celular para abrir rápido e funcionar sem internet. */
-var CACHE = 'ibnm-app-1.0.0';
+var CACHE = 'ibnm-app-1.1.0';
 var SHELL = [
   './',
   './index.html',
@@ -11,7 +11,9 @@ var SHELL = [
   './js/pix.js',
   './js/ui.js',
   './js/views.js',
+  './js/radio.js',
   './js/admin.js',
+  './js/admin-radio.js',
   './js/app.js',
   './vendor/qrcode.js',
   './icons/icon-192.png',

@@ -21,6 +21,7 @@
     ajuda: function () { return Views.ajuda(); },
     entrar: function () { return Views.entrar(); },
     perfil: function () { return Views.perfil(); },
+    radio: function () { return window.IBNM.Radio ? window.IBNM.Radio.tela() : { html: '' }; },
     admin: function () { return window.IBNM.Admin ? window.IBNM.Admin.tela() : { html: '' }; }
   };
 
@@ -77,69 +78,16 @@
   }
 
   function atualizarMenu(rota) {
-    var mapa = { inicio: 'inicio', devocional: 'devocional', agenda: 'agenda', programacoes: 'mais', palavra: 'mais', oferta: 'oferta', oracao: 'mais', igreja: 'mais', mais: 'mais', ajuda: 'mais', entrar: 'mais', perfil: 'mais', admin: 'mais' };
+    var mapa = { inicio: 'inicio', devocional: 'devocional', agenda: 'agenda', programacoes: 'mais', radio: 'mais', palavra: 'mais', oferta: 'oferta', oracao: 'mais', igreja: 'mais', mais: 'mais', ajuda: 'mais', entrar: 'mais', perfil: 'mais', admin: 'mais' };
     var ativo = mapa[rota] || 'inicio';
     UI.$$('#menu button').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-rota') === ativo);
     });
   }
 
-  /* ---------------- rádio ---------------- */
-  var radioEl = null;
-
-  function cfgRadio() { return Views.config().radio || {}; }
-
-  function aplicarRadio() {
-    var r = cfgRadio();
-    var barra = document.getElementById('radioBar');
-    var btnTopo = document.getElementById('btnRadio');
-    if (!barra) return;
-    var ligada = !!r.ativa && !!r.url;
-    if (btnTopo) btnTopo.hidden = !ligada;
-    var fechada = sessionStorage.getItem('ibnm.radio.fechada') === '1';
-    if (!ligada || fechada) { barra.hidden = true; return; }
-    barra.hidden = false;
-    var nome = document.getElementById('radioNome');
-    var capa = document.getElementById('radioCapa');
-    var st = document.getElementById('radioStatus');
-    if (nome) nome.textContent = r.nome || 'Rádio da igreja';
-    if (capa) {
-      if (r.capa) { capa.src = r.capa; capa.hidden = false; } else { capa.hidden = true; }
-    }
-    if (st) st.innerHTML = (r.ao_vivo ? '<span class="ao-vivo"></span> Ao vivo agora' : (r.mensagem || 'Ouça a rádio da igreja'));
-    var audio = document.getElementById('radioAudio');
-    if (audio && audio.getAttribute('src') !== r.url) {
-      audio.setAttribute('src', r.url);
-      audio.pause();
-    }
-    atualizarBotaoRadio();
-  }
-
-  function atualizarBotaoRadio() {
-    var audio = document.getElementById('radioAudio');
-    var b = document.getElementById('radioPlay');
-    if (!b) return;
-    var tocando = audio && !audio.paused;
-    b.innerHTML = tocando
-      ? '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
-      : '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>';
-    b.setAttribute('aria-label', tocando ? 'Pausar rádio' : 'Tocar rádio');
-  }
-
-  function tocarRadio(forcar) {
-    var r = cfgRadio();
-    if (!r.url) { UI.toast('A rádio ainda não está configurada.'); return; }
-    if (!r.ativa && !forcar) { UI.toast('A rádio está desligada.'); return; }
-    var audio = document.getElementById('radioAudio');
-    if (!audio) return;
-    if (audio.paused) {
-      var p = audio.play();
-      if (p && p.catch) p.catch(function () { UI.toast('Não foi possível tocar agora. Verifique sua internet.'); });
-    } else {
-      audio.pause();
-    }
-    setTimeout(atualizarBotaoRadio, 250);
-  }
+  /* ---------------- rádio (player e programação em js/radio.js) ---------------- */
+  function aplicarRadio() { if (window.IBNM.Radio) window.IBNM.Radio.aplicar(); }
+  function tocarRadio() { if (window.IBNM.Radio) window.IBNM.Radio.alternar(); }
 
   /* ---------------- instalar no celular ---------------- */
   window.addEventListener('beforeinstallprompt', function (e) {
@@ -261,19 +209,16 @@
     if (bOfertar) bOfertar.onclick = function () { ir('#/oferta'); };
 
     var bRadioTopo = document.getElementById('btnRadio');
-    if (bRadioTopo) bRadioTopo.onclick = function () { tocarRadio(true); };
+    if (bRadioTopo) bRadioTopo.onclick = function () { ir('#/radio'); };
 
     var play = document.getElementById('radioPlay');
-    if (play) play.onclick = function () { tocarRadio(true); };
+    if (play) play.onclick = function () { tocarRadio(); };
+
+    var areaRadio = document.querySelector('#radioBar .rt');
+    if (areaRadio) areaRadio.onclick = function () { ir('#/radio'); };
 
     var fecharRadio = document.getElementById('radioX');
-    if (fecharRadio) fecharRadio.onclick = function () {
-      sessionStorage.setItem('ibnm.radio.fechada', '1');
-      var barra = document.getElementById('radioBar');
-      if (barra) barra.hidden = true;
-      var a = document.getElementById('radioAudio');
-      if (a) a.pause();
-    };
+    if (fecharRadio) fecharRadio.onclick = function () { if (window.IBNM.Radio) window.IBNM.Radio.fechar(); };
 
     window.addEventListener('online', function () { estadoOffline(false); recarregar(); });
     window.addEventListener('offline', function () { estadoOffline(true); });

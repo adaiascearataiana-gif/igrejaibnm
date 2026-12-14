@@ -15,6 +15,7 @@ const { JSDOM } = carregarJsdom();
 const RAIZ = path.join(__dirname, '..');
 const pasta = (f) => path.join(RAIZ, f);
 let falhas = 0;
+let RADIO_ON = false;
 
 function ok(cond, msg) {
   if (cond) console.log('  ✓ ' + msg);
@@ -30,8 +31,33 @@ const CONFIG = {
   links: { instagram: 'https://instagram.com/ibnm', youtube: 'https://youtube.com/@ibnm', facebook: '', site: '', maps: '' },
   pix: { chave: '85999998888', tipo: 'telefone', nome: 'IGREJA BATISTA EM NOVA METROPOLE', cidade: 'CAUCAIA', mensagem: 'Oferte com alegria' },
   oferta: { ativa: true, tipos: ['Dízimo', 'Oferta'], texto: 'Escolha o valor' },
-  radio: { ativa: false, ao_vivo: false, nome: 'Rádio IBNM', url: '', capa: '', mensagem: 'Ouça' }
+  radio: { ativa: false, modo: 'automatica', ao_vivo: false, nome: 'Rádio IBNM', slogan: 'Louvor 24h', url: '', capa: '', mensagem: 'Ouça', fuso: 'America/Fortaleza', playlist_padrao: '' }
 };
+
+// ---- dados de rádio para os testes ----
+const MUSICAS = [
+  { id: 'm1', titulo: 'Música A', artista: 'Cantor 1', categoria: 'louvor', duracao_seg: 100, url: 'https://x/a.mp3', ativo: true },
+  { id: 'm2', titulo: 'Música B', artista: 'Cantor 2', categoria: 'hino', duracao_seg: 200, url: 'https://x/b.mp3', ativo: true },
+  { id: 'm3', titulo: 'Música C', artista: 'Cantor 3', categoria: 'louvor', duracao_seg: 300, url: 'https://x/c.mp3', ativo: true },
+  { id: 'm4', titulo: 'Oculta', artista: '', categoria: 'louvor', duracao_seg: 50, url: 'https://x/d.mp3', ativo: false }
+];
+const PLAYLISTS = [
+  { id: 'p1', nome: 'Manhã', embaralhar: false, ativa: true },
+  { id: 'p2', nome: 'Noite', embaralhar: true, ativa: true }
+];
+const ITENS = [
+  { id: 'i1', playlist_id: 'p1', musica_id: 'm1', ordem: 1, criado_em: '2026-01-01' },
+  { id: 'i2', playlist_id: 'p1', musica_id: 'm2', ordem: 2, criado_em: '2026-01-01' },
+  { id: 'i3', playlist_id: 'p1', musica_id: 'm3', ordem: 3, criado_em: '2026-01-01' },
+  { id: 'i4', playlist_id: 'p2', musica_id: 'm3', ordem: 1, criado_em: '2026-01-01' },
+  { id: 'i5', playlist_id: 'p2', musica_id: 'm1', ordem: 2, criado_em: '2026-01-01' },
+  { id: 'i6', playlist_id: 'p2', musica_id: 'm2', ordem: 3, criado_em: '2026-01-01' }
+];
+const GRADE = [
+  { id: 'g1', titulo: 'Louvores da manhã', locutor: 'Irmã Ana', dia_semana: null, hora_ini: '06:00:00', hora_fim: '12:00:00', playlist_id: 'p1', ativo: true },
+  { id: 'g2', titulo: 'Culto de domingo', locutor: '', dia_semana: 0, hora_ini: '08:00:00', hora_fim: '10:00:00', playlist_id: 'p2', ativo: true },
+  { id: 'g3', titulo: 'Madrugada', locutor: '', dia_semana: null, hora_ini: '22:00:00', hora_fim: '02:00:00', playlist_id: 'p2', ativo: true }
+];
 
 const hoje = new Date();
 const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -55,7 +81,16 @@ function mockFetch(url, opcoes) {
   if (u.includes('/auth/v1/user')) return resposta({ id: perfil.id, email: perfil.email, user_metadata: { nome: perfil.nome } });
   if (u.includes('/auth/v1/token')) return resposta({ access_token: 'fake', refresh_token: 'r', expires_in: 3600, user: { id: perfil.id, email: perfil.email } });
   if (u.includes('/rest/v1/rpc/ibnm_aniversariantes')) return resposta([{ id: perfil.id, nome: perfil.nome, dia: 4, foto: '' }]);
-  if (u.includes('/rest/v1/ibnm_config')) return resposta([{ chave: 'igreja', valor: CONFIG }]);
+  if (u.includes('/rest/v1/rpc/ibnm_radio_batida')) return resposta(4);
+  if (u.includes('/rest/v1/rpc/ibnm_radio_contagem')) return resposta(3);
+  if (u.includes('/rest/v1/rpc/ibnm_radio_tocou')) return resposta(null);
+  if (u.includes('/rest/v1/rpc/ibnm_radio_stats')) return resposta({ ouvintes_agora: 3, reproducoes_hoje: 12, reproducoes_7d: 80, pedidos_pendentes: 1, musicas: 4, playlists: 2, top: [{ titulo: 'Música A', artista: 'Cantor 1', total: 9 }] });
+  if (u.includes('/rest/v1/ibnm_radio_musicas')) return resposta(MUSICAS);
+  if (u.includes('/rest/v1/ibnm_radio_playlists')) return resposta(PLAYLISTS);
+  if (u.includes('/rest/v1/ibnm_radio_playlist_itens')) return resposta(ITENS);
+  if (u.includes('/rest/v1/ibnm_radio_grade')) return resposta(GRADE);
+  if (u.includes('/rest/v1/ibnm_radio_pedidos')) return resposta([{ id: 'r1', nome: 'Maria', musica: 'Grande é o Senhor', mensagem: 'Para minha mãe', status: 'pendente', criado_em: new Date().toISOString() }]);
+  if (u.includes('/rest/v1/ibnm_config')) return resposta([{ chave: 'igreja', valor: RADIO_ON ? Object.assign({}, CONFIG, { radio: Object.assign({}, CONFIG.radio, { ativa: true }) }) : CONFIG }]);
   if (u.includes('/rest/v1/ibnm_devocionais')) return resposta([{
     id: 'd1', data: iso(hoje), titulo: 'A esperança que não decepciona',
     versiculo: 'Os que esperam no Senhor renovarão as suas forças.', referencia: 'Isaías 40:31',
@@ -74,7 +109,7 @@ function mockFetch(url, opcoes) {
   return resposta([]);
 }
 
-function criarApp(logado) {
+function criarApp(logado, radioLigada) {
   let html = fs.readFileSync(pasta('index.html'), 'utf8');
   html = html.replace(/<script src="[^"]+"><\/script>/g, '');
   const dom = new JSDOM(html, {
@@ -84,14 +119,20 @@ function criarApp(logado) {
   });
   const w = dom.window;
   w.fetch = mockFetch;
+  w.HTMLMediaElement.prototype.play = function () { this._tocando = true; return Promise.resolve(); };
+  w.HTMLMediaElement.prototype.pause = function () { this._tocando = false; };
+  w.HTMLMediaElement.prototype.load = function () {};
   w.scrollTo = () => {};
   w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {} }));
   w.requestAnimationFrame = (cb) => setTimeout(cb, 0);
+  if (radioLigada) {
+    w.localStorage.setItem('ibnm.cache.config', JSON.stringify({ em: Date.now(), dados: Object.assign({}, CONFIG, { radio: Object.assign({}, CONFIG.radio, { ativa: true }) }) }));
+  }
   if (logado) {
     w.localStorage.setItem('ibnm.sessao.v1', JSON.stringify({ access_token: 'fake', refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: perfil.id, email: perfil.email } }));
     w.localStorage.setItem('ibnm.perfil.v1', JSON.stringify(perfil));
   }
-  ['vendor/qrcode.js', 'js/config.js', 'js/db.js', 'js/pix.js', 'js/ui.js', 'js/views.js', 'js/admin.js', 'js/app.js']
+  ['vendor/qrcode.js', 'js/config.js', 'js/db.js', 'js/pix.js', 'js/ui.js', 'js/views.js', 'js/radio.js', 'js/admin.js', 'js/admin-radio.js', 'js/app.js']
     .forEach((f) => w.eval(fs.readFileSync(pasta(f), 'utf8')));
   return w;
 }
@@ -220,6 +261,124 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms || 60));
     await espera(60);
     ok(w.document.documentElement.getAttribute('data-fonte') === '4', 'tamanho escolhido é aplicado');
     ok(w.localStorage.getItem('ibnm.fonte') === '4', 'tamanho fica salvo no aparelho');
+  }
+
+
+  console.log('\n== 5. Motor da rádio (programação sincronizada) ==');
+  {
+    const w = criarApp(false);
+    const M = w.IBNM.Radio.Motor;
+    const dados = M.indexar({ musicas: MUSICAS, playlists: PLAYLISTS, itens: ITENS, grade: GRADE });
+    const cfg = { fuso: 'America/Fortaleza', playlist_padrao: '' };
+    // Fortaleza = UTC-3. 2026-12-14 é segunda-feira.
+    const em = (iso) => Date.parse(iso + '-03:00');
+
+    let a = M.noAr(dados, em('2026-12-14T06:00:00'), cfg);
+    ok(!a.vazio && a.faixa.id === 'm1' && Math.abs(a.offset) < 0.01, '06:00 começa a primeira música da playlist da manhã');
+    ok(a.programa && a.programa.id === 'g1', 'programa "Louvores da manhã" está no ar');
+
+    a = M.noAr(dados, em('2026-12-14T06:02:30'), cfg);
+    ok(a.faixa.id === 'm2' && Math.abs(a.offset - 50) < 0.01, '2min30 depois está na 2ª música, no segundo 50');
+
+    a = M.noAr(dados, em('2026-12-14T06:10:00'), cfg);
+    ok(a.faixa.id === 'm1' && Math.abs(a.offset) < 0.01, 'a playlist (600s) recomeça sozinha em ciclo');
+
+    const a1 = M.noAr(dados, em('2026-12-14T07:33:21'), cfg);
+    const a2 = M.noAr(dados, em('2026-12-14T07:33:21'), cfg);
+    ok(a1.faixa.id === a2.faixa.id && a1.offset === a2.offset, 'mesmo instante dá a mesma resposta (todos ouvem igual)');
+
+    a = M.noAr(dados, em('2026-12-14T06:03:00'), cfg);
+    const seg = M.seguinte(dados, em('2026-12-14T06:03:00'), cfg, a);
+    ok(a.faixa.id === 'm2' && seg && seg.faixa.id === 'm3', 'a seguir mostra a próxima música');
+    const fimCiclo = M.noAr(dados, em('2026-12-14T06:09:00'), cfg);
+    const segFim = M.seguinte(dados, em('2026-12-14T06:09:00'), cfg, fimCiclo);
+    ok(fimCiclo.faixa.id === 'm3' && segFim && segFim.faixa.id === 'm1', 'depois da última música, a playlist volta para a primeira');
+    const ant = M.anteriores(dados, em('2026-12-14T06:05:00'), cfg, 3);
+    ok(ant.length === 3 && ant[0].faixa.id === 'm2' && ant[1].faixa.id === 'm1', 'histórico mostra as músicas anteriores na ordem');
+
+    a = M.noAr(dados, em('2026-12-13T08:30:00'), cfg);
+    ok(a.programa && a.programa.id === 'g2', 'domingo, programa específico vence o de "todos os dias"');
+
+    const orden = (ts) => { const out = []; let t = ts; for (let i = 0; i < 3; i++) { const x = M.noAr(dados, t, cfg); out.push(x.faixa.id); t += (x.restante + 1) * 1000; } return out.join(','); };
+    ok(orden(em('2026-12-13T08:00:00')) === orden(em('2026-12-13T08:00:00')), 'playlist embaralhada tem a mesma ordem para todos');
+
+    a = M.noAr(dados, em('2026-12-14T23:30:00'), cfg);
+    ok(a.programa && a.programa.id === 'g3', 'programa que passa da meia-noite: 23:30 está no ar');
+    a = M.noAr(dados, em('2026-12-15T01:30:00'), cfg);
+    ok(a.programa && a.programa.id === 'g3', 'programa que passa da meia-noite: 01:30 do dia seguinte ainda está no ar');
+    a = M.noAr(dados, em('2026-12-15T03:00:00'), cfg);
+    ok(!a.vazio && a.padrao === true && a.programa === null, 'sem programa na grade, toca a seleção de reserva');
+
+    const vazio = M.noAr(M.indexar({ musicas: [], playlists: [], itens: [], grade: [] }), Date.now(), cfg);
+    ok(vazio.vazio === true, 'sem nenhuma música, o motor avisa que está vazio');
+
+    const prox = M.proximoPrograma(dados, em('2026-12-14T13:00:00'), cfg);
+    ok(prox && prox.g.id === 'g3' && prox.dias === 0, 'próximo programa do dia é encontrado');
+
+    const dia = M.gradeDoDia(dados, 0).map((g) => g.id).join(',');
+    ok(dia === 'g1,g2,g3', 'grade do domingo lista os programas em ordem de horário');
+  }
+
+  console.log('\n== 6. Rádio no app (ouvinte) ==');
+  {
+    RADIO_ON = true;
+    const w = criarApp(false, true);
+    await espera(300);
+    const doc = w.document;
+    ok(doc.querySelector('#btnRadio').hidden === false, 'botão da rádio aparece no topo quando ligada');
+    ok(!!doc.querySelector('.radio-cartao'), 'cartão da rádio aparece na tela inicial');
+    ok(doc.querySelector('#radioBar').hidden === false, 'mini player aparece');
+
+    w.App.ir('#/radio'); await espera(300);
+    ok(!!doc.querySelector('#rpPlay'), 'tela da rádio tem o botão de play');
+    ok(doc.querySelector('#rpTitulo').textContent.length > 1 && doc.querySelector('#rpTitulo').textContent !== '…', 'mostra o nome da música tocando');
+    ok(doc.querySelector('#rpPrograma').textContent.length > 3, 'mostra o programa no ar');
+    ok(doc.querySelector('#rpGrade').children.length > 0, 'mostra a grade do dia');
+    ok(!!doc.querySelector('#rpDias button.on'), 'seletor de dias da semana');
+    ok(!!doc.querySelector('#rpSeguinte').textContent.trim(), 'mostra "a seguir"');
+    ok(doc.querySelector('#radioBar').hidden === true, 'mini player some dentro da tela da rádio');
+
+    doc.querySelector('#rpPlay').click(); await espera(200);
+    const audio = doc.querySelector('#radioAudio');
+    ok(w.IBNM.Radio.Estado.tocando === true, 'play liga a rádio');
+    ok(/^https:\/\/x\/[abc]\.mp3$/.test(audio.getAttribute('src') || ''), 'o áudio recebe a música que está no ar');
+    ok(doc.querySelector('#rpOuv').textContent.includes('ouvindo'), 'mostra quantos ouvintes online');
+    doc.querySelector('#rpPlay').click(); await espera(100);
+    ok(w.IBNM.Radio.Estado.tocando === false && !audio.getAttribute('src'), 'pause para a rádio');
+
+    ok(doc.querySelector('#rpPedido').textContent.includes('Entrar'), 'visitante é convidado a entrar para pedir música');
+    RADIO_ON = false;
+  }
+
+  console.log('\n== 7. Painel da rádio (administrador) ==');
+  {
+    RADIO_ON = false;
+    const w = criarApp(true);
+    await espera(250);
+    const doc = w.document;
+    w.App.ir('#/admin'); await espera(200);
+    doc.querySelector('[data-adm="radio"]').click(); await espera(300);
+    const subs = Array.from(doc.querySelectorAll('[data-rsub]')).map((b) => b.getAttribute('data-rsub'));
+    ok(subs.join(',') === 'painel,musicas,playlists,grade,pedidos,stats', 'painel da rádio tem as 6 áreas');
+    ok(!!doc.querySelector('#rdModo') && !!doc.querySelector('#rdFuso') && !!doc.querySelector('#rdSalvar'), 'área Painel: modo, fuso e salvar');
+    ok(doc.querySelector('#rdNoAr').textContent.includes('No ar agora'), 'mostra "No ar agora" para o administrador');
+    for (const sub of subs) {
+      doc.querySelector('[data-rsub="' + sub + '"]').click();
+      await espera(250);
+      ok(doc.querySelector('#rdCorpo').childElementCount > 0 && !doc.querySelector('#rdCorpo .msg-erro'), 'área "' + sub + '" carrega sem erro');
+    }
+    doc.querySelector('[data-rsub="musicas"]').click(); await espera(250);
+    ok(doc.querySelectorAll('#rmLista .adm-item').length === 4, 'lista de músicas mostra as 4 cadastradas');
+    ok(!!doc.querySelector('#rmArq'), 'botão de enviar músicas');
+    doc.querySelector('#rmBusca').value = 'Música B';
+    doc.querySelector('#rmBusca').dispatchEvent(new w.Event('input'));
+    ok(doc.querySelectorAll('#rmLista .adm-item').length === 1, 'busca filtra a lista de músicas');
+    doc.querySelector('[data-rsub="grade"]').click(); await espera(250);
+    ok(doc.querySelectorAll('#rdCorpo .adm-item').length === 3, 'grade lista os 3 programas');
+    doc.querySelector('[data-rsub="pedidos"]').click(); await espera(250);
+    ok(doc.querySelector('#rdCorpo').textContent.includes('Grande é o Senhor'), 'pedidos mostram a música pedida');
+    doc.querySelector('[data-rsub="stats"]').click(); await espera(250);
+    ok(doc.querySelector('#rdCorpo').textContent.includes('Mais ouvidas'), 'números mostram as mais ouvidas');
   }
 
   console.log('\n' + (falhas ? '❌ ' + falhas + ' verificação(ões) falharam' : '✅ TODOS OS TESTES PASSARAM'));
