@@ -38,11 +38,20 @@
     admin: 'Painel do administrador'
   };
 
+  function rotaExtra(rota) { return (window.IBNM.Rotas || {})[rota] || null; }
+
   function precisaLogin(rota) {
-    return !Auth.logado() && !!ROTAS_COM_LOGIN[rota];
+    if (Auth.logado()) return false;
+    if (ROTAS_COM_LOGIN[rota]) return true;
+    var ex = rotaExtra(rota);
+    return !!(ex && ex.login);
   }
 
-  function tituloRotaComLogin(rota) { return ROTAS_COM_LOGIN[rota] || ''; }
+  function tituloRotaComLogin(rota) {
+    if (ROTAS_COM_LOGIN[rota]) return ROTAS_COM_LOGIN[rota];
+    var ex = rotaExtra(rota);
+    return (ex && typeof ex.login === 'string') ? ex.login : '';
+  }
 
   /* ============================================================
      CARREGAR DADOS (com cache para funcionar sem internet)
@@ -185,9 +194,13 @@
       '</div>' +
       '<div class="info-linha"><span class="ic">🗓️</span><div><b>Quando</b>' + UI.esc(UI.capitalizar(quando)) + '</div></div>' +
       (ev.local ? '<div class="info-linha"><span class="ic">📍</span><div><b>Onde</b>' + UI.esc(ev.local) + '</div></div>' : '') +
-      (ev.descricao ? '<div class="prosa" style="margin-top:14px">' + UI.esc(ev.descricao) + '</div>' : '') +
+      (ev.descricao ? '<div class="prosa" style="margin-top:14px">' + UI.rico(ev.descricao) + '</div>' : '') +
+      (ev.liturgia ? '<details class="mt10"><summary><b>📋 Programação / liturgia</b></summary><div class="prosa small">' + UI.rico(ev.liturgia) + '</div></details>' : '') +
+      (window.IBNM.Comunidade ? window.IBNM.Comunidade.blocoInscricao(ev) : '') +
       '<div class="folha-acoes" style="flex-wrap:wrap">' +
+      (ev.link ? '<a class="btn btn-primario" href="' + UI.esc(ev.link) + '" target="_blank" rel="noopener">🔴 Assistir / link</a>' : '') +
       '<button class="btn btn-sec" id="evIcs">📅 Adicionar na agenda do celular</button>' +
+      (ev.local ? '<a class="btn btn-fantasma" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(ev.local) + '" target="_blank" rel="noopener">🗺️ Mapa</a>' : '') +
       '<button class="btn btn-fantasma" id="evComp">🔗 Compartilhar</button>' +
       '</div>';
     UI.abrirFolha({
@@ -195,6 +208,7 @@
       sub: UI.dataLonga(data || ev.data),
       html: html,
       montar: function () {
+        if (window.IBNM.Comunidade) window.IBNM.Comunidade.montarInscricao(ev);
         document.getElementById('evIcs').onclick = function () {
           UI.baixarICS({ id: ev.id, titulo: ev.titulo, descricao: ev.descricao, local: ev.local, data: data || ev.data, hora: ev.hora });
         };
@@ -235,7 +249,7 @@
     var saud = UI.saudacao() + (nome ? ', ' + UI.esc(nome) : '') + '!';
     var dev = devocionalDeHoje();
     var lista = proximos(45, 3);
-    var avisos = Estado.avisos.slice(0, 3);
+    var avisos = Estado.avisos.slice().sort(function (a, b) { return (b.fixado ? 1 : 0) - (a.fixado ? 1 : 0); }).slice(0, 4);
     var palavra = Estado.palavras[0];
     var radio = cfgRadio();
     var links = cfgLinks();
@@ -263,10 +277,19 @@
       '<button class="acao" data-ir="#/agenda"><span class="acao-ic">🗓️</span><span>Agenda</span></button>' +
       '<button class="acao" data-ir="#/palavra"><span class="acao-ic">💬</span><span>Palavra<br>pastoral</span></button>' +
       '<button class="acao destaque" data-ir="#/oferta"><span class="acao-ic">💚</span><span>Ofertar</span></button>' +
+      '</div><div class="acoes acoes-2">' +
+      '<button class="acao" data-ir="#/biblia"><span class="acao-ic">📜</span><span>Bíblia</span></button>' +
+      '<button class="acao" data-ir="#/oracao"><span class="acao-ic">🙏</span><span>Oração</span></button>' +
+      '<button class="acao" data-ir="#/radio"><span class="acao-ic">📻</span><span>Rádio</span></button>' +
+      '<button class="acao" data-ir="#/buscar"><span class="acao-ic">🔍</span><span>Buscar</span></button>' +
       '</div></section>';
 
-    /* rádio no ar */
+    /* ao vivo / enquete / campanha / rádio */
+    if (window.IBNM.Comunidade) html += window.IBNM.Comunidade.cartoesInicio();
     if (window.IBNM.Radio) html += window.IBNM.Radio.cartaoInicio();
+
+    /* versículo do dia e plano de leitura */
+    if (window.IBNM.Biblia) html += window.IBNM.Biblia.cartaoVersiculoDia() + window.IBNM.Biblia.cartaoPlanoInicio();
 
     /* devocional do dia */
     html += '<section class="secao"><div class="sec-topo"><h3 class="sec-titulo">Devocional do dia</h3>' +
@@ -276,7 +299,7 @@
         '<span class="devocional-data">📖 ' + UI.esc(UI.dataBR(dev.data)) + '</span>' +
         '<h2 style="font-size:1.16rem;margin:10px 0 8px;line-height:1.32">' + UI.esc(dev.titulo || 'Devocional') + '</h2>' +
         (dev.versiculo ? '<div class="versiculo" style="margin:0">“' + UI.esc(dev.versiculo) + '”<b>' + UI.esc(dev.referencia || '') + '</b></div>' : '') +
-        '<p class="prosa" style="margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + UI.esc(dev.texto || '') + '</p>' +
+        '<div class="prosa" style="margin:12px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + UI.rico(dev.texto || '') + '</div>' +
         '<div class="mt10" style="color:var(--verde-2);font-weight:850;font-size:.84rem">Ler o devocional completo →</div>' +
         '</div>';
     } else {
@@ -295,9 +318,10 @@
     if (avisos.length) {
       html += '<section class="secao"><div class="sec-topo"><h3 class="sec-titulo">Avisos</h3></div>';
       html += avisos.map(function (a) {
-        return '<div class="aviso ' + (a.urgencia === 'importante' ? 'urgente' : '') + '">' +
-          '<span class="aviso-ic">' + (a.urgencia === 'importante' ? '📢' : '📌') + '</span>' +
-          '<div><b>' + UI.esc(a.titulo) + '</b><p>' + UI.esc(a.texto) + '</p></div></div>';
+        return '<div class="aviso ' + (a.urgencia === 'importante' ? 'urgente' : '') + (a.fixado ? ' fixado' : '') + '">' +
+          '<span class="aviso-ic">' + (a.fixado ? '📍' : a.urgencia === 'importante' ? '📢' : '📌') + '</span>' +
+          '<div><b>' + UI.esc(a.titulo) + '</b>' + (a.imagem ? '<img class="aviso-img" src="' + UI.esc(a.imagem) + '" alt="" loading="lazy">' : '') + '<p>' + UI.rico(a.texto) + '</p>' +
+          (a.link ? '<a class="aviso-link" href="' + UI.esc(a.link) + '" target="_blank" rel="noopener">Saiba mais →</a>' : '') + '</div></div>';
       }).join('');
       html += '</section>';
     }
@@ -334,6 +358,17 @@
         }).join('') + '</div></section>';
     }
 
+    /* campanha ativa */
+    if (window.IBNM.Financeiro) html += '<div id="cpInicio"></div>';
+
+    /* comunidade */
+    html += '<section class="secao"><div class="sec-topo"><h3 class="sec-titulo">Comunidade</h3></div><div class="acoes acoes-2">' +
+      '<button class="acao" data-ir="#/testemunhos"><span class="acao-ic">🌟</span><span>Testemunhos</span></button>' +
+      '<button class="acao" data-ir="#/grupos"><span class="acao-ic">🤝</span><span>Grupos</span></button>' +
+      '<button class="acao" data-ir="#/galeria"><span class="acao-ic">📷</span><span>Galeria</span></button>' +
+      '<button class="acao" data-ir="#/pastor"><span class="acao-ic">💙</span><span>Fale com<br>o pastor</span></button>' +
+      '</div></section>';
+
     /* redes e rádio */
     html += '<section class="secao"><div class="redes">';
     if (links.instagram) html += '<a class="rede ig" href="' + UI.esc(links.instagram) + '" target="_blank" rel="noopener">📸 Instagram</a>';
@@ -353,6 +388,8 @@
         UI.$$('[data-palavra]', raiz).forEach(function (el) {
           el.onclick = function () { abrirPalavra(el.getAttribute('data-palavra')); };
         });
+        if (window.IBNM.Comunidade) window.IBNM.Comunidade.aposRenderInicio();
+        if (window.IBNM.Financeiro) window.IBNM.Financeiro.preencherCampanhaInicio();
       }
     };
   }
@@ -369,12 +406,13 @@
       return { html: html };
     }
     html += '<div class="detalhe-topo"><button class="voltar" data-ir="#/inicio">← Início</button>' +
-      '<button class="voltar" id="devComp" style="margin-left:auto">🔗 Compartilhar</button></div>';
+      '<button class="voltar" id="devLer" style="margin-left:auto">🔊 Ouvir</button>' +
+      '<button class="voltar" id="devComp">🔗 Compartilhar</button></div>';
     html += '<article class="card devocional">' +
       '<span class="devocional-data">📖 ' + UI.esc(UI.dataLonga(dev.data)) + '</span>' +
       '<h1>' + UI.esc(dev.titulo || 'Devocional do dia') + '</h1>' +
-      (dev.versiculo ? '<div class="versiculo">“' + UI.esc(dev.versiculo) + '”' + (dev.referencia ? '<b>' + UI.esc(dev.referencia) + '</b>' : '') + '</div>' : '') +
-      '<div class="prosa">' + UI.esc(dev.texto || '') + '</div>' +
+      (dev.versiculo ? '<div class="versiculo">“' + UI.esc(dev.versiculo) + '”' + (dev.referencia ? '<b>' + UI.esc(dev.referencia) + '</b>' : '') + '<button class="mini" id="devImg">🖼️ Imagem para compartilhar</button></div>' : '') +
+      '<div class="prosa">' + UI.rico(dev.texto || '') + '</div>' +
       (dev.autor ? '<div class="autor">✍️ ' + UI.esc(dev.autor) + '</div>' : '') +
       '</article>';
 
@@ -400,6 +438,11 @@
             url: location.origin + location.pathname + '#/devocional'
           });
         };
+        document.getElementById('devLer').onclick = function () {
+          if (window.IBNM.Extras) window.IBNM.Extras.ler((dev.titulo || '') + '. ' + (dev.versiculo ? dev.versiculo + '. ' + (dev.referencia || '') + '. ' : '') + String(dev.texto || '').replace(/[*_#>]/g, ''));
+        };
+        var di = document.getElementById('devImg');
+        if (di) di.onclick = function () { if (window.IBNM.Extras) window.IBNM.Extras.imagemVersiculo(dev.versiculo, dev.referencia || ''); };
         UI.$$('[data-dev]', raiz).forEach(function (el) {
           el.onclick = function () {
             var d = Estado.devocionais.filter(function (x) { return String(x.id) === String(el.getAttribute('data-dev')); })[0];
@@ -408,7 +451,7 @@
               titulo: d.titulo,
               sub: UI.dataBR(d.data) + (d.referencia ? ' • ' + d.referencia : ''),
               html: (d.versiculo ? '<div class="versiculo">“' + UI.esc(d.versiculo) + '”<b>' + UI.esc(d.referencia || '') + '</b></div>' : '') +
-                '<div class="prosa">' + UI.esc(d.texto) + '</div>' + (d.autor ? '<div class="autor">✍️ ' + UI.esc(d.autor) + '</div>' : '')
+                '<div class="prosa">' + UI.rico(d.texto) + '</div>' + (d.autor ? '<div class="autor">✍️ ' + UI.esc(d.autor) + '</div>' : '')
             });
           };
         });
@@ -693,6 +736,10 @@
       '<p style="margin:0;font-size:.86rem;color:rgba(255,255,255,.86)">' + UI.esc(of.texto || pix.mensagem || 'Sua oferta ajuda a igreja a levar o evangelho e cuidar de pessoas.') + '</p>' +
       '</div>';
 
+    var camp = window.IBNM.Financeiro ? window.IBNM.Financeiro.campanhaEscolhida() : null;
+    if (camp) html += '<div class="aviso mt14 fixado"><span class="aviso-ic">🎯</span><div><b>Contribuindo para: ' + UI.esc(camp.titulo) + '</b><p>Sua oferta será registrada nesta campanha. <button class="link-fino" id="ofSemCamp">Ofertar normalmente</button></p></div></div>';
+    html += '<div class="linha mt10" style="gap:8px;flex-wrap:wrap"><button class="btn btn-sec" data-ir="#/campanhas" style="flex:1">🎯 Campanhas</button>' + (Auth.logado() ? '<button class="btn btn-sec" data-ir="#/minhasofertas" style="flex:1">🧾 Meu histórico</button>' : '') + '<button class="btn btn-sec" data-ir="#/transparencia" style="flex:1">📊 Transparência</button></div>';
+
     if (!chaveOk) {
       html += '<div class="card mt14"><b>Chave PIX ainda não cadastrada</b>' +
         '<p class="small mt6">Peça ao administrador da igreja para cadastrar a chave PIX no painel do app. Enquanto isso, fale com a tesouraria.</p></div>';
@@ -776,6 +823,8 @@
 
         var reg = document.getElementById('ofRegistrar');
         if (reg) reg.onclick = registrarOferta;
+        var sc = document.getElementById('ofSemCamp');
+        if (sc) sc.onclick = function () { window.IBNM.Financeiro.limparCampanha(); window.App.render(); };
         if (Auth.logado()) carregarMinhasOfertas();
       }
     };
@@ -821,13 +870,17 @@
     var tipo = Oferta.tipo || 'Oferta';
     var botao = document.getElementById('ofRegistrar');
     if (botao) { botao.disabled = true; botao.textContent = 'Registrando…'; }
-    DB.Tabela.inserir('ibnm_ofertas', {
+    var camp = window.IBNM.Financeiro ? window.IBNM.Financeiro.campanhaEscolhida() : null;
+    var dados = {
       nome: (Auth.perfil && Auth.perfil.nome) || (Auth.usuario() || {}).email || '',
       valor: valor,
       tipo: tipo,
       status: 'pendente'
-    }).then(function (of) {
+    };
+    if (camp) { dados.campanha_id = camp.id; dados.observacao = 'Campanha: ' + camp.titulo; }
+    DB.Tabela.inserir('ibnm_ofertas', dados).then(function (of) {
       UI.toast('Oferta registrada. Deus abençoe! 💚');
+      if (camp && window.IBNM.Financeiro) window.IBNM.Financeiro.limparCampanha();
       if (botao) { botao.disabled = false; botao.textContent = '✅ Já ofertei — registrar'; }
       carregarMinhasOfertas();
       var arq = (document.getElementById('ofComprovante') || {}).files;
@@ -876,6 +929,7 @@
      ORAÇÃO
      ============================================================ */
   function oracao() {
+    if (window.IBNM.Comunidade) return window.IBNM.Comunidade.oracao();
     var html = '<div class="detalhe-topo"><button class="voltar" data-ir="#/inicio">← Início</button></div>' +
       '<div class="card" style="background:radial-gradient(120% 130% at 100% 0%,rgba(127,240,220,.30),rgba(127,240,220,0) 55%),linear-gradient(150deg,#018f7f,#01798a 55%,#005d98);color:#fff;border:0">' +
       '<div style="font-size:1.6rem">🙏</div>' +
@@ -988,8 +1042,17 @@
       (!links.instagram && !links.youtube ? '<div class="small mt10">Os links do Instagram e YouTube aparecem aqui quando o administrador cadastrar.</div>' : '') +
       '</section>';
 
+    var congs = Array.isArray(c.congregacoes) ? c.congregacoes : [];
+    if (congs.length) {
+      html += '<section class="secao"><h3 class="sec-titulo mb10">Congregações</h3><div class="card">' + congs.map(function (g) {
+        return '<div class="info-linha"><span class="ic">⛪</span><div><b>' + UI.esc(g.nome) + '</b>' + UI.esc(g.endereco || '') + (g.horario ? '<br><small>' + UI.esc(g.horario) + '</small>' : '') + (g.endereco ? '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(g.endereco) + '" target="_blank" rel="noopener">Ver no mapa</a>' : '') + '</div></div>';
+      }).join('') + '</div></section>';
+    }
+
     html += '<section class="secao"><div class="card"><b>Nossa missão</b>' +
       '<p class="small mt6" style="line-height:1.6">Amar a Deus sobre todas as coisas, amar ao próximo como a nós mesmos e fazer discípulos de Jesus Cristo, servindo a nossa comunidade em Nova Metrópole.</p></div></section>';
+
+    html += '<section class="secao"><div class="card" style="text-align:center"><b>É a sua primeira vez?</b><p class="small mt6">Seja muito bem-vindo! Deixe seu contato para a gente te conhecer melhor.</p><button class="btn btn-primario btn-bloco" data-ir="#/visitante">👋 Sou visitante</button></div></section>';
 
     return { html: html };
   }
@@ -1002,23 +1065,55 @@
     var adm = Auth.ehAdm();
     var itens = [];
 
-    itens.push({ ic: '📅', t: 'Programações e atividades', s: 'Cultos, reuniões e encontros', ir: '#/programacoes' });
+    var tr = (config().transmissao || {});
+    var novas = window.IBNM.Extras ? window.IBNM.Extras.naoVistas() : 0;
+    var gestor = Auth.ehGestor ? Auth.ehGestor() : adm;
+    var grupo = function (t) { itens.push({ grupo: t }); };
+
+    grupo('Palavra e oração');
+    itens.push({ ic: '📜', t: 'Bíblia', s: 'Leitura, planos, favoritos e anotações — funciona sem internet', ir: '#/biblia' });
     itens.push({ ic: '💬', t: 'Palavra pastoral', s: 'Mensagens do pastor', ir: '#/palavra' });
     itens.push({ ic: '🙏', t: 'Pedido de oração', s: 'Estamos aqui para orar com você', ir: '#/oracao' });
-    itens.push({ ic: '⛪', t: 'Nossa igreja', s: 'Endereço, horários e contatos', ir: '#/igreja' });
+    itens.push({ ic: '💙', t: 'Fale com o pastor', s: 'Conversa, visita ou aconselhamento', ir: '#/pastor' });
+    grupo('Comunidade');
+    itens.push({ ic: '🔔', t: 'Novidades', s: novas ? novas + ' novidade' + (novas > 1 ? 's' : '') + ' desde a sua última visita' : 'Tudo que foi publicado recentemente', ir: '#/novidades', badge: novas });
+    itens.push({ ic: '🌟', t: 'Testemunhos', s: 'O que Deus tem feito entre nós', ir: '#/testemunhos' });
+    itens.push({ ic: '🤝', t: 'Grupos e ministérios', s: 'Encontre o seu lugar para servir', ir: '#/grupos' });
+    itens.push({ ic: '📋', t: 'Escalas de serviço', s: 'Confirme quando você está escalado', ir: '#/escalas' });
+    itens.push({ ic: '🎵', t: 'Louvor', s: 'Letras, cifras e repertório dos cultos', ir: '#/louvor' });
+    itens.push({ ic: '📷', t: 'Galeria de fotos', s: 'Momentos da nossa igreja', ir: '#/galeria' });
+    itens.push({ ic: '📊', t: 'Enquetes', s: 'Dê a sua opinião', ir: '#/enquetes' });
+    grupo('Agenda e cultos');
+    itens.push({ ic: '📅', t: 'Programações e atividades', s: 'Cultos, reuniões e encontros', ir: '#/programacoes' });
+    itens.push({ ic: '📝', t: 'Minhas inscrições', s: 'Eventos em que você se inscreveu', ir: '#/inscricoes' });
+    itens.push({ ic: '✅', t: 'Marcar presença', s: 'Código ou QR Code do culto', ir: '#/checkin' });
+    if (tr.url || tr.ativa) itens.push({ ic: '🔴', t: tr.ativa ? 'AO VIVO agora' : 'Transmissão ao vivo', s: tr.ativa ? (tr.titulo || 'Culto ao vivo') : (tr.horario || 'Assista aos cultos online'), ir: '#/aovivo', destaque: !!tr.ativa });
     if (radio.ativa) itens.push({ ic: '📻', t: radio.nome || 'Rádio da igreja', s: 'Ouça agora, com a programação do dia', ir: '#/radio' });
-    itens.push({ ic: '🔠', t: 'Tamanho da letra', s: 'Deixe o app mais confortável', acao: 'fonte' });
-    itens.push({ ic: '❓', t: 'Como usar o app', s: 'Ajuda rápida e simples', ir: '#/ajuda' });
+    grupo('Contribuição');
+    itens.push({ ic: '🎯', t: 'Campanhas', s: 'Missões, construção e ação social', ir: '#/campanhas' });
+    itens.push({ ic: '🧾', t: 'Minhas ofertas', s: 'Histórico e declaração anual', ir: '#/minhasofertas' });
+    itens.push({ ic: '📊', t: 'Transparência', s: 'Prestação de contas da igreja', ir: '#/transparencia' });
+    grupo('Minha conta');
     if (Auth.logado()) itens.push({ ic: '👤', t: 'Meu perfil', s: 'Seus dados e senha', ir: '#/perfil' });
     else itens.push({ ic: '🔑', t: 'Entrar ou criar conta', s: 'Acesse todos os recursos', ir: '#/entrar' });
-    if (adm) itens.push({ ic: '🛠️', t: 'Painel do administrador', s: 'Editar tudo no app', ir: '#/admin', destaque: true });
+    if (Auth.logado()) itens.push({ ic: '🪪', t: 'Carteirinha de membro', s: 'Sua identificação digital', ir: '#/carteirinha' });
+    itens.push({ ic: '🔔', t: 'Notificações no celular', s: 'Receba avisos mesmo com o app fechado', ir: '#/notificacoes' });
+    itens.push({ ic: '⛪', t: 'Nossa igreja', s: 'Endereço, horários e contatos', ir: '#/igreja' });
+    grupo('Aparência e ajuda');
+    itens.push({ ic: '🌙', t: 'Aparência', s: 'Modo claro, escuro ou automático', acao: 'tema' });
+    itens.push({ ic: '🔠', t: 'Tamanho da letra', s: 'Deixe o app mais confortável', acao: 'fonte' });
+    itens.push({ ic: '📲', t: 'Instalar o app', s: 'Ícone na tela inicial do celular', ir: '#/instalar' });
+    itens.push({ ic: '❓', t: 'Como usar o app', s: 'Ajuda rápida e simples', ir: '#/ajuda' });
+    itens.push({ ic: '🔒', t: 'Privacidade', s: 'Como cuidamos dos seus dados', ir: '#/privacidade' });
+    if (gestor) { grupo('Gestão'); itens.push({ ic: '🛠️', t: adm ? 'Painel do administrador' : 'Painel de gestão', s: adm ? 'Editar tudo no app' : 'Áreas que você administra', ir: '#/admin', destaque: true }); }
     if (Auth.logado()) itens.push({ ic: '🚪', t: 'Sair da conta', s: 'Encerrar este acesso neste aparelho', acao: 'sair', perigo: true });
 
-    var html = '<div class="detalhe-topo"><button class="voltar" data-ir="#/inicio">← Início</button></div>' +
+    var html = '<div class="detalhe-topo"><button class="voltar" data-ir="#/inicio">← Início</button><button class="voltar" data-ir="#/buscar" style="margin-left:auto">🔍 Buscar</button></div>' +
       '<h2 style="font-size:1.2rem;margin:0 0 12px">Mais</h2><div class="menu-lista">' +
       itens.map(function (i) {
-        return '<button class="menu-item' + (i.perigo ? ' perigo' : '') + '" ' + (i.ir ? 'data-ir="' + i.ir + '"' : 'data-acao="' + i.acao + '"') + '>' +
-          '<span class="ic">' + i.ic + '</span><span class="tx"><b>' + i.t + '</b><small>' + i.s + '</small></span>' +
+        if (i.grupo) return '<h3 class="sec-titulo menu-grupo">' + i.grupo + '</h3>';
+        return '<button class="menu-item' + (i.perigo ? ' perigo' : '') + (i.destaque ? ' destaque' : '') + '" ' + (i.ir ? 'data-ir="' + i.ir + '"' : 'data-acao="' + i.acao + '"') + '>' +
+          '<span class="ic">' + i.ic + '</span><span class="tx"><b>' + i.t + (i.badge ? ' <span class="badge-on">' + i.badge + '</span>' : '') + '</b><small>' + i.s + '</small></span>' +
           '<span class="seta">›</span></button>';
       }).join('') + '</div>' +
       '<div class="rodape">' + UI.esc(config().nome || 'IBNM') + '<br>Versão ' + window.IBNM.CFG.VERSAO + ' • feito com carinho</div>';
@@ -1030,6 +1125,7 @@
           b.onclick = function () {
             var a = b.getAttribute('data-acao');
             if (a === 'fonte') UI.escolherFonte();
+            if (a === 'tema' && window.IBNM.Extras) window.IBNM.Extras.Tema.escolher();
             if (a === 'sair') sairDaConta();
             if (a === 'radio' && window.App) window.App.tocarRadio(true);
           };
@@ -1049,11 +1145,16 @@
       '<p><b>2. Ajuste o tamanho da letra.</b><br>Toque na letra <b>A</b> no topo da tela ou em <b>Mais › Tamanho da letra</b>. Escolha o que for mais confortável.</p>' +
       '<p><b>3. Veja a agenda.</b><br>Toque em <b>Agenda</b> e escolha entre <b>Semana</b> e <b>Mês</b>. Toque em um evento para ver os detalhes.</p>' +
       '<p><b>4. Oferte pelo app.</b><br>Toque em <b>Ofertar</b>, escolha o valor, abra o app do seu banco e use o <b>QR Code</b> ou o <b>código PIX</b> (botão copiar).</p>' +
-      '<p><b>5. Instale na tela inicial.</b><br>No Chrome, toque nos três pontinhos <b>⋮</b> e escolha <b>Adicionar à tela inicial</b>. O app fica com ícone como os outros.</p>' +
+      '<p><b>5. Instale na tela inicial.</b><br>Toque em <b>Mais › Instalar o app</b> e siga os passos. O app fica com ícone como os outros e funciona sem internet.</p>' +
+      '<p><b>6. Leia a Bíblia sem internet.</b><br>Em <b>Mais › Bíblia</b> (ou no atalho da tela inicial) escolha o livro e o capítulo. Toque em um versículo para favoritar, anotar ou compartilhar como imagem. Em <b>Planos</b> você acompanha a leitura dia a dia.</p>' +
+      '<p><b>7. Receba avisos no celular.</b><br>Em <b>Mais › Notificações</b> toque em <b>Ativar</b>. No iPhone, instale o app primeiro.</p>' +
+      '<p><b>8. Participe.</b><br>Confirme suas <b>escalas</b>, inscreva-se nos <b>eventos</b>, marque <b>presença</b> com o código do culto, conte seu <b>testemunho</b> e vote nas <b>enquetes</b>.</p>' +
+      '<p><b>9. Modo escuro.</b><br>Em <b>Mais › Aparência</b> escolha claro, escuro ou automático.</p>' +
       '</div></div>' +
+      '<div class="card mt14"><b>Rever as boas-vindas</b><p class="small mt6">Veja de novo a apresentação rápida do app.</p><button class="btn btn-sec btn-bloco" id="ajBem">👋 Mostrar boas-vindas</button></div>' +
       '<div class="card mt14"><b>Precisa de ajuda?</b><p class="small mt6">Fale com a secretaria da igreja' +
       (config().whatsapp ? ' pelo WhatsApp ' + UI.esc(config().whatsapp) : '') + '.</p></div>';
-    return { html: html };
+    return { html: html, montar: function () { var b = document.getElementById('ajBem'); if (b) b.onclick = function () { if (window.IBNM.Extras) window.IBNM.Extras.boasVindas(true); }; } };
   }
 
   /* ============================================================
@@ -1302,7 +1403,9 @@
       (p.foto_url ? '<img src="' + UI.esc(p.foto_url) + '" alt="" style="width:82px;height:82px;border-radius:50%;object-fit:cover;margin:0 auto 10px">' : '<div style="width:82px;height:82px;border-radius:50%;background:var(--verde-claro);display:grid;place-items:center;font-size:2rem;margin:0 auto 10px">👤</div>') +
       '<h2 style="margin:0;font-size:1.12rem">' + UI.esc(p.nome || 'Membro') + '</h2>' +
       '<div class="small">' + UI.esc(p.email || '') + '</div>' +
-      (p.is_adm ? '<div class="selo mt10">🛠️ Administrador</div>' : '') +
+      (p.matricula ? '<div class="small">Matrícula ' + UI.esc(String(p.matricula)) + '</div>' : '') +
+      (p.is_adm ? '<div class="selo mt10">🛠️ Administrador</div>' : (Auth.secoes && Auth.secoes.length ? '<div class="selo mt10">🧩 Gestão: ' + UI.esc(Auth.secoes.join(', ')) + '</div>' : '')) +
+      '<div class="linha mt10" style="gap:8px;justify-content:center;flex-wrap:wrap"><label class="btn btn-sec" style="cursor:pointer">📷 ' + (p.foto_url ? 'Trocar foto' : 'Adicionar foto') + '<input type="file" id="pFoto" accept="image/*" hidden></label><button class="btn btn-sec" data-ir="#/carteirinha">🪪 Carteirinha</button></div>' +
       '</div>';
 
     html += '<section class="secao mt14"><h3 class="sec-titulo mb10">Meus dados</h3><div class="card">' +
@@ -1313,6 +1416,10 @@
       '<div class="campo"><label>Data de batismo</label><input id="pBat" type="date" value="' + UI.esc(String(p.batismo || '').slice(0, 10)) + '"></div></div>' +
       '<div class="dica" style="margin:-8px 0 12px">Opcionais. Usamos as datas para lembrar você com carinho.</div>' +
       '<div class="campo"><label>Ministério / onde serve</label><input id="pMin" value="' + UI.esc(p.ministerio || '') + '" placeholder="Ex.: Louvor, Infantil, Diaconia"></div>' +
+      '<div class="linha"><div class="campo"><label>Estado civil</label><select id="pEC">' + ['', 'Solteiro(a)', 'Casado(a)', 'Viúvo(a)', 'Divorciado(a)', 'União estável'].map(function (o) { return '<option value="' + o + '" ' + ((p.estado_civil || '') === o ? 'selected' : '') + '>' + (o || '—') + '</option>'; }).join('') + '</select></div>' +
+      '<div class="campo"><label>Cônjuge</label><input id="pConj" value="' + UI.esc(p.conjuge || '') + '"></div></div>' +
+      '<div class="linha"><div class="campo"><label>Profissão</label><input id="pProf" value="' + UI.esc(p.profissao || '') + '"></div>' +
+      '<div class="campo"><label>Membro desde</label><input id="pDesde" type="date" value="' + UI.esc(String(p.membro_desde || '').slice(0, 10)) + '"></div></div>' +
       '<div class="linha"><div class="campo curto"><label>CEP</label><input id="pCep" inputmode="numeric" maxlength="9" value="' + UI.esc(p.cep || '') + '"></div>' +
       '<div class="campo" style="flex:3"><label>Endereço</label><input id="pEnd" value="' + UI.esc(p.endereco || '') + '"></div></div>' +
       '<div class="linha"><div class="campo curto"><label>Número</label><input id="pNum" value="' + UI.esc(p.numero || '') + '"></div>' +
@@ -1323,7 +1430,10 @@
 
     html += '<section class="secao"><div class="menu-lista">' +
       '<button class="menu-item" data-acao="fonte"><span class="ic">🔠</span><span class="tx"><b>Tamanho da letra</b><small>Deixe o app do seu jeito</small></span><span class="seta">›</span></button>' +
+      '<button class="menu-item" data-acao="tema"><span class="ic">🌙</span><span class="tx"><b>Aparência</b><small>Modo claro ou escuro</small></span><span class="seta">›</span></button>' +
+      '<button class="menu-item" data-ir="#/notificacoes"><span class="ic">🔔</span><span class="tx"><b>Notificações</b><small>Avisos no celular</small></span><span class="seta">›</span></button>' +
       '<button class="menu-item" data-acao="senha"><span class="ic">🔒</span><span class="tx"><b>Trocar minha senha</b><small>Quando quiser</small></span><span class="seta">›</span></button>' +
+      '<button class="menu-item" data-ir="#/privacidade"><span class="ic">🛡️</span><span class="tx"><b>Privacidade e meus dados</b><small>LGPD</small></span><span class="seta">›</span></button>' +
       (p.is_adm ? '<button class="menu-item" data-ir="#/admin"><span class="ic">🛠️</span><span class="tx"><b>Painel do administrador</b><small>Editar o conteúdo do app</small></span><span class="seta">›</span></button>' : '') +
       '</div></section>';
 
@@ -1343,6 +1453,10 @@
             casamento: document.getElementById('pCas').value || null,
             batismo: document.getElementById('pBat').value || null,
             ministerio: document.getElementById('pMin').value.trim(),
+            estado_civil: document.getElementById('pEC').value,
+            conjuge: document.getElementById('pConj').value.trim(),
+            profissao: document.getElementById('pProf').value.trim(),
+            membro_desde: document.getElementById('pDesde').value || null,
             cep: document.getElementById('pCep').value.trim(),
             endereco: document.getElementById('pEnd').value.trim(),
             numero: document.getElementById('pNum').value.trim(),
@@ -1366,9 +1480,20 @@
           b.onclick = function () {
             var a = b.getAttribute('data-acao');
             if (a === 'fonte') UI.escolherFonte();
+            if (a === 'tema' && window.IBNM.Extras) window.IBNM.Extras.Tema.escolher();
             if (a === 'senha') trocarSenha();
           };
         });
+        var foto = document.getElementById('pFoto');
+        if (foto) foto.onchange = function () {
+          var f = foto.files[0]; if (!f) return;
+          UI.toast('Enviando foto…');
+          var ext = (f.name.split('.').pop() || 'jpg').toLowerCase();
+          var caminho = 'perfis/' + Auth.usuario().id + '/' + Date.now() + '.' + ext;
+          DB.Arquivos.enviar('igreja-publico', caminho, f).then(function () {
+            return DB.Tabela.atualizar('ibnm_perfis', { id: 'eq.' + Auth.usuario().id }, { foto_url: DB.Arquivos.urlPublica('igreja-publico', caminho) });
+          }).then(function () { return DB.garantirPerfil(); }).then(function () { UI.toast('Foto atualizada! 📷'); window.App.render(); }).catch(function (e) { UI.toast(e.message || 'Não foi possível enviar a foto.'); });
+        };
       }
     };
   }

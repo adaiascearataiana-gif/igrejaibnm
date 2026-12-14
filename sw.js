@@ -1,6 +1,6 @@
 /* Service Worker — app da Igreja Batista em Nova Metrópole
    Guarda o app no celular para abrir rápido e funcionar sem internet. */
-var CACHE = 'ibnm-app-1.3.0';
+var CACHE = 'ibnm-app-2.0.0';
 var SHELL = [
   './',
   './index.html',
@@ -20,7 +20,14 @@ var SHELL = [
   './js/radio.js',
   './js/admin.js',
   './js/admin-radio.js',
+  './js/admin-extra.js',
+  './js/biblia.js',
+  './js/comunidade.js',
+  './js/ministerios.js',
+  './js/financeiro.js',
+  './js/extras.js',
   './js/app.js',
+  './biblia/livros.json',
   './vendor/qrcode.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -84,4 +91,42 @@ self.addEventListener('fetch', function (evento) {
       });
     })
   );
+});
+
+/* ---------- notificações no celular (web push) ---------- */
+self.addEventListener('push', function (evento) {
+  var dados = {};
+  try { dados = evento.data ? evento.data.json() : {}; } catch (e) { dados = { title: 'IBNM', body: evento.data ? evento.data.text() : '' }; }
+  var titulo = dados.title || dados.titulo || 'Igreja IBNM';
+  var opcoes = {
+    body: dados.body || dados.corpo || '',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: dados.tag || dados.id || 'ibnm',
+    renotify: true,
+    data: { link: dados.link || './#/novidades' },
+    vibrate: [120, 60, 120]
+  };
+  evento.waitUntil(self.registration.showNotification(titulo, opcoes));
+});
+
+self.addEventListener('notificationclick', function (evento) {
+  evento.notification.close();
+  var link = (evento.notification.data && evento.notification.data.link) || './';
+  var destino = new URL(link.indexOf('#') === 0 ? './' + link : link, self.registration.scope).href;
+  evento.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (lista) {
+      for (var i = 0; i < lista.length; i++) {
+        if (lista[i].url.indexOf(self.registration.scope) === 0 && 'focus' in lista[i]) {
+          lista[i].navigate(destino);
+          return lista[i].focus();
+        }
+      }
+      return self.clients.openWindow(destino);
+    })
+  );
+});
+
+self.addEventListener('pushsubscriptionchange', function (evento) {
+  evento.waitUntil(self.clients.matchAll().then(function (l) { l.forEach(function (c) { c.postMessage({ tipo: 'push-renovar' }); }); }));
 });

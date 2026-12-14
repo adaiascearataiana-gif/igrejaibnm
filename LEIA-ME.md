@@ -15,6 +15,15 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 > pedidos de oração, aniversariantes, oferta por PIX (com QR Code), painel do administrador,
 > tamanhos de letra e a **rádio online completa** (programação, grade, pedidos e painel).
 >
+> **Versão 2.0 (grande atualização):** Bíblia completa **sem internet** (ARA, 66 livros,
+> versículo do dia, planos de leitura, favoritos e anotações), **modo escuro**, **notificações
+> no celular**, mural de oração com "Estou orando", testemunhos, galeria de fotos, enquetes,
+> grupos e ministérios, **escalas** (com confirmação), repertório de louvor com letra e cifra,
+> inscrições em eventos, check-in de presença, carteirinha digital, campanhas de arrecadação,
+> transparência financeira, cadastro de visitantes, transmissão ao vivo, fale com o pastor,
+> busca, e um **painel com 28 abas** onde o ADM pode dar a cada líder acesso só à sua área
+> (Conteúdo, Comunidade, Ministérios, Secretaria, Financeiro, Notificações). Veja a seção 14.
+>
 > **Versão 1.3:** botão **Sair da conta** no menu Mais (e no Perfil) e **acesso com login nas
 > áreas do membro** — sem conta, a pessoa vê início, devocional, agenda, rádio, nossa igreja,
 > ajuda e o menu Mais; Ofertar, Pedido de oração, Palavra pastoral, Programações, Perfil e o
@@ -39,6 +48,9 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 | Banco da rádio (`sql/02-radio.sql`) | ✅ aplicado no Supabase (7 tabelas, pasta `radio` no Storage) |
 | Imagem oficial do app | ✅ logo da igreja em todos os ícones, cor principal e topo da tela inicial |
 | Acesso (v1.3) | ✅ áreas do membro pedem login (gate parcial); botão Sair da conta no Mais e no Perfil |
+| Banco da versão 2.0 (`sql/03-v2.sql`) | ✅ aplicado no Supabase (3 migrações: permissões/perfis/comunidade, escalas/eventos/louvor/secretaria, financeiro/bíblia/push/painel) |
+| Notificações (função `ibnm-push`) | ✅ publicada no Supabase (usa as chaves VAPID já cadastradas) |
+| Bíblia offline (`biblia/`) | ✅ 66 livros em JSON dentro do app — não depende de nenhum serviço externo |
 
 ---
 
@@ -332,11 +344,24 @@ js/admin.js         painel do administrador
 js/app.js           navegação e instalação
 js/radio.js         rádio: motor da programação, player e tela do ouvinte
 js/admin-radio.js   painel de gerenciamento da rádio
+js/admin-extra.js   (2.0) abas novas do painel: painel geral, testemunhos, galeria, enquetes,
+                    grupos, escalas, louvor, setlists, pessoas, inscrições, presença,
+                    documentos, campanhas, transparência, notificações, permissões, erros
+js/biblia.js        (2.0) Bíblia offline, versículo do dia, planos, favoritos, anotações
+js/comunidade.js    (2.0) mural de oração, testemunhos, galeria, enquetes, grupos, pastor,
+                    ao vivo, check-in, visitante, inscrições em eventos
+js/ministerios.js   (2.0) minhas escalas e repertório de louvor (letra, cifra, setlists)
+js/financeiro.js    (2.0) minhas ofertas, campanhas, transparência, carteirinha digital
+js/extras.js        (2.0) modo escuro, notificações push, novidades, busca, boas-vindas,
+                    imagem do versículo, instalação, privacidade, registro de erros
+biblia/             (2.0) livros.json + 66 arquivos (ARA) — a Bíblia inteira sem internet
+supabase/functions/ibnm-push/  (2.0) função que envia as notificações (já publicada)
 vendor/qrcode.js    gerador de QR Code (funciona sem internet)
 icons/              ícones e logo oficial (logo-oficial.jpg = imagem original)
 fonts/              fontes Inter, Montserrat e Fraunces (licença livre — LICENSE.txt)
 sql/01-base.sql     banco de dados completo
 sql/02-radio.sql    banco da rádio (rodar depois do 01)
+sql/03-v2.sql       banco da versão 2.0 (rodar depois do 02) — já aplicado
 testes/testar.js    testes automáticos
 ```
 
@@ -365,15 +390,70 @@ testes/testar.js    testes automáticos
 
 ---
 
-## 13. Ideias para as próximas versões
+## 13. Versão 2.0 — o que mudou e como usar
 
-- Escala de louvor e de obreiros (com aviso para quem está escalado).
-- Notificações no celular quando sair aviso ou devocional novo.
-- Plano de leitura da Bíblia e versículo do dia automático.
-- Transmissão ao vivo do culto com vídeo dentro do app (a rádio já transmite o áudio ao vivo).
-- Cadastro de visitantes e acompanhamento de discipulado.
+### Para o membro (menu **Mais**, agrupado)
+
+| Grupo | Telas |
+|---|---|
+| Palavra | Devocional, **Bíblia** (`#/biblia`), Planos de leitura, Favoritos e anotações, Palavra pastoral |
+| Comunidade | Mural de oração (com **🙏 Estou orando**), Testemunhos, Galeria de fotos, Enquetes, Grupos e ministérios, Fale com o pastor (sigilo), Ao vivo |
+| Minha vida na igreja | Minhas escalas, Repertório de louvor, Minhas inscrições, Presença (check-in), Carteirinha digital, Minhas ofertas |
+| Igreja | Agenda, Programações, Campanhas, Transparência, Nossa igreja, Sou visitante |
+| App | Notificações, Novidades, Buscar, Modo escuro (claro / escuro / automático), Tamanho da letra, Instalar, Privacidade (LGPD), Ajuda |
+
+- **Bíblia sem internet:** em `#/biblia` toque em **Baixar para ler offline** uma vez; depois
+  disso os 66 livros abrem sem rede. Versículo do dia na tela inicial (muda todo dia e pode
+  virar imagem para compartilhar). Planos: Bíblia em 1 ano, Novo Testamento em 90 dias,
+  Salmos em 30 dias, Provérbios em 31 dias, Evangelhos em 40 dias.
+- **Modo escuro:** Mais → Aparência. "Automático" segue o celular.
+- **Notificações:** Mais → Notificações → Ativar neste aparelho. A pessoa escolhe os temas
+  (avisos, devocional, eventos, oração, rádio). No iPhone só funciona com o app instalado na
+  tela inicial (iOS 16.4+).
+- **Oração:** o pedido pode ser **anônimo** ou **só para o pastor**; o mural mostra os
+  públicos e cada membro pode marcar **Deus respondeu?** e contar o testemunho.
+- **Escalas:** quem está escalado vê na tela inicial, confirma presença ou pede troca; o
+  líder vê quem confirmou.
+- **Eventos com inscrição:** o detalhe do evento mostra vagas, valor e botão **Inscrever-se**;
+  o painel lista os inscritos e permite exportar.
+- **Check-in:** o ADM gera um código na aba **Presença**; o membro digita o código (ou lê o
+  QR) em `#/checkin`.
+- **Carteirinha digital** com foto, nome, "membro desde" e QR — pode ser impressa.
+
+### Para o administrador (painel com grupos de abas)
+
+| Grupo | Abas |
+|---|---|
+| Geral | Painel (números), Igreja, PIX, **Permissões** |
+| Conteúdo | Devocionais, Palavra, Agenda (eventos agora têm **link, liturgia e inscrição**), Avisos (**fixar, imagem, link**), Ao vivo |
+| Comunidade | Orações, Testemunhos (aprovar), Galeria, Enquetes, Grupos |
+| Ministérios | Escalas, Louvor (repertório), Setlists |
+| Secretaria | Membros, Pessoas (visitantes/discipulado), Inscrições, Presença, Documentos |
+| Financeiro | Ofertas, Campanhas, Transparência |
+| App | Notificações (enviar push), Rádio, Erros |
+
+- **Permissões por área:** em **Permissões** o ADM escolhe um membro e marca as áreas que ele
+  pode cuidar (Conteúdo, Comunidade, Ministérios, Secretaria, Financeiro, Notificações, EBD).
+  Esse líder passa a ver só as abas da sua área no painel — sem virar ADM geral.
+- As regras de segurança do banco acompanham: cada área só grava nas tabelas da própria área
+  (função `ibnm_tem_secao` em `sql/03-v2.sql`).
+
+### Se um dia trocar de projeto Supabase
+
+1. Rode `sql/01-base.sql`, depois `sql/02-radio.sql`, depois `sql/03-v2.sql`.
+2. Publique a função `supabase/functions/ibnm-push/index.ts` com o nome `ibnm-push`
+   (`verify_jwt` desligado) e cadastre os secrets `VAPID_PUBLIC` e `VAPID_PRIVATE`
+   (gere com `npx web-push generate-vapid-keys`).
+3. Crie os buckets públicos `fotos`, `avisos`, `documentos`, `testemunhos` e `campanhas`
+   (o script 03 já cria; confira em Storage).
+
+---
+
+## 14. Ideias para as próximas versões
+
 - Login obrigatório para tudo (hoje é parcial, só as áreas do membro pedem conta).
-- Relatórios de ofertas por mês e por tipo (dízimo, oferta, missões).
-- Área de células/pequenos grupos com endereço e líder.
+- Relatórios de ofertas em PDF por mês e por tipo.
+- Escola Bíblica Dominical (turmas, professores, chamada) — a área "EBD" já existe nas permissões.
+- Aplicativo nas lojas (Play Store / App Store) a partir desta versão web.
 
 É só pedir que a gente vai acrescentando. 🙏

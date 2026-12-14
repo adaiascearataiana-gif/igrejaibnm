@@ -60,31 +60,26 @@
       window.App.ir('#/entrar');
       return { html: '' };
     }
-    if (!Auth.ehAdm()) {
+    var gestor = Auth.ehGestor ? Auth.ehGestor() : Auth.ehAdm();
+    if (!gestor) {
       return {
         html: '<div class="detalhe-topo"><button class="voltar" data-ir="#/mais">← Voltar</button></div>' +
           Views.vazio('🔒', 'Área do administrador', 'Sua conta não tem permissão de administrador. Fale com a liderança da igreja.')
       };
     }
 
-    var abas = [
-      ['igreja', '⛪ Igreja'],
-      ['pix', '💚 PIX e oferta'],
-      ['radio', '📻 Rádio'],
-      ['devocional', '📖 Devocional'],
-      ['eventos', '📅 Agenda'],
-      ['palavra', '💬 Palavra'],
-      ['avisos', '📌 Avisos'],
-      ['oracoes', '🙏 Orações'],
-      ['ofertas', '💰 Ofertas'],
-      ['membros', '👥 Membros']
-    ];
-
+    var abas = abasPermitidas();
+    if (!abas.some(function (a) { return a[0] === Adm.aba; })) Adm.aba = abas[0] ? abas[0][0] : 'igreja';
+    var grupos = [['Igreja', ['igreja', 'pix', 'radio', 'aovivo']], ['Conteúdo', ['devocional', 'eventos', 'palavra', 'avisos', 'oracoes']], ['Comunidade', ['testemunhos', 'galeria', 'enquetes']], ['Ministérios', ['grupos', 'escalas', 'louvor', 'setlists']], ['Secretaria', ['membros', 'pessoas', 'inscricoes', 'presenca', 'documentos']], ['Financeiro', ['ofertas', 'campanhas', 'transparencia']], ['Sistema', ['painel', 'push', 'permissoes', 'erros']]];
     var html = '<div class="detalhe-topo"><button class="voltar" data-ir="#/mais">← Voltar</button></div>' +
-      '<div class="adm-topo"><span class="adm-ic">🛠️</span><div><b>Painel do administrador</b>' +
-      '<small>Tudo que você escrever aqui aparece no app.</small></div></div>' +
-      '<div class="adm-abas">' + abas.map(function (a) {
-        return '<button data-adm="' + a[0] + '" class="' + (Adm.aba === a[0] ? 'on' : '') + '">' + a[1] + '</button>';
+      '<div class="adm-topo"><span class="adm-ic">🛠️</span><div><b>' + (Auth.ehAdm() ? 'Painel do administrador' : 'Painel de gestão') + '</b>' +
+      '<small>' + (Auth.ehAdm() ? 'Tudo que você escrever aqui aparece no app.' : 'Áreas que você administra: ' + UI.esc((Auth.secoes || []).join(', '))) + '</small></div></div>' +
+      '<div class="adm-abas">' + grupos.map(function (g) {
+        var itens = abas.filter(function (a) { return g[1].indexOf(a[0]) >= 0; });
+        if (!itens.length) return '';
+        return '<span class="adm-grupo">' + g[0] + '</span>' + itens.map(function (a) {
+          return '<button data-adm="' + a[0] + '" class="' + (Adm.aba === a[0] ? 'on' : '') + '">' + a[1] + '</button>';
+        }).join('');
       }).join('') + '</div><div id="admCorpo"></div>';
 
     return {
@@ -101,22 +96,34 @@
     };
   }
 
+  /* abas básicas: [id, rótulo, áreas que dão acesso, função] */
+  var ABAS_BASE = [
+    ['igreja', '⛪ Igreja', ['igreja'], abaIgreja],
+    ['pix', '💚 PIX e oferta', ['pix', 'financeiro'], abaPix],
+    ['radio', '📻 Rádio', ['radio'], abaRadio],
+    ['devocional', '📖 Devocional', ['conteudo', 'devocional'], abaDevocional],
+    ['eventos', '📅 Agenda', ['conteudo', 'eventos'], abaEventos],
+    ['palavra', '💬 Palavra', ['conteudo', 'palavra'], abaPalavra],
+    ['avisos', '📌 Avisos', ['conteudo', 'avisos'], abaAvisos],
+    ['oracoes', '🙏 Orações', ['conteudo', 'oracoes'], abaOracoes],
+    ['ofertas', '💰 Ofertas', ['financeiro', 'ofertas'], abaOfertas],
+    ['membros', '👥 Membros', ['secretaria', 'membros'], abaMembros]
+  ];
+  function todasAbas() { return ABAS_BASE.concat(window.IBNM.AdminAbas || []); }
+  function abasPermitidas() {
+    return todasAbas().filter(function (a) {
+      if (Auth.ehAdm()) return true;
+      return a[2].some(function (chave) { return chave !== 'adm' && Auth.pode(chave); });
+    });
+  }
+  function irAba(id) { Adm.aba = id; window.App.ir('#/admin'); }
+
   function abrirAba() {
     var corpo = document.getElementById('admCorpo');
     if (!corpo) return;
     corpo.innerHTML = '<div class="esqueleto" style="height:120px"></div>';
-    var fn = {
-      igreja: abaIgreja,
-      pix: abaPix,
-      radio: abaRadio,
-      devocional: abaDevocional,
-      eventos: abaEventos,
-      palavra: abaPalavra,
-      avisos: abaAvisos,
-      oracoes: abaOracoes,
-      ofertas: abaOfertas,
-      membros: abaMembros
-    }[Adm.aba] || abaIGrejaErro;
+    var aba = abasPermitidas().filter(function (a) { return a[0] === Adm.aba; })[0];
+    var fn = aba ? aba[3] : abaIGrejaErro;
     fn(corpo);
   }
 
@@ -472,6 +479,10 @@
         '<div class="linha">' + campo('evHora', 'Hora de início', String(ev.hora || '').slice(0, 5), 'time') + campo('evHoraFim', 'Hora de término (opcional)', String(ev.hora_fim || '').slice(0, 5), 'time') + '</div>' +
         campo('evLocal', 'Local', ev.local || '', 'text', 'placeholder="Ex.: Templo da IBNM"') +
         area('evDesc', 'Descrição', ev.descricao || '', 'Uma frase que ajude as pessoas a entender.', 90) +
+        campo('evLink', 'Link (transmissão, formulário, local online)', ev.link || '', 'url', 'placeholder="https://…"') +
+        area('evLit', 'Programação / liturgia (opcional)', ev.liturgia || '', 'Aparece dobrado nos detalhes do evento.', 70) +
+        ligaSwitch('evInsc', 'Aceita inscrições', 'As pessoas se inscrevem pelo app e você acompanha em Secretaria › Inscrições.', !!ev.inscricao) +
+        '<div id="evInscBox" ' + (ev.inscricao ? '' : 'hidden') + '><div class="linha">' + campo('evVagas', 'Vagas (0 = ilimitado)', ev.vagas || 0, 'number', 'min="0"') + campo('evValor', 'Valor (R$, 0 = grátis)', ev.valor || 0, 'number', 'step="0.01" min="0"') + '</div>' + campo('evInscAte', 'Inscrições até', dataInput(ev.inscricao_ate), 'date') + '</div>' +
         ligaSwitch('evPub', 'Publicar agora', 'Se desligar, fica salvo mas ninguém vê.', ev.publicado !== false) +
         '<div class="folha-acoes"><button class="btn btn-sec" id="evCancelar">Cancelar</button>' +
         '<button class="btn btn-primario" id="evSalvar">Salvar</button></div><div id="evMsg"></div>',
@@ -481,6 +492,8 @@
           document.getElementById('evDataBox').hidden = rec.checked;
           document.getElementById('evSemanaBox').hidden = !rec.checked;
         };
+        var insc = document.getElementById('evInsc');
+        insc.onchange = function () { document.getElementById('evInscBox').hidden = !insc.checked; };
         document.getElementById('evCancelar').onclick = UI.fecharFolha;
         document.getElementById('evSalvar').onclick = function () {
           var b = this, msg = document.getElementById('evMsg');
@@ -494,6 +507,12 @@
             hora_fim: document.getElementById('evHoraFim').value || null,
             local: document.getElementById('evLocal').value.trim(),
             descricao: document.getElementById('evDesc').value.trim(),
+            link: document.getElementById('evLink').value.trim(),
+            liturgia: document.getElementById('evLit').value.trim(),
+            inscricao: insc.checked,
+            vagas: Number(document.getElementById('evVagas').value) || 0,
+            valor: Number(document.getElementById('evValor').value) || 0,
+            inscricao_ate: document.getElementById('evInscAte').value || null,
             publicado: document.getElementById('evPub').checked
           };
           if (!dados.titulo) { msg.innerHTML = '<div class="msg-erro">Dê um nome ao evento.</div>'; return; }
@@ -662,11 +681,15 @@
         '<option value="importante" ' + (a.urgencia === 'importante' ? 'selected' : '') + '>Importante (destaque)</option>' +
         '</select></div>' +
         campo('avExpira', 'Mostrar até (opcional)', dataInput(a.expira_em), 'date') +
+        campo('avLink', 'Link "Saiba mais" (opcional)', a.link || '', 'url') +
+        '<div class="campo"><label>Imagem (opcional)</label><div class="linha" style="gap:8px;align-items:center"><input id="avImagem" value="' + UI.esc(a.imagem || '') + '" placeholder="https://…" style="flex:1"><label class="btn btn-sec" style="cursor:pointer;white-space:nowrap">📎 Enviar<input type="file" id="avArq" accept="image/*" hidden></label></div></div>' +
+        ligaSwitch('avFix', 'Fixar no topo', 'Fica sempre em primeiro na tela inicial.', !!a.fixado) +
         ligaSwitch('avPub', 'Publicar agora', '', a.publicado !== false) +
         '<div class="folha-acoes"><button class="btn btn-sec" id="avCancelar">Cancelar</button>' +
         '<button class="btn btn-primario" id="avSalvar">Salvar</button></div><div id="avMsg"></div>',
       montar: function () {
         document.getElementById('avCancelar').onclick = UI.fecharFolha;
+        document.getElementById('avArq').onchange = function () { var f = this.files[0]; if (f) enviarImagem(f, 'avisos', function (url) { document.getElementById('avImagem').value = url; }); };
         document.getElementById('avSalvar').onclick = function () {
           var b = this, msg = document.getElementById('avMsg');
           var dados = {
@@ -674,6 +697,9 @@
             texto: document.getElementById('avTexto').value.trim(),
             urgencia: document.getElementById('avUrg').value,
             expira_em: document.getElementById('avExpira').value || null,
+            link: document.getElementById('avLink').value.trim(),
+            imagem: document.getElementById('avImagem').value.trim(),
+            fixado: document.getElementById('avFix').checked,
             publicado: document.getElementById('avPub').checked
           };
           if (!dados.titulo) { msg.innerHTML = '<div class="msg-erro">Dê um título ao aviso.</div>'; return; }
@@ -862,5 +888,5 @@
     });
   }
 
-  window.IBNM.Admin = { tela: admin, abrirAba: abrirAba };
+  window.IBNM.Admin = { tela: admin, abrirAba: abrirAba, irAba: irAba, salvarConfig: salvarConfig };
 })();

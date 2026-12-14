@@ -25,6 +25,13 @@
     admin: function () { return window.IBNM.Admin ? window.IBNM.Admin.tela() : { html: '' }; }
   };
 
+  /* telas registradas pelos módulos (Bíblia, comunidade, ministérios, financeiro, extras)
+     formato: window.IBNM.Rotas[nome] = { tela: function, menu: 'mais'|'inicio'|..., login: 'Título' } */
+  var EXTRA = window.IBNM.Rotas || {};
+  Object.keys(EXTRA).forEach(function (k) {
+    if (!ROTAS[k] && typeof EXTRA[k].tela === 'function') ROTAS[k] = EXTRA[k].tela;
+  });
+
   var App = {
     rotaAtual: 'inicio',
     instalou: null
@@ -97,12 +104,15 @@
     aplicarRadio();
     if (rota !== 'admin') window.scrollTo(0, 0);
     if (rota === 'mais') mostrarBannerInstalar();
+    if (window.IBNM.Extras && window.IBNM.Extras.aposRender) {
+      try { window.IBNM.Extras.aposRender(rota, tela); } catch (e) { console.error(e); }
+    }
     UI.animarEntrada(tela);
   }
 
   function atualizarMenu(rota) {
     var mapa = { inicio: 'inicio', devocional: 'devocional', agenda: 'agenda', programacoes: 'mais', radio: 'mais', palavra: 'mais', oferta: 'oferta', oracao: 'mais', igreja: 'mais', mais: 'mais', ajuda: 'mais', entrar: 'mais', perfil: 'mais', admin: 'mais' };
-    var ativo = mapa[rota] || 'inicio';
+    var ativo = mapa[rota] || (EXTRA[rota] && EXTRA[rota].menu) || 'mais';
     UI.$$('#menu button').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-rota') === ativo);
     });
@@ -188,6 +198,11 @@
       if (destinoGoogle && location.hash !== destinoGoogle) {
         try { history.replaceState(null, '', location.pathname + location.search + destinoGoogle); } catch (e) { location.hash = destinoGoogle; }
       }
+    }
+
+    /* polimento: tema, boas-vindas, notificações, atualização automática */
+    if (window.IBNM.Extras && window.IBNM.Extras.iniciar) {
+      try { window.IBNM.Extras.iniciar(); } catch (e) { console.error(e); }
     }
 
     /* primeira pintura com o que estiver salvo */

@@ -76,9 +76,12 @@
   }
 
   /* ---------------- LOGIN ---------------- */
+  var CHAVE_SECOES = 'ibnm.secoes.v1';
+
   var Auth = {
     sessao: null,
     perfil: null,
+    secoes: [],     /* áreas do painel que a pessoa administra (ex.: ['financeiro']) */
 
     carregarSessao: function () {
       try {
@@ -87,6 +90,7 @@
           Auth.sessao = s;
           if (s.user) {
             try { Auth.perfil = JSON.parse(localStorage.getItem(CHAVE_PERFIL) || 'null'); } catch (e) {}
+            try { Auth.secoes = JSON.parse(localStorage.getItem(CHAVE_SECOES) || '[]') || []; } catch (e) { Auth.secoes = []; }
           }
         }
       } catch (e) { Auth.sessao = null; }
@@ -103,9 +107,11 @@
     limparSessao: function () {
       Auth.sessao = null;
       Auth.perfil = null;
+      Auth.secoes = [];
       try {
         localStorage.removeItem(CHAVE_SESSAO);
         localStorage.removeItem(CHAVE_PERFIL);
+        localStorage.removeItem(CHAVE_SECOES);
       } catch (e) {}
     },
 
@@ -114,6 +120,23 @@
     usuario: function () { return (Auth.sessao && Auth.sessao.user) || null; },
 
     ehAdm: function () { return !!(Auth.perfil && Auth.perfil.is_adm); },
+
+    /* pode administrar uma área? ADM geral pode tudo; os demais só as áreas concedidas */
+    pode: function (chave) {
+      if (Auth.ehAdm()) return true;
+      return Auth.logado() && (Auth.secoes || []).indexOf(chave) >= 0;
+    },
+    /* tem acesso a alguma parte do painel? */
+    ehGestor: function () { return Auth.ehAdm() || (Auth.logado() && (Auth.secoes || []).length > 0); },
+
+    carregarSecoes: function () {
+      if (!Auth.logado()) { Auth.secoes = []; return Promise.resolve([]); }
+      return rpc('ibnm_minhas_secoes', {}).then(function (r) {
+        Auth.secoes = Array.isArray(r) ? r : [];
+        try { localStorage.setItem(CHAVE_SECOES, JSON.stringify(Auth.secoes)); } catch (e) {}
+        return Auth.secoes;
+      }).catch(function () { return Auth.secoes || []; });
+    },
 
     entrar: function (email, senha) {
       return req('/auth/v1/token?grant_type=password', {
@@ -360,7 +383,23 @@
         Auth.perfil = perfil;
         try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch (e) {}
       }
-      return perfil;
+      return Auth.carregarSecoes().then(function () { return perfil; });
+    });
+  }
+
+  /* ---------------- FUNÇÕES NA NUVEM (edge functions) ---------------- */
+  function funcao(nome, corpo, metodo) {
+    var token = (Auth.sessao && Auth.sessao.access_token) || CFG.KEY;
+    return fetch(CFG.SUPABASE + '/functions/v1/' + nome, {
+      method: metodo || 'POST',
+      headers: { apikey: CFG.KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: metodo === 'GET' ? undefined : JSON.stringify(corpo || {})
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { d = { texto: t }; }
+        if (!r.ok) throw comErro((d && (d.erro || d.error || d.message)) || 'Falha na função ' + nome, r.status, d);
+        return d;
+      });
     });
   }
 
@@ -387,6 +426,7 @@
     Arquivos: Arquivos,
     garantirPerfil: garantirPerfil,
     Cache: Cache,
-    req: req
+    req: req,
+    funcao: funcao
   };
 })();
