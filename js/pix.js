@@ -99,7 +99,7 @@
         if (qr.isDark(r, c)) caminho += 'M' + (c + calado) + ' ' + (r + calado) + 'h1v1h-1z';
       }
     }
-    var cor = opcoes.cor || '#0d2b22';
+    var cor = opcoes.cor || '#0a2b3c';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total +
       '" shape-rendering="crispEdges" role="img" aria-label="QR Code para pagamento por PIX">' +
       '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +

@@ -570,7 +570,7 @@
         area('paTexto', 'Mensagem completa', p.texto || '', '', 180) +
         campo('paImagem', 'Imagem (link, opcional)', p.imagem || '', 'url') +
         '<div class="mt10"><label class="rotulo" style="font-size:.78rem;font-weight:800">Ou envie uma imagem do celular</label>' +
-        '<input type="file" accept="image/*" id="paFile" style="width:100%;padding:9px;border:1px dashed #cfe0d6;border-radius:12px;font-size:.82rem"></div>' +
+        '<input type="file" accept="image/*" id="paFile" style="width:100%;padding:9px;border:1px dashed #c7e0e6;border-radius:12px;font-size:.82rem"></div>' +
         ligaSwitch('paPub', 'Publicar agora', '', p.publicado !== false) +
         '<div class="folha-acoes"><button class="btn btn-sec" id="paCancelar">Cancelar</button>' +
         '<button class="btn btn-primario" id="paSalvar">Salvar</button></div><div id="paMsg"></div>',
@@ -715,7 +715,7 @@
           UI.abrirFolha({
             titulo: 'Responder pedido',
             sub: o.nome || 'Membro',
-            html: '<div class="card" style="background:#f8fbf9;margin-bottom:12px"><div style="font-size:.86rem;white-space:pre-wrap">' + UI.esc(o.pedido) + '</div></div>' +
+            html: '<div class="card" style="background:#f5fafa;margin-bottom:12px"><div style="font-size:.86rem;white-space:pre-wrap">' + UI.esc(o.pedido) + '</div></div>' +
               area('orResp', 'Resposta / observação (opcional)', o.resposta || '', 'Aparece só para a pessoa e para você.', 100) +
               ligaSwitch('orAtendido', 'Marcar como atendido', 'A pessoa vê "atendido" no app.', o.status === 'atendido') +
               '<div class="folha-acoes"><button class="btn btn-sec" id="orCancelar">Cancelar</button>' +

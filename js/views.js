@@ -225,7 +225,12 @@
 
     /* boas-vindas */
     html += '<section class="secao"><div class="card hero">' +
-      '<div class="hero-emoji">⛪</div>' +
+      '<div class="hero-marca">' +
+      '<img class="hero-logo" src="icons/logo.png" alt="Logo da Igreja Batista em Nova Metrópole" width="56" height="56">' +
+      '<div class="hero-marca-tx">' +
+      '<span class="hero-nome">Igreja Batista em Nova Metrópole</span>' +
+      '<span class="hero-desde">Desde 1994</span>' +
+      '</div></div>' +
       '<h2>' + saud + '</h2>' +
       '<p>' + UI.esc(config().boas_vindas || 'Que bom ter você aqui! Acompanhe a vida da nossa igreja.') + '</p>' +
       (dev && dev.versiculo ? '<div class="hero-versiculo">“' + UI.esc(dev.versiculo) + '”<b>' + UI.esc(dev.referencia || '') + '</b></div>' : '') +
@@ -652,7 +657,7 @@
 
     var html = '<div class="detalhe-topo"><button class="voltar" data-ir="#/inicio">← Início</button>' +
       '<button class="voltar" id="ofAjuda" style="margin-left:auto">❓ Como ofertar</button></div>' +
-      '<div class="card" style="background:linear-gradient(150deg,#0b4a3a,#0f6b50);color:#fff;border:0">' +
+      '<div class="card" style="background:radial-gradient(120% 130% at 100% 0%,rgba(127,240,220,.30),rgba(127,240,220,0) 55%),linear-gradient(150deg,#018f7f,#01798a 55%,#005d98);color:#fff;border:0">' +
       '<div style="font-size:1.6rem">💚</div>' +
       '<h2 style="margin:6px 0 4px;font-size:1.18rem">Ofertar pelo app</h2>' +
       '<p style="margin:0;font-size:.86rem;color:rgba(255,255,255,.86)">' + UI.esc(of.texto || pix.mensagem || 'Sua oferta ajuda a igreja a levar o evangelho e cuidar de pessoas.') + '</p>' +
@@ -695,7 +700,7 @@
     if (Auth.logado()) {
       html += '<button class="btn btn-primario btn-bloco" id="ofRegistrar">✅ Já ofertei — registrar</button>' +
         '<div class="mt10"><label class="rotulo" style="font-size:.78rem;font-weight:800">Comprovante (opcional)</label>' +
-        '<input type="file" id="ofComprovante" accept="image/*,application/pdf" style="width:100%;font-size:.82rem;padding:9px;border:1px dashed #cfe0d6;border-radius:12px;background:#f9fcfb">' +
+        '<input type="file" id="ofComprovante" accept="image/*,application/pdf" style="width:100%;font-size:.82rem;padding:9px;border:1px dashed #c7e0e6;border-radius:12px;background:#f5fafa">' +
         '<div class="dica" style="font-size:.73rem;color:var(--muted);margin-top:4px">Foto ou PDF do comprovante do banco.</div></div>';
     } else {
       html += '<button class="btn btn-sec btn-bloco" data-ir="#/entrar">Entrar para registrar minha oferta</button>';
@@ -842,7 +847,7 @@
      ============================================================ */
   function oracao() {
     var html = '<div class="detalhe-topo"><button class="voltar" data-ir="#/inicio">← Início</button></div>' +
-      '<div class="card" style="background:linear-gradient(150deg,#0b4a3a,#0f6b50);color:#fff;border:0">' +
+      '<div class="card" style="background:radial-gradient(120% 130% at 100% 0%,rgba(127,240,220,.30),rgba(127,240,220,0) 55%),linear-gradient(150deg,#018f7f,#01798a 55%,#005d98);color:#fff;border:0">' +
       '<div style="font-size:1.6rem">🙏</div>' +
       '<h2 style="margin:6px 0 4px;font-size:1.18rem">Podemos orar com você?</h2>' +
       '<p style="margin:0;font-size:.86rem;color:rgba(255,255,255,.86)">Escreva o seu pedido. Nossa equipe de intercessão vai orar por você.</p>' +

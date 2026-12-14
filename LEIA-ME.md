@@ -14,6 +14,10 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 > devocional do dia, agenda semanal e mensal, programações, atividades, palavra pastoral,
 > pedidos de oração, aniversariantes, oferta por PIX (com QR Code), painel do administrador,
 > tamanhos de letra e a **rádio online completa** (programação, grade, pedidos e painel).
+>
+> **Versão 1.2:** imagem oficial do app (o logo da igreja) como ícone, cor principal e imagem
+> do topo da tela inicial; fontes próprias (funcionam sem internet); visual renovado; e a
+> **Rádio IBNM já ligada** com 15 músicas na playlist "Programação IBNM".
 
 ---
 
@@ -26,7 +30,9 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 | Login por e-mail e senha | ✅ ativado |
 | App completo (telas, PIX, QR Code, rádio) | ✅ neste repositório |
 | Endereços de retorno do login | ✅ liberados para o GitHub Pages |
-| Rádio online | ✅ no código — falta rodar `sql/02-radio.sql` e ligar no painel (seção 3) |
+| Rádio online | ✅ ligada no Supabase — 15 músicas na playlist "Programação IBNM" (seção 3) |
+| Banco da rádio (`sql/02-radio.sql`) | ✅ aplicado no Supabase (7 tabelas, pasta `radio` no Storage) |
+| Imagem oficial do app | ✅ logo da igreja em todos os ícones, cor principal e topo da tela inicial |
 
 ---
 
@@ -53,7 +59,12 @@ Endereço próprio (depois de criar o repositório `igrejaibnm`):
 
 ---
 
-## 3. Rádio online da igreja (versão 1.1)
+## 3. Rádio online da igreja (versão 1.1 / ligada na 1.2)
+
+> **Já está no ar!** O banco da rádio foi criado, a pasta `radio` existe no Storage, a playlist
+> **"Programação IBNM"** tem **15 músicas** (músicas oficiais da campanha de missões e gravações
+> da equipe de louvor) e a chave **"ativa"** já está ligada. Os passos abaixo servem para
+> acrescentar músicas, criar programas na grade ou religar/desligar no painel.
 
 A rádio toca **sozinha, 24 horas**, com a programação que você montar. Todos os ouvintes
 escutam a mesma música ao mesmo tempo (como numa rádio de verdade): quem aperta o play
@@ -78,13 +89,22 @@ estão ouvindo, compartilhar, controle na tela de bloqueio do celular e mini pla
 ### Primeira vez (5 passos)
 
 1. No Supabase (**SQL Editor**), rode o arquivo **`sql/02-radio.sql`** (uma vez só).
+   *(Já foi aplicado no projeto `mmibnm` — só repita se trocar de projeto.)*
 2. Entre como administrador → **📻 Rádio › 🎵 Músicas** e envie as músicas.
+   *(As 15 músicas iniciais já estão lá; para acrescentar, envie pelo painel ou coloque a
+   música numa playlist em **📋 Playlists**.)*
 3. **📋 Playlists**: crie uma playlist e adicione músicas (ex.: "Louvores da manhã").
+   *(A playlist padrão "Programação IBNM" já existe e toca o dia todo, em ordem variada.)*
 4. **🗓️ Grade**: crie programas e escolha a playlist de cada horário (opcional: sem grade,
    a rádio toca todas as músicas ativas).
 5. **📡 Painel**: ligue **"Rádio da igreja ligada"** e toque em **Salvar**.
+   *(Já está ligada — desligue aqui se precisar.)*
 
 Pronto: o cartão da rádio aparece na tela inicial e o link `.../#/radio` pode ser divulgado.
+
+> **Dica para acrescentar músicas pelo computador:** use **Músicas › Enviar arquivos** no painel
+> (MP3, M4A, OGG — até 50 MB cada) ou cadastre por link com **"Adicionar por link"**.
+> Depois, em **Playlists**, marque a música para entrar na "Programação IBNM".
 
 ### Transmitir o culto ao vivo
 
@@ -306,11 +326,24 @@ js/app.js           navegação e instalação
 js/radio.js         rádio: motor da programação, player e tela do ouvinte
 js/admin-radio.js   painel de gerenciamento da rádio
 vendor/qrcode.js    gerador de QR Code (funciona sem internet)
-icons/              ícones e logo
+icons/              ícones e logo oficial (logo-oficial.jpg = imagem original)
+fonts/              fontes Inter, Montserrat e Fraunces (licença livre — LICENSE.txt)
 sql/01-base.sql     banco de dados completo
 sql/02-radio.sql    banco da rádio (rodar depois do 01)
 testes/testar.js    testes automáticos
 ```
+
+### Identidade visual (versão 1.2)
+
+- **Imagem oficial**: o logo da igreja (gradiente verde-água → azul) está em todos os ícones
+  (`icons/`), na cor principal do app, no topo e no cartão de boas-vindas da tela inicial.
+- **Cores**: verde-água `#018f7f`, azul-petróleo `#01798a`, azul profundo `#005d98`,
+  destaque claro `#7ff0dc`; fundo `#eef6f7`. Tudo em variáveis no início de `css/app.css`.
+- **Fontes**: Inter (texto), Montserrat (títulos) e Fraunces (versículos), guardadas em `fonts/`
+  — funcionam sem internet e seguem a licença livre OFL (veja `fonts/LICENSE.txt`).
+- Para trocar o logo no futuro: substitua os arquivos de `icons/` (mesmos nomes) e ajuste
+  `--verde`, `--verde-2` e `--dourado` no topo de `css/app.css`, além de `theme_color` em
+  `index.html` e `manifest.webmanifest`.
 
 ---
 
