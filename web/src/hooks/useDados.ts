@@ -1,0 +1,62 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cacheGuardar, cachePegar, mensagemErro } from '@/lib/supabase';
+
+type Estado<T> = { dados: T | null; carregando: boolean; erro: string; doCache: boolean };
+
+/**
+ * Busca dados com "cache primeiro": mostra o que está salvo no aparelho na hora
+ * e atualiza por trás quando a internet responde. `chave` identifica o cache.
+ */
+export function useDados<T>(chave: string | null, buscar: () => Promise<T>, deps: unknown[] = []) {
+  const [st, setSt] = useState<Estado<T>>(() => {
+    const c = chave ? cachePegar<T>(chave) : null;
+    return { dados: c ? c.dados : null, carregando: !c, erro: '', doCache: !!c };
+  });
+  const buscarRef = useRef(buscar);
+  buscarRef.current = buscar;
+  const vivo = useRef(true);
+
+  const recarregar = useCallback(async () => {
+    try {
+      const d = await buscarRef.current();
+      if (!vivo.current) return;
+      if (chave) cacheGuardar(chave, d);
+      setSt({ dados: d, carregando: false, erro: '', doCache: false });
+    } catch (e) {
+      if (!vivo.current) return;
+      setSt((s) => ({ ...s, carregando: false, erro: s.dados ? '' : mensagemErro(e) }));
+    }
+  }, [chave]);
+
+  useEffect(() => {
+    vivo.current = true;
+    const c = chave ? cachePegar<T>(chave) : null;
+    if (c) setSt({ dados: c.dados, carregando: false, erro: '', doCache: true });
+    else setSt((s) => ({ ...s, carregando: true }));
+    recarregar();
+    return () => { vivo.current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, recarregar, ...deps]);
+
+  return { ...st, recarregar };
+}
+
+/** Carrega uma vez quando o componente aparece (sem cache). */
+export function useAoMontar(fn: () => void | Promise<void>, deps: unknown[] = []) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fn(); }, deps);
+}
+
+export function useRelogio(intervaloMs = 1000) {
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setAgora(new Date()), intervaloMs); return () => clearInterval(t); }, [intervaloMs]);
+  return agora;
+}
+
+export function useLocal<T>(chave: string, padrao: T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(padrao);
+  useEffect(() => { try { const s = localStorage.getItem(chave); if (s !== null) setV(JSON.parse(s)); } catch { /* ignora */ } }, [chave]);
+  const gravar = useCallback((nv: T) => { setV(nv); try { localStorage.setItem(chave, JSON.stringify(nv)); } catch { /* cheio */ } }, [chave]);
+  return [v, gravar];
+}
