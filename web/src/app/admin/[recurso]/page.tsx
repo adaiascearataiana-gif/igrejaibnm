@@ -18,5 +18,5 @@ export default function PaginaRecurso() {
   }, [base, playlists]);
   if (!R) return <Vazio icone="🤔" titulo="Área não encontrada" />;
   if (!podeSecao(R.secao)) return <Vazio icone="🔒" titulo="Sem permissão" texto="Você não administra esta área." />;
-  return (<div><Cabecalho titulo={`${R.icone} ${R.titulo}${R.semCriar ? '' : 's'}`} sub={R.descricao} voltar={false} /><Crud key={R.chave} recurso={R} /></div>);
+  return (<div><Cabecalho titulo={`${R.icone} ${R.plural || R.titulo + 's'}`} sub={R.descricao} voltar={false} /><Crud key={R.chave} recurso={R} /></div>);
 }

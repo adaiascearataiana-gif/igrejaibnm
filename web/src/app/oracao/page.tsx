@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Hand, Lock, EyeOff, Sparkles } from 'lucide-react';
 import { useAuth, useToast } from '@/hooks/useApp';
@@ -15,7 +15,8 @@ function Conteudo() {
   const [aba, setAba] = useState<'mural' | 'meus'>('mural');
   const [novo, setNovo] = useState(false);
   const [texto, setTexto] = useState(''); const [anonimo, setAnonimo] = useState(false); const [privado, setPrivado] = useState(false); const [ocupado, setOcupado] = useState(false);
-  const [apoiados, setApoiados] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('ibnm3.apoios') || '[]'); } catch { return []; } });
+  const [apoiados, setApoiados] = useState<string[]>([]);
+  useEffect(() => { try { setApoiados(JSON.parse(localStorage.getItem('ibnm3.apoios') || '[]')); } catch { /* ok */ } }, []);
   const [testemunhoDe, setTestemunhoDe] = useState<Oracao | null>(null); const [testemunho, setTestemunho] = useState('');
 
   const { dados, carregando, recarregar } = useDados<Oracao[]>(`oracoes.${aba}`, async () => {

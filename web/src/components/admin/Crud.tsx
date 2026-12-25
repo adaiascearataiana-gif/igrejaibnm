@@ -12,7 +12,7 @@ export type TipoCampo = 'texto' | 'textarea' | 'numero' | 'dinheiro' | 'data' | 
 export type CampoDef = { k: string; r: string; t?: TipoCampo; op?: { v: string | number; t: string }[]; dica?: string; meio?: boolean; padrao?: unknown; pasta?: string; bucket?: string; linhas?: number; obrig?: boolean; placeholder?: string };
 export type Acao = { t: string; icone?: ReactNode; cor?: 'prim' | 'sec' | 'perigo' | 'acento'; quando?: (i: Linha) => boolean; fn: (i: Linha) => Promise<void> | void };
 export type Recurso = {
-  chave: string; tabela: string; titulo: string; icone: string; secao: string; descricao?: string;
+  chave: string; tabela: string; titulo: string; plural?: string; icone: string; secao: string; descricao?: string;
   campos: CampoDef[]; ordem?: string; desc?: boolean; limite?: number; pk?: string; select?: string;
   rotulo: (i: Linha) => string; sub?: (i: Linha) => string; badge?: (i: Linha) => string | undefined; buscar?: string[];
   acoes?: Acao[]; semCriar?: boolean; semEditar?: boolean; semApagar?: boolean; antesSalvar?: (v: Linha) => Linha | Promise<Linha>; href?: (i: Linha) => string;
@@ -59,7 +59,7 @@ export function Crud({ recurso: R, extra }: { recurso: Recurso; extra?: ReactNod
   return (
     <div>
       <div className="flex gap-2 items-center">
-        <div className="relative flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 suave" /><Entrada value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="pl-9 py-2" /></div>
+        <div className="relative flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 suave" /><Entrada value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="pl-10 py-2" /></div>
         {!R.semCriar && <Botao tamanho="sm" onClick={novo}><Plus size={16} />Novo</Botao>}
       </div>
       {R.filtros?.map((f) => <div key={f.k} className="rolo mt-3">{[{ v: '', t: 'Todos' }, ...f.op].map((o) => <button key={o.v} className={`chip ${(filtro[f.k] || '') === o.v ? 'chip-ativo' : 'chip-neutro'}`} onClick={() => setFiltro({ ...filtro, [f.k]: o.v })}>{o.t}</button>)}</div>)}

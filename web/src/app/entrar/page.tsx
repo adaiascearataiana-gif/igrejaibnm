@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { ChevronLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { supabase, mensagemErro } from '@/lib/supabase';
 import { useAuth, useConfig, useToast } from '@/hooks/useApp';
@@ -50,7 +51,7 @@ function Conteudo() {
     <div className="min-h-dvh flex flex-col">
       <div className="hero relative px-6 pt-12 pb-16 safe-top overflow-hidden">
         <div className="absolute inset-0 opacity-60" style={{ background: 'radial-gradient(90% 70% at 90% 0%, rgba(127,240,220,.4), transparent 60%)' }} />
-        <Link href="/" className="relative text-white/80 text-sm font-semibold">← Voltar ao app</Link>
+        <Link href="/" className="relative text-white/80 text-sm font-semibold inline-flex items-center gap-0.5"><ChevronLeft size={16} />Voltar ao app</Link>
         <img src="/icons/logo-claro.png" alt="" className="relative w-16 h-16 mt-6 rounded-2xl object-contain" />
         <h1 className="relative display text-[34px] mt-4 text-white">{aba === 'criar' ? 'Criar minha conta' : aba === 'esqueci' ? 'Recuperar senha' : 'Que bom ter você aqui'}</h1>
         <p className="relative text-white/80 mt-1">{cfg.nome}</p>

@@ -18,6 +18,18 @@ function transpor(texto: string, n: number) {
     return NOTAS[(i + n + 120) % 12] + (resto || '');
   });
 }
+/** Mostra acordes entre colchetes ([G], [Em7]) numa linha acima da letra, como nos sites de cifra. */
+function Cifrado({ texto }: { texto: string }) {
+  const linhas = texto.split(/\r?\n/).map((linha) => {
+    if (!/\[[^\]]{1,8}\]/.test(linha)) return { acordes: '', letra: linha };
+    let letra = '', acordes = '';
+    linha.split(/(\[[^\]]{1,8}\])/g).forEach((p) => {
+      if (/^\[[^\]]+\]$/.test(p)) { acordes = acordes.padEnd(letra.length, ' ') + (acordes.length > letra.length ? ' ' : '') + p.slice(1, -1); } else letra += p;
+    });
+    return { acordes, letra };
+  });
+  return <>{linhas.map((l, i) => <span key={i} className="block">{l.acordes && <b className="block text-acento font-bold">{l.acordes}</b>}{l.letra || '\u00a0'}</span>)}</>;
+}
 function Conteudo() {
   const { id } = useParams<{ id: string }>(); const [semitons, setSemitons] = useState(0); const [aba, setAba] = useState<'cifra' | 'letra'>('cifra');
   const { dados: m, carregando } = useDados<Musica | null>(`louvor.${id}`, async () => { const { data, error } = await supabase().from('ibnm_louvor').select('*').eq('id', id).maybeSingle(); if (error) throw error; return data; });
@@ -34,7 +46,7 @@ function Conteudo() {
         {temCifra && aba === 'cifra' && <div className="flex items-center gap-1 ml-auto"><button className="btn btn-icone btn-sec" onClick={() => setSemitons(semitons - 1)} aria-label="Baixar tom"><Minus size={16} /></button><span className="chip font-marca min-w-[64px] justify-center">{m.tom ? transpor(m.tom, semitons) : semitons > 0 ? '+' + semitons : semitons}</span><button className="btn btn-icone btn-sec" onClick={() => setSemitons(semitons + 1)} aria-label="Subir tom"><Plus size={16} /></button></div>}
         {m.youtube && <a className="btn btn-sec btn-sm" href={m.youtube} target="_blank" rel="noopener"><Youtube size={16} />Ouvir</a>}
       </div>
-      <pre className="cartao p-5 mt-4 whitespace-pre-wrap font-marca text-[15px] leading-[1.7]">{mostrar || 'Sem letra cadastrada.'}</pre>
+      <pre className="cartao p-4 mt-4 whitespace-pre overflow-x-auto font-mono text-[14px] leading-[1.6]">{mostrar ? <Cifrado texto={mostrar} /> : 'Sem letra cadastrada.'}</pre>
     </div>
   );
 }

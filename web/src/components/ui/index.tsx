@@ -4,7 +4,7 @@ import { useEffect, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAtt
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { ChevronRight, Loader2, X } from 'lucide-react';
+import { ChevronRight, Loader2, X, ChevronLeft } from 'lucide-react';
 
 /* ---------- texto com marcação simples (**negrito**, _itálico_, listas, links) ---------- */
 export function Rico({ texto, className }: { texto?: string | null; className?: string }) {
@@ -12,6 +12,7 @@ export function Rico({ texto, className }: { texto?: string | null; className?: 
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   let t = esc(texto)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(])\*(?!\s)(.+?)(?<!\s)\*(?=[\s).,;:!?]|$)/g, '$1<b>$2</b>')
     .replace(/(^|[\s(])_(.+?)_(?=[\s).,;!?]|$)/g, '$1<i>$2</i>')
     .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
   const linhas = t.split(/\r?\n/); let out = '', lista = false;
@@ -150,5 +151,5 @@ export function Cabecalho({ titulo, sub, voltar = true, direita, grande }: { tit
   );
 }
 export function BotaoVoltar() {
-  return <button type="button" onClick={() => (history.length > 1 ? history.back() : (location.href = '/'))} className="suave text-sm font-semibold mb-1 flex items-center gap-1">← Voltar</button>;
+  return <button type="button" onClick={() => (history.length > 1 ? history.back() : (location.href = '/'))} className="suave text-sm font-semibold mb-1 flex items-center gap-0.5 -ml-1"><ChevronLeft size={18} />Voltar</button>;
 }

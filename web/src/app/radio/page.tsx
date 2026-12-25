@@ -53,7 +53,7 @@ export default function PaginaRadio() {
           <div className="flex items-center gap-4 mt-5">
             <button className="btn vidro btn-icone text-white" onClick={() => setSonoAberto(true)} aria-label="Temporizador"><Moon size={18} /></button>
             <button className="w-20 h-20 rounded-full bg-white text-[#0b2a35] flex items-center justify-center shadow-alta active:scale-95 transition" onClick={r.alternar} aria-label={r.tocando ? 'Pausar' : 'Tocar'}>
-              {r.carregando && r.iniciada ? <span className="w-7 h-7 border-[3px] border-[#0b2a35]/30 border-t-[#0b2a35] rounded-full animate-spin" /> : r.tocando ? <Pause size={32} fill="currentColor" /> : <Play size={32} fill="currentColor" className="ml-1" />}
+              {r.carregando && r.iniciada && !r.erro ? <span className="w-8 h-8 border-4 border-[#0b2a35]/30 border-t-[#0b2a35] rounded-full animate-spin" /> : r.tocando ? <Pause size={32} fill="currentColor" /> : <Play size={32} fill="currentColor" className="ml-1" />}
             </button>
             <button className="btn vidro btn-icone text-white" onClick={compartilhar} aria-label="Compartilhar"><Share2 size={18} /></button>
           </div>

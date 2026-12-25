@@ -22,7 +22,7 @@ export default function PaginaPastor() {
     <div className="anim-entrar">
       <Cabecalho titulo="Fale com o pastor" sub="Precisa de uma conversa, oração ou aconselhamento? Estamos aqui." />
       <div className="grad rounded-[24px] p-6"><div className="text-4xl">💙</div><p className="display text-2xl mt-2">{cfg.pastor ? `Pr. ${cfg.pastor.replace(/^pr\.?\s*/i, '')}` : 'Equipe pastoral'}</p><p className="text-white/85 text-sm mt-1">Tudo o que você compartilhar aqui fica em sigilo, entre você e a equipe pastoral.</p>
-        {wpp && <a className="btn bg-white text-[#0b1620] mt-4" href={`https://wa.me/55${wpp.replace(/^55/, '')}?text=${encodeURIComponent('Olá, pastor. Gostaria de conversar.')}`} target="_blank" rel="noopener"><MessageCircle size={18} />Conversar pelo WhatsApp</a>}</div>
+        {wpp && <a className="btn btn-branco mt-4" href={`https://wa.me/55${wpp.replace(/^55/, '')}?text=${encodeURIComponent('Olá, pastor. Gostaria de conversar.')}`} target="_blank" rel="noopener"><MessageCircle size={18} />Conversar pelo WhatsApp</a>}</div>
       {feito ? <div className="cartao p-6 text-center mt-4"><div className="text-4xl">🙏</div><b className="display text-xl block mt-2">Mensagem enviada</b><p className="suave text-sm mt-1">O pastor vai receber com carinho e falar com você em breve.</p><Link href="/" className="btn btn-sec mt-4">Voltar ao início</Link></div> : (
         <div className="cartao p-5 mt-4">
           <b className="font-semibold block mb-3">Ou envie uma mensagem em sigilo pelo app</b>

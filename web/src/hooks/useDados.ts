@@ -9,10 +9,8 @@ type Estado<T> = { dados: T | null; carregando: boolean; erro: string; doCache: 
  * e atualiza por trás quando a internet responde. `chave` identifica o cache.
  */
 export function useDados<T>(chave: string | null, buscar: () => Promise<T>, deps: unknown[] = []) {
-  const [st, setSt] = useState<Estado<T>>(() => {
-    const c = chave ? cachePegar<T>(chave) : null;
-    return { dados: c ? c.dados : null, carregando: !c, erro: '', doCache: !!c };
-  });
+  // Começa vazio no servidor e no cliente (mesmo HTML); o cache do aparelho entra no primeiro efeito.
+  const [st, setSt] = useState<Estado<T>>({ dados: null, carregando: true, erro: '', doCache: false });
   const buscarRef = useRef(buscar);
   buscarRef.current = buscar;
   const vivo = useRef(true);

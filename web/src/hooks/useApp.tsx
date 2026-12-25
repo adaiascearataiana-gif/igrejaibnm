@@ -65,16 +65,16 @@ export function Provedores({ children }: { children: ReactNode }) {
   }, []);
 
   /* config */
-  const [cfg, setCfg] = useState<ConfigIgreja>(() => { const c = cachePegar<ConfigIgreja>('config'); return c ? { ...CONFIG_PADRAO, ...c.dados } : CONFIG_PADRAO; });
+  const [cfg, setCfg] = useState<ConfigIgreja>(CONFIG_PADRAO);
   const recarregarCfg = useCallback(async () => {
     const { data } = await supabase().from('ibnm_config').select('valor').eq('chave', 'igreja').maybeSingle();
     if (data?.valor) { const v = { ...CONFIG_PADRAO, ...(data.valor as ConfigIgreja) }; setCfg(v); cacheGuardar('config', v); }
   }, []);
-  useEffect(() => { recarregarCfg().catch(() => {}); }, [recarregarCfg]);
+  useEffect(() => { const c = cachePegar<ConfigIgreja>('config'); if (c) setCfg({ ...CONFIG_PADRAO, ...c.dados }); recarregarCfg().catch(() => {}); }, [recarregarCfg]);
 
   /* auth */
   const [sessao, setSessao] = useState<Session | null>(null);
-  const [perfil, setPerfil] = useState<Perfil | null>(() => cachePegar<Perfil>('perfil')?.dados || null);
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [secoes, setSecoes] = useState<string[]>([]);
   const [pronto, setPronto] = useState(false);
 
@@ -96,6 +96,7 @@ export function Provedores({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const sb = supabase();
+    const pc = cachePegar<Perfil>('perfil')?.dados; if (pc) setPerfil(pc);
     sb.auth.getSession().then(({ data }) => { setSessao(data.session); if (data.session) recarregarPerfil().catch(() => {}); setPronto(true); });
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
       setSessao(s);

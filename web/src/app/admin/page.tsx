@@ -44,7 +44,7 @@ export default function PainelAdmin() {
       {secoes.map((s) => { const info = SECOES_INFO[s]; const rs = RECURSOS.filter((r) => r.secao === s); return (
         <section key={s} className="mb-5">
           <p className="rotulo mb-2 pl-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: info.cor }} />{info.icone} {info.nome}</p>
-          <div className="grid grid-cols-2 gap-2">{rs.map((r) => <Link key={r.chave} href={`/admin/${r.chave}`} className="cartao-plano p-3"><div className="text-2xl">{r.icone}</div><b className="font-semibold text-sm block mt-1">{r.titulo}{r.semCriar ? '' : 's'}</b>{r.descricao && <small className="suave text-[11px] block leading-tight">{r.descricao}</small>}</Link>)}</div>
+          <div className="grid grid-cols-2 gap-2">{rs.map((r) => <Link key={r.chave} href={`/admin/${r.chave}`} className="cartao-plano p-3"><div className="text-2xl">{r.icone}</div><b className="font-semibold text-sm block mt-1">{r.plural || r.titulo + 's'}</b>{r.descricao && <small className="suave text-[11px] block leading-tight">{r.descricao}</small>}</Link>)}</div>
         </section>); })}
     </div>
   );

@@ -15,7 +15,7 @@ export default function PaginaIgreja() {
       <div className="hero rounded-[28px] p-6 relative overflow-hidden text-center">
         <img src="/icons/logo-claro.png" alt="" className="w-20 h-20 mx-auto rounded-2xl object-contain" />
         <h1 className="display text-[28px] mt-3">{c.nome}</h1>
-        {c.pastor && <p className="text-white/80 mt-1">Pastor {c.pastor}</p>}
+        {c.pastor && <p className="text-white/80 mt-1">{/^(pr|pra|pastor)/i.test(c.pastor) ? c.pastor : `Pastor ${c.pastor}`}</p>}
         {c.boas_vindas && <p className="texto-leitura !text-[17px] italic text-white/85 mt-4">“{c.boas_vindas}”</p>}
       </div>
       {c.horarios?.length > 0 && (

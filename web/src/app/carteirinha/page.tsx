@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Printer } from 'lucide-react';
 import { useAuth, useConfig } from '@/hooks/useApp';
-import { dataLonga } from '@/lib/datas';
 import { Cabecalho, Avatar } from '@/components/ui';
 import { RequerLogin } from '@/components/shell/RequerLogin';
 
@@ -20,7 +19,7 @@ function Conteudo() {
           <div className="flex items-center justify-between"><div><p className="font-marca font-bold tracking-widest text-sm">{cfg.sigla || 'IBNM'}</p><p className="text-white/80 text-[11px]">{cfg.nome}</p></div><img src="/icons/logo-claro.png" alt="" className="w-10 h-10 object-contain" /></div>
           <div className="flex items-end gap-4">
             <Avatar nome={perfil.nome} foto={perfil.foto_url} tamanho={64} className="ring-2 ring-white/60" />
-            <div className="flex-1 min-w-0"><p className="display text-xl truncate">{perfil.nome}</p><p className="text-white/80 text-xs">{perfil.situacao || 'Membro'}{perfil.ministerio && ` · ${perfil.ministerio}`}</p>{perfil.membro_desde && <p className="text-white/70 text-[11px]">Membro desde {dataLonga(perfil.membro_desde).split(', ')[1]}</p>}{perfil.matricula && <p className="text-white/70 text-[11px]">nº {perfil.matricula}</p>}</div>
+            <div className="flex-1 min-w-0"><p className="display text-xl truncate">{perfil.nome}</p><p className="text-white/80 text-xs">{perfil.situacao || 'Membro'}{perfil.ministerio && ` · ${perfil.ministerio}`}</p>{perfil.membro_desde && <p className="text-white/70 text-[11px]">Membro desde {perfil.membro_desde.slice(0, 4)}</p>}{perfil.matricula && <p className="text-white/70 text-[11px]">nº {perfil.matricula}</p>}</div>
             {qr && <img src={qr} alt="QR" className="w-16 h-16" />}
           </div>
         </div>
