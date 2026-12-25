@@ -1,0 +1,55 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Sun, Moon, Smartphone, LogOut, ChevronRight, Type } from 'lucide-react';
+import { useAuth, useConfig, useTema, useToast } from '@/hooks/useApp';
+import { Avatar, ItemLista, Folha, Botao } from '@/components/ui';
+import { CFG } from '@/lib/config';
+
+const GRUPOS: { titulo: string; itens: [string, string, string, string?][] }[] = [
+  { titulo: 'Palavra', itens: [['/devocional', '🌅', 'Devocional', 'Uma palavra para cada dia'], ['/biblia', '📖', 'Bíblia', 'ARA · leitura offline'], ['/biblia/planos', '📚', 'Planos de leitura'], ['/palavra', '✍️', 'Palavra pastoral', 'Para membros'], ['/midia', '🎙️', 'Mensagens e mídia']] },
+  { titulo: 'Comunidade', itens: [['/oracao', '🙏', 'Oração', 'Mural e meus pedidos'], ['/testemunhos', '✨', 'Testemunhos'], ['/galeria', '📸', 'Galeria de fotos'], ['/enquetes', '📊', 'Enquetes'], ['/grupos', '👥', 'Grupos e ministérios'], ['/pastor', '💬', 'Fale com o pastor', 'Mensagem em sigilo'], ['/aovivo', '🔴', 'Ao vivo']] },
+  { titulo: 'Minha vida na igreja', itens: [['/escalas', '🗓️', 'Minhas escalas'], ['/louvor', '🎵', 'Repertório de louvor'], ['/inscricoes', '📝', 'Minhas inscrições'], ['/checkin', '✅', 'Registrar presença'], ['/carteirinha', '🪪', 'Carteirinha digital'], ['/minhasofertas', '💝', 'Minhas ofertas']] },
+  { titulo: 'Igreja', itens: [['/agenda', '📅', 'Agenda'], ['/avisos', '📌', 'Avisos'], ['/campanhas', '🎯', 'Campanhas'], ['/transparencia', '📊', 'Transparência'], ['/igreja', '⛪', 'Nossa igreja', 'Horários, endereço e contato'], ['/visitante', '👋', 'Sou visitante']] },
+  { titulo: 'App', itens: [['/notificacoes', '🔔', 'Notificações'], ['/novidades', '🆕', 'Novidades'], ['/buscar', '🔎', 'Buscar'], ['/instalar', '📲', 'Instalar no celular'], ['/privacidade', '🔒', 'Privacidade'], ['/ajuda', '❓', 'Ajuda']] },
+];
+
+export default function PaginaMais() {
+  const { logado, perfil, sair, ehGestor } = useAuth();
+  const cfg = useConfig(); const { tema, definir, fonte, definirFonte } = useTema(); const { toast } = useToast();
+  const [confSair, setConfSair] = useState(false);
+  return (
+    <div className="anim-entrar">
+      <h1 className="display text-[34px] font-semibold mb-4">Mais</h1>
+      <Link href={logado ? '/perfil' : '/entrar'} className="cartao flex items-center gap-4 p-4">
+        <Avatar nome={perfil?.nome || 'Visitante'} foto={perfil?.foto_url} tamanho={56} />
+        <div className="flex-1 min-w-0"><b className="titulo text-lg block truncate">{logado ? perfil?.nome : 'Entrar ou criar conta'}</b><small className="suave text-sm">{logado ? perfil?.email || 'Ver e editar meu perfil' : 'Acesse ofertas, escalas, oração e mais'}</small></div>
+        <ChevronRight className="text-fraco" />
+      </Link>
+      {ehGestor && <Link href="/admin" className="grad rounded-[20px] p-4 mt-3 flex items-center gap-3"><span className="text-2xl">🛠️</span><div className="flex-1"><b className="font-semibold block">Painel do administrador</b><small className="text-white/80 text-xs">Gerenciar conteúdo, pessoas e ofertas</small></div><ChevronRight /></Link>}
+
+      <div className="cartao-plano p-4 mt-4">
+        <p className="rotulo mb-2">Aparência</p>
+        <div className="grid grid-cols-3 gap-2">
+          {([['claro', Sun, 'Claro'], ['escuro', Moon, 'Escuro'], ['auto', Smartphone, 'Automático']] as const).map(([t, Ic, r]) => <button key={t} onClick={() => definir(t)} className={`btn btn-sm flex-col !h-auto py-3 gap-1 ${tema === t ? 'btn-prim' : 'btn-sec'}`}><Ic size={18} /><span className="text-xs">{r}</span></button>)}
+        </div>
+        <div className="flex items-center gap-3 mt-4"><Type size={18} className="text-acento" /><span className="text-sm font-semibold flex-1">Tamanho da letra</span><div className="flex gap-1">{[0.9, 1, 1.15, 1.3].map((n) => <button key={n} onClick={() => definirFonte(n)} className={`btn btn-xs ${fonte === n ? 'btn-prim' : 'btn-sec'}`} style={{ fontSize: 11 + n * 3 }}>A</button>)}</div></div>
+      </div>
+
+      {GRUPOS.map((g) => (
+        <section key={g.titulo} className="mt-6">
+          <p className="rotulo mb-2 pl-1">{g.titulo}</p>
+          <div className="cartao overflow-hidden divide-y divide-borda">{g.itens.map(([h, ic, t, s]) => <ItemLista key={h} href={h} icone={ic} titulo={t} sub={s} />)}</div>
+        </section>
+      ))}
+
+      {logado && <div className="cartao overflow-hidden mt-6"><ItemLista icone={<LogOut size={18} />} titulo="Sair da conta" perigo onClick={() => setConfSair(true)} /></div>}
+      <p className="suave text-xs text-center mt-8">{cfg.nome} · App v{CFG.VERSAO}</p>
+
+      <Folha aberta={confSair} aoFechar={() => setConfSair(false)} titulo="Sair da conta?">
+        <p className="suave">Você pode entrar de novo quando quiser.</p>
+        <div className="flex gap-2 mt-5"><Botao variante="sec" className="flex-1" onClick={() => setConfSair(false)}>Ficar</Botao><Botao variante="perigo" className="flex-1" onClick={async () => { await sair(); setConfSair(false); toast('Até logo! 👋'); location.href = '/'; }}>Sair</Botao></div>
+      </Folha>
+    </div>
+  );
+}

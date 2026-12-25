@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Igreja Batista em Nova Metrópole",
+  "short_name": "IBNM",
+  "description": "Devocional, Bíblia, mensagens, agenda, grupos, oração, ofertas por PIX e a Rádio IBNM — o app da Igreja Batista em Nova Metrópole.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f7f5f0",
+  "theme_color": "#018f7f",
+  "categories": ["lifestyle", "education"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Rádio IBNM", "short_name": "Rádio", "url": "/radio", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Bíblia", "short_name": "Bíblia", "url": "/biblia", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Devocional do dia", "short_name": "Devocional", "url": "/devocional", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ofertar", "short_name": "Ofertar", "url": "/ofertar", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

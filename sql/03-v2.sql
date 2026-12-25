@@ -720,3 +720,39 @@ create policy ibnm_storage_publico_trocar on storage.objects
   for update to authenticated
   using (bucket_id = 'igreja-publico' and (public.ibnm_pode_publicar() or (split_part(name, '/', 1) in ('perfis', 'testemunhos') and split_part(name, '/', 2) = auth.uid()::text)))
   with check (bucket_id = 'igreja-publico');
+
+-- ------------------------------------------------------------
+-- 18. (3.0) SERMÕES — biblioteca de mensagens (vídeo/áudio/notas)
+-- ------------------------------------------------------------
+create table if not exists public.ibnm_sermoes (
+  id uuid primary key default gen_random_uuid(),
+  titulo text not null,
+  serie text not null default '',
+  pregador text not null default '',
+  data date not null default current_date,
+  youtube text not null default '',
+  audio text not null default '',
+  capa text not null default '',
+  resumo text not null default '',
+  texto_base text not null default '',
+  notas text not null default '',
+  perguntas text not null default '',
+  duracao_min int not null default 0,
+  visualizacoes int not null default 0,
+  destaque boolean not null default false,
+  publicado boolean not null default true,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+create index if not exists ibnm_sermoes_data on public.ibnm_sermoes (data desc);
+alter table public.ibnm_sermoes enable row level security;
+grant select on public.ibnm_sermoes to anon, authenticated;
+grant insert, update, delete on public.ibnm_sermoes to authenticated;
+drop policy if exists ibnm_sermoes_ler on public.ibnm_sermoes;
+create policy ibnm_sermoes_ler on public.ibnm_sermoes for select to anon, authenticated using (publicado or public.ibnm_tem_secao('conteudo'));
+drop policy if exists ibnm_sermoes_adm on public.ibnm_sermoes;
+create policy ibnm_sermoes_adm on public.ibnm_sermoes for all to authenticated using (public.ibnm_tem_secao('conteudo')) with check (public.ibnm_tem_secao('conteudo'));
+create or replace function public.ibnm_sermao_visto(p_id uuid) returns void language sql security definer set search_path = public, pg_temp as $$
+  update public.ibnm_sermoes set visualizacoes = visualizacoes + 1 where id = p_id;
+$$;
+grant execute on function public.ibnm_sermao_visto(uuid) to anon, authenticated;
