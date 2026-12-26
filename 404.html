@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1620">
+<meta name="robots" content="noindex">
+<title>IBNM — o app mudou de endereço</title>
+<link rel="icon" href="legado/icons/favicon-32.png">
+<script>
+  // Leva quem ainda usa o endereço antigo (GitHub Pages) para o app novo,
+  // mantendo a tela que a pessoa estava tentando abrir (#/biblia -> /biblia).
+  (function () {
+    var NOVO = 'https://ibnm.vercel.app';
+    var ROTAS = ['biblia','devocional','agenda','midia','radio','ofertar','oracao','mais','perfil','grupos','igreja','aovivo','galeria','avisos','campanhas','escalas','carteirinha','visitante','testemunhos','aniversariantes','palavra','pastor','enquetes','louvor','inscricoes','checkin','transparencia','notificacoes','admin','entrar'];
+    var h = (location.hash || '').replace(/^#\/?/, '').split('?')[0].split('/')[0];
+    var destino = NOVO + (ROTAS.indexOf(h) >= 0 ? '/' + h : '/');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    }
+    if ('caches' in window) { caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }); }
+    setTimeout(function () { location.replace(destino); }, 1200);
+    window.__destino = destino;
+  })();
+</script>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0b1620; color: #fff; font-family: -apple-system, system-ui, Segoe UI, Roboto, sans-serif; text-align: center; padding: 24px; }
+  img { width: 72px; height: 72px; border-radius: 18px; }
+  h1 { font-size: 22px; margin: 18px 0 6px; }
+  p { color: rgba(255,255,255,.75); margin: 0 0 20px; line-height: 1.5; }
+  a { display: inline-block; background: #7ff0dc; color: #0b1620; font-weight: 700; padding: 12px 22px; border-radius: 999px; text-decoration: none; }
+</style>
+</head>
+<body>
+  <div>
+    <img src="legado/icons/logo-claro.png" alt="">
+    <h1>O app da IBNM está de casa nova</h1>
+    <p>Estamos te levando para <strong>ibnm.vercel.app</strong>.<br>Depois, instale o app de novo pelo novo endereço.</p>
+    <a href="https://ibnm.vercel.app" onclick="location.replace(window.__destino||this.href);return false">Abrir o novo app</a>
+  </div>
+</body>
+</html>
