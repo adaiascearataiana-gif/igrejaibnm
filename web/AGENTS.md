@@ -18,4 +18,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Projeto IBNM — regras do banco
 
-O Supabase `whtbzermbyuxicswyvsy` ("mmibnm") é compartilhado com o app **MM IBNM** (repositório `mmibnmapp`), que usa tabelas **sem prefixo** (`musicas`, `perfis`, `escala`, `financeiro`, …). Este app só pode criar/alterar tabelas com prefixo `ibnm_`. Não mexer nas tabelas sem prefixo, nem remover `github.io/mmibnmapp/**` das Redirect URLs do Auth.
+O Supabase `whtbzermbyuxicswyvsy` ("mmibnm") é compartilhado com o app **MM IBNM** (repositório `mmibnmapp`), que usa tabelas **sem prefixo** (`musicas`, `perfis`, `escala`, `financeiro`, …). Este app só pode criar/alterar tabelas com prefixo `ibnm_`. Não mexer nas tabelas sem prefixo, nem remover `github.io/mmibnmapp/**` das Redirect URLs do Auth. Decisão do responsável: os dois apps ficam **sempre separados** (nenhuma integração entre IBNM e MM IBNM).
