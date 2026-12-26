@@ -14,6 +14,21 @@ automaticamente pelo Vercel a cada atualização da branch `main`. Veja `web/REA
   para o app novo e limpa o cache do app antigo instalado no celular.
 - **App antigo (v2.0, HTML puro):** guardado em `legado/` apenas para consulta; não está mais no ar.
 
+
+## ⚠️ Dois apps no mesmo Supabase (`mmibnm` · `whtbzermbyuxicswyvsy`)
+
+O projeto Supabase é compartilhado por **dois aplicativos independentes**:
+
+| App | Código | Endereço | Tabelas |
+|---|---|---|---|
+| **IBNM** (app da igreja — este repositório) | `web/` | https://ibnm.vercel.app | prefixo `ibnm_*` (`ibnm_perfis`, `ibnm_eventos`, …) |
+| **MM IBNM** (Ministério de Música) | repo `mmibnmapp` | https://adaiascearataiana-gif.github.io/mmibnmapp/ | **sem prefixo** (`musicas`, `perfis`, `escala`, `financeiro`, `doacoes`, `notificacoes`, `push_subs`, …) |
+
+Regras para não quebrar o outro app:
+- **Nunca** alterar/apagar tabelas sem o prefixo `ibnm_` — são do MM IBNM.
+- `auth.users`, o provedor Google e a configuração de Auth são compartilhados. Em *Authentication → URL Configuration*, manter sempre `https://adaiascearataiana-gif.github.io/mmibnmapp/**` nas Redirect URLs. O Site URL é `https://ibnm.vercel.app`; o MM IBNM sempre passa `redirectTo` explícito, então não depende dele.
+- Buckets de storage e Edge Functions também convivem lado a lado: criar novos sempre com nome iniciado por `ibnm`/`igreja`.
+
 ---
 
 ## Histórico — versões 1.x e 2.0 (app antigo)
