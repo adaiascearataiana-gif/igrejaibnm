@@ -1,5 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { registrar as registrarJornada } from '@/lib/jornada';
 import { motion } from 'framer-motion';
 import { Hand, Lock, EyeOff, Sparkles } from 'lucide-react';
 import { useAuth, useToast } from '@/hooks/useApp';
@@ -12,7 +14,9 @@ import { RequerLogin } from '@/components/shell/RequerLogin';
 
 function Conteudo() {
   const { perfil } = useAuth(); const { toast } = useToast();
+  const sp = useSearchParams();
   const [aba, setAba] = useState<'mural' | 'meus'>('mural');
+  useEffect(() => { if (sp.get('aba') === 'meus') setAba('meus'); }, [sp]);
   const [novo, setNovo] = useState(false);
   const [texto, setTexto] = useState(''); const [anonimo, setAnonimo] = useState(false); const [privado, setPrivado] = useState(false); const [ocupado, setOcupado] = useState(false);
   const [apoiados, setApoiados] = useState<string[]>([]);
@@ -28,12 +32,12 @@ function Conteudo() {
   const enviar = async () => {
     if (texto.trim().length < 8) return toast('Conte um pouco mais sobre o pedido.', 'erro');
     setOcupado(true);
-    try { const { error } = await supabase().from('ibnm_oracoes').insert({ user_id: perfil!.id, nome: anonimo ? 'Anônimo' : perfil!.nome, pedido: texto.trim(), anonimo, privado }); if (error) throw error; toast('Pedido enviado. Estamos orando com você 🙏'); setTexto(''); setNovo(false); setAba('meus'); recarregar(); }
+    try { const { error } = await supabase().from('ibnm_oracoes').insert({ user_id: perfil!.id, nome: anonimo ? 'Anônimo' : perfil!.nome, pedido: texto.trim(), anonimo, privado }); if (error) throw error; registrarJornada('oracao', true).catch(() => {}); toast('Pedido enviado. Estamos orando com você 🙏'); setTexto(''); setNovo(false); setAba('meus'); recarregar(); }
     catch (e) { toast(mensagemErro(e), 'erro'); } finally { setOcupado(false); }
   };
   const apoiar = async (o: Oracao) => {
     if (apoiados.includes(o.id)) return;
-    const novos = [...apoiados, o.id]; setApoiados(novos); localStorage.setItem('ibnm3.apoios', JSON.stringify(novos));
+    const novos = [...apoiados, o.id]; setApoiados(novos); localStorage.setItem('ibnm3.apoios', JSON.stringify(novos)); registrarJornada('oracao', true).catch(() => {});
     await supabase().from('ibnm_oracao_apoios').insert({ oracao_id: o.id, user_id: perfil!.id }).then(() => {}, () => {});
     await supabase().from('ibnm_oracoes').update({ apoios: (o.apoios || 0) + 1 }).eq('id', o.id).then(() => {}, () => {});
     recarregar();
@@ -85,4 +89,4 @@ function Conteudo() {
   );
 }
 
-export default function PaginaOracao() { return <RequerLogin titulo="Pedido de oração"><Conteudo /></RequerLogin>; }
+export default function PaginaOracao() { return <RequerLogin titulo="Pedido de oração"><Suspense fallback={<Esqueleto n={3} altura={100} />}><Conteudo /></Suspense></RequerLogin>; }

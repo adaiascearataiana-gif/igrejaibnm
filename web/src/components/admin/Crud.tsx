@@ -17,15 +17,25 @@ export type Recurso = {
   rotulo: (i: Linha) => string; sub?: (i: Linha) => string; badge?: (i: Linha) => string | undefined; buscar?: string[];
   acoes?: Acao[]; semCriar?: boolean; semEditar?: boolean; semApagar?: boolean; antesSalvar?: (v: Linha) => Linha | Promise<Linha>; href?: (i: Linha) => string;
   filtros?: { k: string; r: string; op: { v: string; t: string }[] }[];
+  fixo?: Record<string, string>; // filtro fixo aplicado na consulta e preenchido ao criar (ex.: curso_id)
 };
 
 const s = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+/** Mostra um item de campo 'lista' como texto editável (objetos de quiz/setlist viram uma linha legível). */
+const listaTexto = (x: unknown): string => {
+  if (typeof x !== 'object' || !x) return s(x);
+  const o = x as Record<string, unknown>;
+  if ('p' in o && Array.isArray(o.op)) return `${s(o.p)} | ${(o.op as string[]).map((op, i) => (i === Number(o.certa) ? '*' : '') + op).join(' | ')}`;
+  if ('titulo' in o) return `${s(o.titulo)}${o.tom ? ' - ' + s(o.tom) : ''}`;
+  return JSON.stringify(o);
+};
 
 export function Crud({ recurso: R, extra }: { recurso: Recurso; extra?: ReactNode }) {
   const { toast } = useToast(); const pk = R.pk || 'id';
   const [q, setQ] = useState(''); const [filtro, setFiltro] = useState<Record<string, string>>({}); const [editando, setEditando] = useState<Linha | null>(null); const [ocupado, setOcupado] = useState(false);
   const { dados, carregando, recarregar } = useDados<Linha[]>(`adm.${R.chave}`, async () => {
     let qb = supabase().from(R.tabela).select(R.select || '*').limit(R.limite || 300);
+    for (const [k, v] of Object.entries(R.fixo || {})) qb = qb.eq(k, v);
     if (R.ordem) qb = qb.order(R.ordem, { ascending: !R.desc });
     const { data, error } = await qb; if (error) throw error; return (data || []) as unknown as Linha[];
   });
@@ -36,7 +46,7 @@ export function Crud({ recurso: R, extra }: { recurso: Recurso; extra?: ReactNod
     return l;
   }, [dados, q, filtro, R]);
 
-  const novo = () => { const v: Linha = {}; R.campos.forEach((c) => { v[c.k] = c.padrao !== undefined ? c.padrao : c.t === 'bool' ? false : c.t === 'lista' ? [] : c.t === 'numero' || c.t === 'dinheiro' ? 0 : ''; }); setEditando(v); };
+  const novo = () => { const v: Linha = { ...(R.fixo || {}) }; R.campos.forEach((c) => { v[c.k] = c.padrao !== undefined ? c.padrao : c.t === 'bool' ? false : c.t === 'lista' ? [] : c.t === 'numero' || c.t === 'dinheiro' ? 0 : ''; }); setEditando(v); };
   const salvar = async () => {
     if (!editando) return;
     for (const c of R.campos) if (c.obrig && !s(editando[c.k]).trim()) return toast(`Preencha "${c.r}".`, 'erro');
@@ -104,7 +114,7 @@ export function Formulario({ campos, valor, aoMudar, chave }: { campos: CampoDef
         case 'cor': campo = <Entrada type="color" value={s(v) || '#018f7f'} onChange={(e) => set(c.k, e.target.value)} />; break;
         case 'select': campo = <Selecao value={s(v)} onChange={(e) => { const o = c.op?.find((x) => String(x.v) === e.target.value); set(c.k, o ? o.v : e.target.value); }}>{c.op?.map((o) => <option key={String(o.v)} value={String(o.v)}>{o.t}</option>)}</Selecao>; break;
         case 'imagem': case 'audio': case 'arquivo': campo = <Upload tipo={c.t} valor={s(v)} bucket={c.bucket} pasta={`${c.pasta || 'geral'}/${chave}`} aoMudar={(url, ex) => { const n: Linha = { ...valor, [c.k]: url }; if (c.t === 'audio' && ex) { if (ex.duracao) n.duracao_seg = ex.duracao; n.arquivo = ex.caminho; } aoMudar(n); }} />; break;
-        case 'lista': campo = <AreaTexto rows={c.linhas || 4} value={Array.isArray(v) ? (v as string[]).join('\n') : s(v)} onChange={(e) => set(c.k, e.target.value.split('\n'))} onBlur={(e) => set(c.k, e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} placeholder="Uma por linha" />; break;
+        case 'lista': campo = <AreaTexto rows={c.linhas || 4} value={Array.isArray(v) ? (v as unknown[]).map(listaTexto).join('\n') : s(v)} onChange={(e) => set(c.k, e.target.value.split('\n'))} onBlur={(e) => set(c.k, e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} placeholder="Uma por linha" />; break;
         default: campo = <Entrada value={s(v)} onChange={(e) => set(c.k, e.target.value)} placeholder={c.placeholder} />;
       }
       return <div key={c.k} className={cls}><Campo rotulo={c.r} dica={c.dica}>{campo}</Campo></div>;

@@ -8,6 +8,7 @@ import { DIAS, horaCurta } from '@/lib/datas';
 import type { Grupo } from '@/lib/tipos';
 import { BotaoVoltar, Botao, Esqueleto, Rico, Avatar } from '@/components/ui';
 import { useAuth, useToast } from '@/hooks/useApp';
+import { MuralGrupo } from '@/components/grupos/Mural';
 
 type Membro = { user_id: string; nome: string; papel: string };
 
@@ -46,6 +47,7 @@ export default function PaginaGrupo() {
         {zap && <a className="btn btn-sec flex-1" href={zap} target="_blank" rel="noopener"><MessageCircle size={18} />WhatsApp</a>}
         <Botao className="flex-1" variante={souMembro ? 'perigo' : 'prim'} ocupado={ocupado} onClick={alternar}>{souMembro ? <><UserMinus size={18} />Sair do grupo</> : <><UserPlus size={18} />Quero participar</>}</Botao>
       </div>
+      {logado && souMembro && <MuralGrupo grupoId={id} souLider={g.lider_id === perfil?.id || membros.some((m) => m.user_id === perfil?.id && m.papel === 'lider')} />}
       {logado && membros.length > 0 && (
         <section className="mt-7"><p className="rotulo mb-2">Participantes ({membros.length})</p><div className="flex flex-wrap gap-2">{membros.map((m) => <span key={m.user_id} className="pill !h-9"><Avatar nome={m.nome} tamanho={22} />{m.nome.split(' ')[0]}{m.papel !== 'membro' && <small className="suave">· {m.papel}</small>}</span>)}</div></section>
       )}

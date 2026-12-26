@@ -2,7 +2,7 @@
 export const CFG = {
   SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://whtbzermbyuxicswyvsy.supabase.co',
   SUPABASE_KEY: process.env.NEXT_PUBLIC_SUPABASE_KEY || 'sb_publishable_LJNCmi7jUYP9AIAtlMwsnw_q1Wjex5h',
-  VERSAO: '3.0.0',
+  VERSAO: '3.1.0',
   NOME: 'Igreja Batista em Nova Metrópole',
   SIGLA: 'IBNM',
   FUSO: 'America/Fortaleza',

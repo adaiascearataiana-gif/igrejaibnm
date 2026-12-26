@@ -12,6 +12,8 @@ import { contagem, dataLonga, dinheiro, hojeISO, horaCurta, proximaOcorrencia, D
 import type { Aniversariante, Aviso, Campanha, Devocional, Evento, Grupo, Sermao, Album } from '@/lib/tipos';
 import { Esqueleto, Progresso, Secao, Avatar } from '@/components/ui';
 import { CartaoSermao } from '@/components/midia/CartaoSermao';
+import { CartaoComoEstou } from '@/components/Cuidado';
+import { CartaoJornada } from '@/components/Jornada';
 
 type Inicio = { devocional: Devocional | null; eventos: Evento[]; avisos: Aviso[]; sermoes: Sermao[]; grupos: Grupo[]; campanhas: Campanha[]; albuns: Album[]; aniversariantes: Aniversariante[] };
 
@@ -41,6 +43,7 @@ export default function PaginaInicio() {
       <HeroVersiculo />
 
       {aoVivo && <CartaoAoVivo />}
+      <CartaoComoEstou />
 
       <div className="rolo mt-4">
         <Atalho href="/biblia" Icone={BookOpen} texto="Bíblia" />
@@ -55,6 +58,7 @@ export default function PaginaInicio() {
         <>
           {dados.grupos.length > 0 && <Stories grupos={dados.grupos} albuns={dados.albuns} />}
           <ProximoCulto eventos={dados.eventos} />
+          {logado && <CartaoJornada />}
           {dados.avisos.length > 0 && <Avisos avisos={dados.avisos} />}
           {dados.devocional && <CartaoDevocional d={dados.devocional} />}
           {dados.sermoes.length > 0 && <Sermoes sermoes={dados.sermoes} />}
@@ -265,7 +269,7 @@ function ConviteEntrar() {
 
 function AcessoRapidoMembro() {
   const itens = [
-    ['/escalas', '🗓️', 'Minhas escalas'], ['/oracao', '🙏', 'Mural de oração'], ['/grupos', '👥', 'Grupos'], ['/carteirinha', '🪪', 'Carteirinha'],
+    ['/notas', '📝', 'Notas do culto'], ['/cursos', '🎓', 'Cursos'], ['/escalas', '🗓️', 'Minhas escalas'], ['/grupos', '👥', 'Grupos'], ['/pastor?aba=agenda', '📅', 'Falar com o pastor'], ['/servir', '🙌', 'Quero servir'], ['/diretorio', '📒', 'Diretório'], ['/carteirinha', '🪪', 'Carteirinha'],
   ];
   return (
     <Secao titulo="Minha vida na igreja">
