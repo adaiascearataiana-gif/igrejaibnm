@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Projeto IBNM — regras do banco
+
+O Supabase `whtbzermbyuxicswyvsy` ("mmibnm") é compartilhado com o app **MM IBNM** (repositório `mmibnmapp`), que usa tabelas **sem prefixo** (`musicas`, `perfis`, `escala`, `financeiro`, …). Este app só pode criar/alterar tabelas com prefixo `ibnm_`. Não mexer nas tabelas sem prefixo, nem remover `github.io/mmibnmapp/**` das Redirect URLs do Auth.
