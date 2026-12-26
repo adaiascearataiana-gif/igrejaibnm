@@ -24,6 +24,8 @@ O projeto Supabase é compartilhado por **dois aplicativos independentes**:
 | **IBNM** (app da igreja — este repositório) | `web/` | https://ibnm.vercel.app | prefixo `ibnm_*` (`ibnm_perfis`, `ibnm_eventos`, …) |
 | **MM IBNM** (Ministério de Música) | repo `mmibnmapp` | https://adaiascearataiana-gif.github.io/mmibnmapp/ | **sem prefixo** (`musicas`, `perfis`, `escala`, `financeiro`, `doacoes`, `notificacoes`, `push_subs`, …) |
 
+**Decisão fixa:** os dois apps permanecem **sempre separados** — sem integração, atalhos cruzados ou dados compartilhados entre eles; só dividem o projeto Supabase (contas e infraestrutura).
+
 Regras para não quebrar o outro app:
 - **Nunca** alterar/apagar tabelas sem o prefixo `ibnm_` — são do MM IBNM.
 - `auth.users`, o provedor Google e a configuração de Auth são compartilhados. Em *Authentication → URL Configuration*, manter sempre `https://adaiascearataiana-gif.github.io/mmibnmapp/**` nas Redirect URLs. O Site URL é `https://ibnm.vercel.app`; o MM IBNM sempre passa `redirectTo` explícito, então não depende dele.
