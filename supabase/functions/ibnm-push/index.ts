@@ -5,7 +5,8 @@
 //      corpo: { titulo, corpo, link, tema, publico }
 //      exige: usuário logado com a área "push" (ibnm_tem_secao('push')) ou ADM
 //
-// Secrets necessários no projeto: VAPID_PUBLIC, VAPID_PRIVATE (já existentes).
+// Secrets necessários no projeto: VAPID_PUBLIC, VAPID_PRIVATE, IBNM_INTERNO (segredo igual ao de ibnm_interno.segredo no banco).
+// POST com header x-ibnm-interno + { modo: "caixa", id } → push individual (chamado pelo banco via pg_net).
 // SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY são injetados automaticamente.
 
 import webpush from "npm:web-push@3.6.7";
@@ -24,6 +25,7 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC") || "";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE") || "";
 const ASSUNTO = Deno.env.get("VAPID_SUBJECT") || "mailto:contato@ibnm.app";
+const INTERNO = Deno.env.get("IBNM_INTERNO") || "";
 
 async function rest(caminho: string, init: RequestInit = {}, token = SERVICE) {
   const r = await fetch(`${URL_SB}/rest/v1/${caminho}`, {
@@ -46,6 +48,27 @@ Deno.serve(async (req) => {
   }
   if (req.method !== "POST") return json({ erro: "Método não permitido." }, 405);
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) return json({ erro: "Chaves VAPID não configuradas." }, 500);
+
+  // ---- modo interno: o banco (pg_net) pede para avisar UMA pessoa (ibnm_caixa) ----
+  if (INTERNO && req.headers.get("x-ibnm-interno") === INTERNO) {
+    let c: Record<string, unknown> = {};
+    try { c = await req.json(); } catch { /* vazio */ }
+    if (c.modo !== "caixa" || !c.id) return json({ erro: "Pedido interno inválido." }, 400);
+    const linhas = (await rest(`ibnm_caixa?id=eq.${c.id}&select=id,user_id,titulo,corpo,link,icone`)) as Array<{ id: string; user_id: string; titulo: string; corpo: string; link: string }>;
+    const m = linhas?.[0];
+    if (!m) return json({ erro: "Mensagem não encontrada." }, 404);
+    const subs = (await rest(`ibnm_push_assinaturas?user_id=eq.${m.user_id}&select=endpoint,sub`)) as Array<{ endpoint: string; sub: Record<string, unknown> }>;
+    if (!subs.length) return json({ ok: true, enviados: 0 });
+    webpush.setVapidDetails(ASSUNTO, VAPID_PUBLIC, VAPID_PRIVATE);
+    const payload = JSON.stringify({ title: m.titulo, body: m.corpo, link: m.link || "/", id: m.id, tag: "ibnm-caixa-" + m.id });
+    let enviados = 0; const mortas: string[] = [];
+    await Promise.all(subs.map(async (s) => {
+      try { await webpush.sendNotification(s.sub as never, payload, { TTL: 60 * 60 * 24 }); enviados++; }
+      catch (e) { const st = (e as { statusCode?: number }).statusCode; if (st === 404 || st === 410) mortas.push(s.endpoint); }
+    }));
+    for (const ep of mortas) { try { await rest(`ibnm_push_assinaturas?endpoint=eq.${encodeURIComponent(ep)}`, { method: "DELETE" }); } catch { /* ignora */ } }
+    return json({ ok: true, enviados, removidas: mortas.length });
+  }
 
   // quem está chamando precisa ter a área "push"
   const auth = req.headers.get("authorization") || "";

@@ -5,7 +5,9 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Type, Copy, Share2, Bookmark, Highlighter, X, ImageIcon } from 'lucide-react';
 import { livro as carregarLivro, livros as carregarLivros, type Livro, Destaques, Favoritos, UltimaLeitura, registrarLeitura, refTexto } from '@/lib/biblia';
 import { hojeISO } from '@/lib/datas';
-import { useToast, useTema } from '@/hooks/useApp';
+import { useToast, useTema, useAuth } from '@/hooks/useApp';
+import { registrar as registrarJornada } from '@/lib/jornada';
+import { BotaoOuvir } from '@/components/ui/Leitor';
 import { Folha } from '@/components/ui';
 
 const CORES = ['amarelo', 'verde', 'azul', 'rosa'] as const;
@@ -17,6 +19,8 @@ function Conteudo() {
   const router = useRouter();
   const { toast } = useToast();
   const { fonte, definirFonte } = useTema();
+  const { logado } = useAuth();
+  const [lendo, setLendo] = useState(-1);
   const [l, setL] = useState<Livro | null>(null);
   const [versos, setVersos] = useState<string[] | null>(null);
   const [sel, setSel] = useState<number[]>([]);
@@ -30,7 +34,7 @@ function Conteudo() {
     Promise.all([carregarLivros(), carregarLivro(livro)]).then(([ls, caps]) => {
       const li = ls.find((x) => x.a === livro) || null; setL(li);
       setVersos(caps[capN - 1] || []);
-      UltimaLeitura.gravar({ ab: livro, cap: capN }); registrarLeitura(hojeISO());
+      UltimaLeitura.gravar({ ab: livro, cap: capN }); registrarLeitura(hojeISO()); registrarJornada('biblia', logado).catch(() => {});
       const alvo = Number(sp.get('v'));
       if (alvo) setTimeout(() => { document.getElementById('v' + alvo)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); setSel([alvo]); }, 150);
       else window.scrollTo({ top: 0 });
@@ -38,7 +42,7 @@ function Conteudo() {
     setMarcas(Destaques.ler()); setFavs(Favoritos.ler());
     const m = (localStorage.getItem('ibnm3.leitura.modo') as 'normal' | 'papel') || 'normal'; setModo(m); document.documentElement.dataset.leitura = m;
     return () => { delete document.documentElement.dataset.leitura; };
-  }, [livro, capN, sp, toast]);
+  }, [livro, capN, sp, toast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chave = (v: number) => `${livro} ${capN} ${v}`;
   const alternarSel = (v: number) => setSel((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v].sort((a, b) => a - b)));
@@ -81,13 +85,14 @@ function Conteudo() {
       </div>
 
       <article className="px-6 py-6 max-w-[640px] mx-auto">
-        <h1 className="display text-center text-3xl mb-6">{l?.n} <span className="text-acento">{capN}</span></h1>
+        <h1 className="display text-center text-3xl mb-4">{l?.n} <span className="text-acento">{capN}</span></h1>
+        {versos && <div className="flex justify-center mb-6"><BotaoOuvir trechos={versos.map((t, i) => `${i + 1}. ${t}`)} aoMudar={(i) => { setLendo(i); if (i >= 0) document.getElementById('v' + (i + 1))?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} rotulo="Ouvir capítulo" className="!rounded-full" /></div>}
         {!versos ? <div className="space-y-3">{Array.from({ length: 10 }).map((_, i) => <div key={i} className="esqueleto h-6" />)}</div> : (
           <p className="texto-leitura">
             {versos.map((t, i) => {
               const v = i + 1, k = chave(v);
               return (
-                <span key={v} id={'v' + v} className="vers" data-marca={marcas[k] || undefined} data-sel={sel.includes(v)} onClick={() => alternarSel(v)}>
+                <span key={v} id={'v' + v} className="vers" data-marca={marcas[k] || undefined} data-sel={sel.includes(v) || lendo === i} onClick={() => alternarSel(v)}>
                   <sup>{v}</sup>{t}{favs.includes(k) && <Bookmark size={12} className="inline ml-1 text-acento" fill="currentColor" />}{' '}
                 </span>
               );

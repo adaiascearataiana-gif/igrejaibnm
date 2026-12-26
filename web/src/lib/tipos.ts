@@ -14,11 +14,19 @@ export type Palavra = { id: string; titulo: string; autor: string; resumo: strin
 export type Sermao = {
   id: string; titulo: string; serie: string; pregador: string; data: string; youtube: string; audio: string; capa: string;
   resumo: string; texto_base: string; notas: string; perguntas: string; duracao_min: number; visualizacoes: number; destaque: boolean; publicado: boolean;
+  roteiro?: string; evento_em?: string | null;
 };
+
+export type Curso = { id: string; titulo: string; descricao: string; categoria: string; imagem: string; professor: string; carga_horaria: number; certificado: boolean; publico: string; ordem: number; ativo: boolean };
+export type Aula = { id: string; curso_id: string; titulo: string; ordem: number; conteudo: string; youtube: string; arquivo: string; duracao_min: number; quiz: { p: string; op: string[]; certa: number }[]; publicado: boolean };
+export type Cuidado = { id: string; user_id: string; nome: string; telefone: string; humor: string; mensagem: string; quer_contato: boolean; status: string; atendido_por: string; observacao: string; criado_em: string };
+export type Agendamento = { id: string; user_id: string; nome: string; telefone: string; assunto: string; data: string; periodo: string; hora?: string | null; mensagem: string; status: string; resposta: string; criado_em: string };
+export type MensagemCaixa = { id: string; titulo: string; corpo: string; link: string; icone: string; lida: boolean; criado_em: string };
+export type GrupoPost = { id: string; grupo_id: string; user_id: string; nome: string; texto: string; fixado: boolean; criado_em: string };
 
 export type Oracao = { id: string; user_id: string; nome: string; pedido: string; privado: boolean; anonimo: boolean; apoios: number; status: string; resposta: string; testemunho: string; criado_em: string };
 
-export type Grupo = { id: string; nome: string; tipo: string; descricao: string; lider_nome: string; whatsapp: string; dia_semana?: number | null; hora?: string; local: string; imagem: string; icone: string; ativo: boolean; ordem: number };
+export type Grupo = { id: string; nome: string; tipo: string; descricao: string; lider_nome: string; lider_id?: string | null; whatsapp: string; dia_semana?: number | null; hora?: string; local: string; imagem: string; icone: string; ativo: boolean; ordem: number };
 
 export type Campanha = { id: string; titulo: string; descricao: string; meta: number; arrecadado: number; imagem: string; inicio: string; fim?: string | null; ativa: boolean };
 

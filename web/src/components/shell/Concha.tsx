@@ -64,8 +64,12 @@ function TopoInicio() {
   const [naoVistas, setNaoVistas] = useState(0);
   useEffect(() => {
     const desde = localStorage.getItem('ibnm3.novidades.visto') || '1970-01-01';
-    supabase().from('ibnm_notificacoes').select('id', { count: 'exact', head: true }).gt('criado_em', desde).then(({ count }) => setNaoVistas(count || 0), () => {});
-  }, []);
+    const sb = supabase();
+    Promise.all([
+      sb.from('ibnm_notificacoes').select('id', { count: 'exact', head: true }).gt('criado_em', desde).then(({ count }) => count || 0, () => 0),
+      logado ? sb.rpc('ibnm_nao_lidas').then(({ data }) => Number(data) || 0, () => 0) : Promise.resolve(0),
+    ]).then(([a, b]) => setNaoVistas(a + b));
+  }, [logado]);
   return (
     <header className="topo safe-top">
       <div className="max-w-[640px] mx-auto px-5 h-16 flex items-center gap-3">
@@ -75,9 +79,9 @@ function TopoInicio() {
           <p className="text-[12px] font-marca font-semibold tracking-wide text-suave truncate"><span className="text-acento">{cfg.sigla || 'IBNM'}</span> · {cfg.nome}</p>
         </div>
         <Link href="/buscar" className="btn btn-fantasma btn-icone" aria-label="Buscar"><Search size={22} /></Link>
-        <Link href="/novidades" className="btn btn-fantasma btn-icone relative" aria-label="Novidades">
+        <Link href="/caixa" className="btn btn-fantasma btn-icone relative" aria-label="Notificações">
           <Bell size={22} />
-          {naoVistas > 0 && <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-perigo ring-2 ring-fundo" />}
+          {naoVistas > 0 && <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-perigo text-white text-[10px] font-bold grid place-items-center ring-2 ring-fundo">{naoVistas > 9 ? '9+' : naoVistas}</span>}
         </Link>
       </div>
     </header>

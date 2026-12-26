@@ -1,6 +1,6 @@
 'use client';
-import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Share2, FileText, MessageCircleQuestion, BookOpen } from 'lucide-react';
 import { useDados } from '@/hooks/useDados';
@@ -9,16 +9,20 @@ import { dataLonga } from '@/lib/datas';
 import type { Sermao } from '@/lib/tipos';
 import { BotaoVoltar, Esqueleto, Rico } from '@/components/ui';
 import { idYoutube } from '@/components/midia/CartaoSermao';
-import { useToast } from '@/hooks/useApp';
+import { useToast, useAuth } from '@/hooks/useApp';
+import { NotasCulto } from '@/components/midia/NotasCulto';
+import { registrar as registrarJornada } from '@/lib/jornada';
 
-export default function PaginaSermao() {
+function Conteudo() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const sp = useSearchParams();
   const [aba, setAba] = useState<'resumo' | 'notas' | 'perguntas'>('resumo');
+  useEffect(() => { const a = sp.get('aba'); if (a === 'notas' || a === 'perguntas') setAba(a); }, [sp]);
   const { dados: s, carregando } = useDados<Sermao | null>(`sermao.${id}`, async () => { const { data, error } = await supabase().from('ibnm_sermoes').select('*').eq('id', id).maybeSingle(); if (error) throw error; return data; });
+  const { logado, pronto } = useAuth();
   useEffect(() => { if (s) supabase().rpc('ibnm_sermao_visto', { p_id: s.id }).then(() => {}, () => {}); }, [s]);
-  const [notasMinhas, setNotasMinhas] = useState('');
-  useEffect(() => { setNotasMinhas(localStorage.getItem(`ibnm3.sermao.notas.${id}`) || ''); }, [id]);
+  useEffect(() => { if (s && pronto) registrarJornada('culto', logado).catch(() => {}); }, [s, pronto, logado]);
 
   if (carregando && !s) return <Esqueleto n={3} altura={140} />;
   if (!s) return <p className="suave">Mensagem não encontrada.</p>;
@@ -38,15 +42,14 @@ export default function PaginaSermao() {
       {s.texto_base && <Link href={`/biblia`} className="chip mt-3 h-8 px-3"><BookOpen size={14} />{s.texto_base}</Link>}
 
       <div className="flex gap-2 mt-5">
-        {(['resumo', 'notas', 'perguntas'] as const).map((t) => <button key={t} onClick={() => setAba(t)} className={`btn btn-xs !rounded-full ${aba === t ? 'btn-prim' : 'btn-sec'}`}>{t === 'resumo' ? 'Resumo' : t === 'notas' ? 'Acompanhe' : 'Para o grupo'}</button>)}
+        {(['resumo', 'notas', 'perguntas'] as const).map((t) => <button key={t} onClick={() => setAba(t)} className={`btn btn-xs !rounded-full ${aba === t ? 'btn-prim' : 'btn-sec'}`}>{t === 'resumo' ? 'Resumo' : t === 'notas' ? '📝 Notas do culto' : 'Para o grupo'}</button>)}
       </div>
       <div className="mt-4">
         {aba === 'resumo' && (s.resumo ? <Rico texto={s.resumo} className="text-[16px]" /> : <p className="suave text-sm">Sem resumo.</p>)}
         {aba === 'notas' && (
           <>
-            {s.notas ? <div className="cartao-plano p-4 mb-4"><p className="rotulo mb-2 flex items-center gap-1"><FileText size={12} />Esboço da mensagem</p><Rico texto={s.notas} className="text-[15px]" /></div> : null}
-            <p className="rotulo mb-2">Minhas anotações (ficam só neste aparelho)</p>
-            <textarea className="entrada" rows={6} placeholder="Escreva o que Deus falou com você…" value={notasMinhas} onChange={(e) => { setNotasMinhas(e.target.value); localStorage.setItem(`ibnm3.sermao.notas.${id}`, e.target.value); }} />
+            {s.notas && !s.roteiro ? <div className="cartao-plano p-4 mb-4"><p className="rotulo mb-2 flex items-center gap-1"><FileText size={12} />Esboço da mensagem</p><Rico texto={s.notas} className="text-[15px]" /></div> : null}
+            <NotasCulto sermaoId={s.id} titulo={s.titulo} roteiro={s.roteiro || s.notas || ''} />
           </>
         )}
         {aba === 'perguntas' && (s.perguntas ? <div className="cartao-plano p-4"><p className="rotulo mb-2 flex items-center gap-1"><MessageCircleQuestion size={12} />Para conversar no pequeno grupo</p><Rico texto={s.perguntas} className="text-[15px]" /></div> : <p className="suave text-sm">Sem perguntas para esta mensagem.</p>)}
@@ -55,3 +58,5 @@ export default function PaginaSermao() {
     </article>
   );
 }
+
+export default function PaginaSermao() { return <Suspense fallback={<Esqueleto n={3} altura={140} />}><Conteudo /></Suspense>; }
