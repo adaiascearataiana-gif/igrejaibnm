@@ -2,6 +2,9 @@
 
 Novo aplicativo da Igreja Batista em Nova Metrópole — reescrito em Next.js 16 + Tailwind 4, usando o mesmo Supabase do app anterior (nada de contas, rádio ou conteúdo se perde).
 
+**No ar em: https://ibnm.vercel.app** (Vercel, projeto `ibnm`, Root Directory `web`, deploy automático da `main`).
+Supabase: projeto `mmibnm` (`whtbzermbyuxicswyvsy`), com Site URL e Redirect URLs já apontando para o Vercel.
+
 ## Rodar localmente
 ```bash
 cd web

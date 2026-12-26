@@ -3,12 +3,20 @@
 Aplicativo (site instalável no celular) da **Igreja Batista em Nova Metrópole**.
 Funciona no Android, iPhone e computador, sem precisar baixar na loja.
 
-**Endereço do app já no ar:**
-`https://adaiascearataiana-gif.github.io/fastservicosapp/app-igreja/`
-(atalho: `https://adaiascearataiana-gif.github.io/fastservicosapp/igreja.html`)
+## 🚀 IBNM 3.0 — endereço oficial: **https://ibnm.vercel.app**
 
-Endereço próprio (depois de criar o repositório `igrejaibnm`):
-`https://adaiascearataiana-gif.github.io/igrejaibnm/`
+A versão 3.0 é um app novo (Next.js + PWA) que vive na pasta **`web/`** e é publicado
+automaticamente pelo Vercel a cada atualização da branch `main`. Veja `web/README.md`.
+
+- **Banco e login:** projeto Supabase `mmibnm` (`whtbzermbyuxicswyvsy`) — o mesmo das versões
+  anteriores, com todos os membros, conteúdos e a rádio. SQL em `sql/`, função de push em `supabase/`.
+- **Endereço antigo** (`adaiascearataiana-gif.github.io/igrejaibnm/`): agora só redireciona
+  para o app novo e limpa o cache do app antigo instalado no celular.
+- **App antigo (v2.0, HTML puro):** guardado em `legado/` apenas para consulta; não está mais no ar.
+
+---
+
+## Histórico — versões 1.x e 2.0 (app antigo)
 
 > Já vem com: login por e-mail e Google, cadastro com data de nascimento e endereço,
 > devocional do dia, agenda semanal e mensal, programações, atividades, palavra pastoral,
