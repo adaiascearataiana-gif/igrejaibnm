@@ -3,6 +3,14 @@
 -- A primeira conta administrativa existente por data torna-se a principal.
 begin;
 
+-- Instalações anteriores restringiam as chaves e os tipos aos setores antigos.
+alter table public.ibnm_secoes drop constraint if exists ibnm_secoes_chave_check;
+alter table public.ibnm_secoes add constraint ibnm_secoes_chave_check
+  check (chave ~ '^[a-z0-9][a-z0-9-]{1,39}$' or chave ~ '^area:[a-z0-9][a-z0-9-]{1,39}$');
+alter table public.ibnm_secoes drop constraint if exists ibnm_secoes_tipo_check;
+alter table public.ibnm_secoes add constraint ibnm_secoes_tipo_check
+  check (tipo in ('painel','ebd','livre','recurso'));
+
 create table if not exists public.ibnm_administracao_principal (
   unico boolean primary key default true check (unico),
   user_id uuid not null references public.ibnm_perfis(id) on delete restrict
