@@ -19,25 +19,41 @@ import { CartaoJornada } from '@/components/Jornada';
 
 type Inicio = { devocional: Devocional | null; eventos: Evento[]; avisos: Aviso[]; sermoes: Sermao[]; grupos: Grupo[]; campanhas: Campanha[]; albuns: Album[]; aniversariantes: Aniversariante[] };
 
-async function carregarInicio(logado: boolean): Promise<Inicio> {
+type InicioPrincipal = Pick<Inicio, 'devocional' | 'eventos' | 'avisos' | 'sermoes'>;
+type InicioExtra = Pick<Inicio, 'grupos' | 'campanhas' | 'albuns' | 'aniversariantes'>;
+
+async function carregarInicio(): Promise<InicioPrincipal> {
   const sb = supabase(); const hoje = hojeISO();
-  const [dev, ev, av, se, gr, ca, al, an] = await Promise.all([
+  const [dev, ev, av, se] = await Promise.all([
     sb.from('ibnm_devocionais').select('*').eq('publicado', true).lte('data', hoje).order('data', { ascending: false }).limit(1),
     sb.from('ibnm_eventos').select('*').eq('publicado', true).or(`recorrente.eq.true,data.gte.${hoje}`).order('data', { ascending: true, nullsFirst: false }).limit(40),
     sb.from('ibnm_avisos').select('*').eq('publicado', true).or(`expira_em.is.null,expira_em.gte.${hoje}`).order('fixado', { ascending: false }).order('criado_em', { ascending: false }).limit(5),
     sb.from('ibnm_sermoes').select('*').eq('publicado', true).order('data', { ascending: false }).limit(6),
+  ]);
+  const erro = [dev, ev, av, se].find((r) => r.error)?.error;
+  if (erro) throw erro;
+  return { devocional: dev.data?.[0] || null, eventos: ev.data || [], avisos: av.data || [], sermoes: se.data || [] };
+}
+
+async function carregarComplementos(logado: boolean): Promise<InicioExtra> {
+  const sb = supabase();
+  const [gr, ca, al, an] = await Promise.all([
     sb.from('ibnm_grupos').select('*').eq('ativo', true).order('ordem').limit(12),
     sb.from('ibnm_campanhas').select('*').eq('ativa', true).order('criado_em', { ascending: false }).limit(2),
     sb.from('ibnm_albuns').select('*').eq('publicado', true).order('data', { ascending: false }).limit(4),
-    logado ? sb.rpc('ibnm_aniversariantes') : Promise.resolve({ data: [] }),
+    logado ? sb.rpc('ibnm_aniversariantes') : Promise.resolve({ data: [], error: null }),
   ]);
-  return { devocional: dev.data?.[0] || null, eventos: ev.data || [], avisos: av.data || [], sermoes: se.data || [], grupos: gr.data || [], campanhas: ca.data || [], albuns: al.data || [], aniversariantes: (an.data as Aniversariante[]) || [] };
+  const erro = [gr, ca, al, an].find((r) => r.error)?.error;
+  if (erro) throw erro;
+  return { grupos: gr.data || [], campanhas: ca.data || [], albuns: al.data || [], aniversariantes: (an.data as Aniversariante[]) || [] };
 }
 
 export default function PaginaInicio() {
   const { logado, perfil, pronto } = useAuth();
   const cfg = useConfig();
-  const { dados, carregando } = useDados<Inicio>(pronto ? `inicio.${logado ? 'm' : 'v'}` : null, () => carregarInicio(logado), [logado]);
+  const { dados: principal, carregando } = useDados<InicioPrincipal>(pronto ? 'inicio.principal' : null, carregarInicio);
+  const { dados: extras } = useDados<InicioExtra>(pronto ? `inicio.extras.${logado ? 'm' : 'v'}` : null, () => carregarComplementos(logado), [logado]);
+  const dados: Inicio | null = principal ? { ...principal, ...(extras || { grupos: [], campanhas: [], albuns: [], aniversariantes: [] }) } : null;
   const aoVivo = cfg.aovivo?.ativo || (cfg.radio?.ativa && cfg.radio?.ao_vivo);
 
   return (

@@ -482,3 +482,7 @@ testes/testar.js    testes automáticos
 - Aplicativo nas lojas (Play Store / App Store) a partir desta versão web.
 
 É só pedir que a gente vai acrescentando. 🙏
+
+## Central de gestão e acessos por recurso
+
+A renovação da Central de gestão inclui busca, pendências por permissão e concessão de acesso por pessoa e recurso. Para habilitar a gestão pelo administrador principal, aplique `sql/06-permissoes-por-recurso.sql` depois das migrações anteriores. Confira a conta principal selecionada e os passos de implantação em [design/PROPOSTAS-IBNM.md](design/PROPOSTAS-IBNM.md). A migração preserva os acessos antigos até sua revisão.

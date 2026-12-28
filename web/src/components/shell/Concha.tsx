@@ -34,7 +34,7 @@ export function Concha({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh flex flex-col">
       <TopoApp />
-      <main className={`flex-1 w-full max-w-[640px] mx-auto px-5 pt-4 ${inicio ? 'app-main-inicio' : ''}`} style={{ paddingBottom: radio.iniciada ? 150 : 96 }}>
+      <main className={`flex-1 w-full max-w-[640px] mx-auto px-5 pt-4 ${inicio ? 'app-main-inicio' : caminho.startsWith('/admin') ? 'app-main-admin' : ''}`} style={{ paddingBottom: radio.iniciada ? 150 : 96 }}>
         {children}
       </main>
       {radio.iniciada && <RadioMini />}

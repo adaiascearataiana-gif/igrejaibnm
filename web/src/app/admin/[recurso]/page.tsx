@@ -6,10 +6,10 @@ import { Crud } from '@/components/admin/Crud';
 import { Cabecalho, Vazio } from '@/components/ui';
 import { useDados } from '@/hooks/useDados';
 import { supabase } from '@/lib/supabase';
-import { usePodeSecao } from '@/components/admin/permissao';
+import { usePodeRecurso } from '@/components/admin/permissao';
 
 export default function PaginaRecurso() {
-  const { recurso } = useParams<{ recurso: string }>(); const base = recursoPorChave(recurso); const podeSecao = usePodeSecao();
+  const { recurso } = useParams<{ recurso: string }>(); const base = recursoPorChave(recurso); const podeRecurso = usePodeRecurso();
   const { dados: playlists } = useDados(base?.chave === 'radio-grade' ? 'adm.playlists-op' : null, async () => (await supabase().from('ibnm_radio_playlists').select('id,nome').order('nome')).data || []);
   const R = useMemo(() => {
     if (!base) return null;
@@ -17,6 +17,6 @@ export default function PaginaRecurso() {
     return base;
   }, [base, playlists]);
   if (!R) return <Vazio icone="🤔" titulo="Área não encontrada" />;
-  if (!podeSecao(R.secao)) return <Vazio icone="🔒" titulo="Sem permissão" texto="Você não administra esta área." />;
+  if (!podeRecurso(R.chave, R.secao)) return <Vazio icone="🔒" titulo="Sem permissão" texto="Você não administra esta área." />;
   return (<div><Cabecalho titulo={`${R.icone} ${R.plural || R.titulo + 's'}`} sub={R.descricao} voltar={false} /><Crud key={R.chave} recurso={R} /></div>);
 }

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { CONFIG_PADRAO, type ConfigIgreja } from '@/lib/config';
-import { cacheGuardar, cachePegar, supabase } from '@/lib/supabase';
+import { cacheGuardar, cachePegar, limparCacheAdministrativo, supabase } from '@/lib/supabase';
 import type { Perfil } from '@/lib/tipos';
 
 /* ---------------- TEMA ---------------- */
@@ -32,10 +32,10 @@ export const useConfig = () => useContext(ConfigContexto).cfg;
 /* ---------------- AUTH ---------------- */
 type AuthCtx = {
   sessao: Session | null; perfil: Perfil | null; secoes: string[]; pronto: boolean;
-  logado: boolean; ehAdm: boolean; pode: (chave: string) => boolean; ehGestor: boolean;
+  logado: boolean; ehAdm: boolean; ehPrincipal: boolean; pode: (chave: string) => boolean; ehGestor: boolean;
   sair: () => Promise<void>; recarregarPerfil: () => Promise<void>;
 };
-const AuthContexto = createContext<AuthCtx>({ sessao: null, perfil: null, secoes: [], pronto: false, logado: false, ehAdm: false, pode: () => false, ehGestor: false, sair: async () => {}, recarregarPerfil: async () => {} });
+const AuthContexto = createContext<AuthCtx>({ sessao: null, perfil: null, secoes: [], pronto: false, logado: false, ehAdm: false, ehPrincipal: false, pode: () => false, ehGestor: false, sair: async () => {}, recarregarPerfil: async () => {} });
 export const useAuth = () => useContext(AuthContexto);
 
 export function Provedores({ children }: { children: ReactNode }) {
@@ -76,12 +76,13 @@ export function Provedores({ children }: { children: ReactNode }) {
   const [sessao, setSessao] = useState<Session | null>(null);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [secoes, setSecoes] = useState<string[]>([]);
+  const [principal, setPrincipal] = useState(false);
   const [pronto, setPronto] = useState(false);
 
   const recarregarPerfil = useCallback(async () => {
     const sb = supabase();
     const { data: { user } } = await sb.auth.getUser();
-    if (!user) { setPerfil(null); setSecoes([]); cacheGuardar('perfil', null); return; }
+    if (!user) { setPerfil(null); setSecoes([]); setPrincipal(false); cacheGuardar('perfil', null); return; }
     let { data: p } = await sb.from('ibnm_perfis').select('*').eq('id', user.id).maybeSingle();
     if (!p) {
       const meta = user.user_metadata || {};
@@ -90,31 +91,41 @@ export function Provedores({ children }: { children: ReactNode }) {
       p = (await sb.from('ibnm_perfis').select('*').eq('id', user.id).maybeSingle()).data;
     }
     setPerfil(p as Perfil); cacheGuardar('perfil', p);
-    const { data: s } = await sb.rpc('ibnm_minhas_secoes');
-    setSecoes(Array.isArray(s) ? (s as string[]) : []);
+    const [secoesRes, principalRes] = await Promise.all([
+      sb.rpc('ibnm_minhas_secoes'), sb.rpc('ibnm_e_principal'),
+    ]);
+    setSecoes(Array.isArray(secoesRes.data) ? (secoesRes.data as string[]) : []);
+    setPrincipal(principalRes.data === true);
   }, []);
 
   useEffect(() => {
     const sb = supabase();
-    const pc = cachePegar<Perfil>('perfil')?.dados; if (pc) setPerfil(pc);
-    sb.auth.getSession().then(({ data }) => { setSessao(data.session); if (data.session) recarregarPerfil().catch(() => {}); setPronto(true); });
+    limparCacheAdministrativo();
+    sb.auth.getSession().then(async ({ data }) => {
+      setSessao(data.session);
+      const pc = cachePegar<Perfil>('perfil')?.dados;
+      if (data.session && pc?.id === data.session.user.id) setPerfil({ ...pc, is_adm: false });
+      if (data.session) await recarregarPerfil().catch(() => {});
+      else { setPerfil(null); cacheGuardar('perfil', null); }
+      setPronto(true);
+    }).catch(() => setPronto(true));
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
       setSessao(s);
-      if (s) recarregarPerfil().catch(() => {}); else { setPerfil(null); setSecoes([]); cacheGuardar('perfil', null); }
+      if (s) recarregarPerfil().catch(() => {}); else { setPerfil(null); setSecoes([]); setPrincipal(false); cacheGuardar('perfil', null); }
     });
     return () => sub.subscription.unsubscribe();
   }, [recarregarPerfil]);
 
-  const sair = useCallback(async () => { await supabase().auth.signOut(); setPerfil(null); setSecoes([]); cacheGuardar('perfil', null); }, []);
+  const sair = useCallback(async () => { await supabase().auth.signOut(); setPerfil(null); setSecoes([]); setPrincipal(false); cacheGuardar('perfil', null); }, []);
 
   const auth = useMemo<AuthCtx>(() => {
     const ehAdm = !!perfil?.is_adm;
     return {
-      sessao, perfil, secoes, pronto, logado: !!sessao, ehAdm,
+      sessao, perfil, secoes, pronto, logado: !!sessao, ehAdm, ehPrincipal: principal,
       pode: (chave) => ehAdm || secoes.includes(chave), ehGestor: ehAdm || secoes.length > 0,
       sair, recarregarPerfil,
     };
-  }, [sessao, perfil, secoes, pronto, sair, recarregarPerfil]);
+  }, [sessao, perfil, secoes, pronto, sair, recarregarPerfil, principal]);
 
   return (
     <TemaContexto.Provider value={{ tema, escuro, definir, fonte, definirFonte }}>

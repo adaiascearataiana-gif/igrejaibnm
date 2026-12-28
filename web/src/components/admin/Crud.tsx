@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Plus, Search, Trash2, Pencil } from 'lucide-react';
 import { useDados } from '@/hooks/useDados';
 import { useToast } from '@/hooks/useApp';
@@ -32,28 +32,40 @@ const listaTexto = (x: unknown): string => {
 
 export function Crud({ recurso: R, extra }: { recurso: Recurso; extra?: ReactNode }) {
   const { toast } = useToast(); const pk = R.pk || 'id';
-  const [q, setQ] = useState(''); const [filtro, setFiltro] = useState<Record<string, string>>({}); const [editando, setEditando] = useState<Linha | null>(null); const [ocupado, setOcupado] = useState(false);
-  const { dados, carregando, recarregar } = useDados<Linha[]>(`adm.${R.chave}`, async () => {
-    let qb = supabase().from(R.tabela).select(R.select || '*').limit(R.limite || 300);
-    for (const [k, v] of Object.entries(R.fixo || {})) qb = qb.eq(k, v);
+  const [q, setQ] = useState(''); const [termo, setTermo] = useState('');
+  const [filtro, setFiltro] = useState<Record<string, string>>({});
+  const [pagina, setPagina] = useState(0);
+  const [editando, setEditando] = useState<Linha | null>(null); const [criando, setCriando] = useState(false); const [ocupado, setOcupado] = useState(false);
+  const tamanho = 40;
+  useEffect(() => {
+    const t = setTimeout(() => setTermo(q.trim().replace(/[,()."\\%_*]/g, ' ').trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const identificador = JSON.stringify([R.chave, R.fixo || {}, termo, filtro, pagina]);
+  const { dados, carregando, erro: erroLista, recarregar } = useDados<{ linhas: Linha[]; mais: boolean }>(`adm.lista.${identificador}`, async () => {
+    let qb = supabase().from(R.tabela).select(R.select || '*');
+    for (const [k, v] of Object.entries({ ...R.fixo, ...filtro })) if (v) qb = qb.eq(k, v);
+    const campos = R.buscar || R.campos.filter((c) => !c.t || ['texto', 'textarea'].includes(c.t)).map((c) => c.k);
+    if (termo && campos.length) qb = qb.or(campos.map((c) => `${c}.ilike.%${termo}%`).join(','));
     if (R.ordem) qb = qb.order(R.ordem, { ascending: !R.desc });
-    const { data, error } = await qb; if (error) throw error; return (data || []) as unknown as Linha[];
+    if (R.ordem !== pk) qb = qb.order(pk);
+    const inicio = pagina * tamanho;
+    const { data, error } = await qb.range(inicio, inicio + tamanho);
+    if (error) throw error;
+    const linhas = (data || []) as unknown as Linha[];
+    return { linhas: linhas.slice(0, tamanho), mais: linhas.length > tamanho };
   });
-  const lista = useMemo(() => {
-    let l = dados || [];
-    for (const [k, v] of Object.entries(filtro)) if (v) l = l.filter((i) => s(i[k]) === v);
-    if (q) { const n = q.toLowerCase(); const cs = R.buscar || R.campos.filter((c) => !c.t || ['texto', 'textarea'].includes(c.t)).map((c) => c.k); l = l.filter((i) => cs.some((c) => s(i[c]).toLowerCase().includes(n))); }
-    return l;
-  }, [dados, q, filtro, R]);
+  const lista = dados?.linhas || [];
 
-  const novo = () => { const v: Linha = { ...(R.fixo || {}) }; R.campos.forEach((c) => { v[c.k] = c.padrao !== undefined ? c.padrao : c.t === 'bool' ? false : c.t === 'lista' ? [] : c.t === 'numero' || c.t === 'dinheiro' ? 0 : ''; }); setEditando(v); };
+  const abrir = (i: Linha) => { setCriando(false); setEditando({ ...i }); };
+  const novo = () => { setCriando(true); const v: Linha = { ...(R.fixo || {}) }; R.campos.forEach((c) => { v[c.k] = c.padrao !== undefined ? c.padrao : c.t === 'bool' ? false : c.t === 'lista' ? [] : c.t === 'numero' || c.t === 'dinheiro' ? 0 : ''; }); setEditando(v); };
   const salvar = async () => {
     if (!editando) return;
     for (const c of R.campos) if (c.obrig && !s(editando[c.k]).trim()) return toast(`Preencha "${c.r}".`, 'erro');
     setOcupado(true);
     try {
-      let v: Linha = {}; R.campos.forEach((c) => { let x = editando[c.k]; if ((c.t === 'data' || c.t === 'hora') && x === '') x = null; if ((c.t === 'numero' || c.t === 'dinheiro') && (x === '' || x === null)) x = 0; v[c.k] = x; });
-      if (editando[pk]) v[pk] = editando[pk];
+      let v: Linha = { ...(R.fixo || {}) }; R.campos.forEach((c) => { let x = editando[c.k]; if ((c.t === 'data' || c.t === 'hora') && x === '') x = null; if ((c.t === 'numero' || c.t === 'dinheiro') && (x === '' || x === null)) x = 0; v[c.k] = x; });
+      if (!criando && editando[pk]) v[pk] = editando[pk];
       if (R.antesSalvar) v = await R.antesSalvar(v);
       const { error } = await supabase().from(R.tabela).upsert(v, { onConflict: pk }); if (error) throw error;
       toast('Salvo!'); setEditando(null); recarregar();
@@ -69,28 +81,33 @@ export function Crud({ recurso: R, extra }: { recurso: Recurso; extra?: ReactNod
   return (
     <div>
       <div className="flex gap-2 items-center">
-        <div className="relative flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 suave" /><Entrada value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" className="pl-10 py-2" /></div>
+        <div className="relative flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 suave" /><Entrada value={q} onChange={(e) => { setQ(e.target.value); setPagina(0); }} placeholder="Buscar…" className="pl-10 py-2" /></div>
         {!R.semCriar && <Botao tamanho="sm" onClick={novo}><Plus size={16} />Novo</Botao>}
       </div>
-      {R.filtros?.map((f) => <div key={f.k} className="rolo mt-3">{[{ v: '', t: 'Todos' }, ...f.op].map((o) => <button key={o.v} className={`chip ${(filtro[f.k] || '') === o.v ? 'chip-ativo' : 'chip-neutro'}`} onClick={() => setFiltro({ ...filtro, [f.k]: o.v })}>{o.t}</button>)}</div>)}
+      {R.filtros?.map((f) => <div key={f.k} className="rolo mt-3">{[{ v: '', t: 'Todos' }, ...f.op].map((o) => <button key={o.v} className={`chip ${(filtro[f.k] || '') === o.v ? 'chip-ativo' : 'chip-neutro'}`} onClick={() => { setFiltro({ ...filtro, [f.k]: o.v }); setPagina(0); }}>{o.t}</button>)}</div>)}
       {extra}
       <p className="suave text-xs mt-3 pl-1">{lista.length} {lista.length === 1 ? 'registro' : 'registros'}</p>
-      {carregando && !dados ? <Esqueleto n={5} altura={60} className="mt-2" /> : !lista.length ? <Vazio icone={R.icone} titulo="Nada por aqui" texto={R.semCriar ? undefined : 'Toque em Novo para cadastrar.'} /> : (
+      {carregando ? <Esqueleto n={5} altura={60} className="mt-2" /> : erroLista ? <div className="cartao p-4 mt-2"><p>{erroLista}</p><button className="btn btn-sec btn-sm mt-2" onClick={recarregar}>Tentar novamente</button></div> : !lista.length ? <Vazio icone={R.icone} titulo="Nada por aqui" texto={R.semCriar ? undefined : 'Toque em Novo para cadastrar.'} /> : (
         <div className="cartao overflow-hidden divide-y divide-borda mt-2">{lista.map((i) => { const badge = R.badge?.(i); return (
           <div key={s(i[pk])} className="px-4 py-3">
             <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0" onClick={() => !R.semEditar && setEditando({ ...i })} role="button"><b className="font-semibold block truncate">{R.rotulo(i)}</b>{R.sub && <small className="suave text-xs block truncate">{R.sub(i)}</small>}</div>
+              <div className="flex-1 min-w-0" onClick={() => !R.semEditar && abrir(i)} role="button"><b className="font-semibold block truncate">{R.rotulo(i)}</b>{R.sub && <small className="suave text-xs block truncate">{R.sub(i)}</small>}</div>
               {badge && <span className="chip chip-neutro text-[11px]">{badge}</span>}
             </div>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {R.href && <a className="btn btn-fantasma btn-xs" href={R.href(i)}>Abrir</a>}
-              {!R.semEditar && <button className="btn btn-fantasma btn-xs" onClick={() => setEditando({ ...i })}><Pencil size={13} />Editar</button>}
+              {!R.semEditar && <button className="btn btn-fantasma btn-xs" onClick={() => abrir(i)}><Pencil size={13} />Editar</button>}
               {R.acoes?.filter((a) => !a.quando || a.quando(i)).map((a) => <button key={a.t} className={`btn btn-xs ${a.cor === 'perigo' ? 'btn-perigo' : a.cor === 'acento' ? 'btn-acento' : a.cor === 'prim' ? 'btn-prim' : 'btn-sec'}`} onClick={() => rodar(a, i)}>{a.icone}{a.t}</button>)}
               {!R.semApagar && <button className="btn btn-fantasma btn-xs text-perigo ml-auto" onClick={() => apagar(i)}><Trash2 size={13} />Excluir</button>}
             </div>
           </div>); })}</div>
       )}
-      <Folha aberta={!!editando} aoFechar={() => setEditando(null)} titulo={editando?.[pk] ? `Editar ${R.titulo.toLowerCase()}` : `Novo ${R.titulo.toLowerCase()}`}>
+      {(pagina > 0 || dados?.mais) && <div className="flex items-center justify-between gap-2 mt-4">
+        <button className="btn btn-sec btn-sm" disabled={pagina === 0 || carregando} onClick={() => setPagina((p) => p - 1)}>Anterior</button>
+        <span className="suave text-sm">Página {pagina + 1}</span>
+        <button className="btn btn-sec btn-sm" disabled={!dados?.mais || carregando} onClick={() => setPagina((p) => p + 1)}>Próxima</button>
+      </div>}
+      <Folha aberta={!!editando} aoFechar={() => setEditando(null)} titulo={criando ? `Novo ${R.titulo.toLowerCase()}` : `Editar ${R.titulo.toLowerCase()}`}>
         {editando && <Formulario campos={R.campos} valor={editando} aoMudar={setEditando} chave={s(editando[pk]) || 'novo'} />}
         <Botao bloco ocupado={ocupado} onClick={salvar} className="mt-2">Salvar</Botao>
       </Folha>

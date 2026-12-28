@@ -5,17 +5,30 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useApp';
 import { RequerLogin } from '@/components/shell/RequerLogin';
 import { Vazio, Esqueleto } from '@/components/ui';
+import { usePodeRecurso, usePodeSecao } from '@/components/admin/permissao';
 
 export default function LayoutAdmin({ children }: { children: React.ReactNode }) {
-  const { pronto, ehGestor } = useAuth(); const caminho = usePathname();
-  return (
-    <RequerLogin titulo="Painel">
-      {!pronto ? <Esqueleto n={3} /> : !ehGestor ? <Vazio icone="🔒" titulo="Área restrita" texto="Seu usuário não administra nenhuma área do app." acao={<Link href="/" className="btn btn-sec btn-sm">Voltar</Link>} /> : (
-        <div className="anim-entrar">
-          {caminho !== '/admin' && <Link href="/admin" className="text-sm font-semibold text-acento inline-flex items-center gap-0.5 mb-2"><ChevronLeft size={16} />Painel</Link>}
-          {children}
-        </div>
-      )}
-    </RequerLogin>
-  );
+  const { pronto, ehGestor, ehAdm, ehPrincipal } = useAuth();
+  const caminho = usePathname();
+  const pode = usePodeRecurso(); const secao = usePodeSecao();
+  const especial: Record<string, [string, string]> = {
+    curso: ['cursos', 'conteudo'], album: ['albuns', 'comunidade'],
+    grupo: ['grupos', 'ministerios'], escala: ['escalas', 'ministerios'],
+    playlist: ['radio-playlists', 'radio'], presencas: ['checkin', 'secretaria'],
+  };
+  const parte = caminho.split('/')[2] || '';
+  const permitido = parte === 'gestores' ? ehPrincipal
+    : parte === 'igreja' ? ehAdm
+    : parte === 'push' ? secao('push')
+    : parte === 'cuidado' ? secao('cuidado')
+    : especial[parte] ? pode(...especial[parte])
+    : true;
+  return <RequerLogin titulo="Painel">
+    {!pronto ? <Esqueleto n={3} /> : !ehGestor || !permitido
+      ? <Vazio titulo="Área restrita" texto="Seu usuário não administra esta área." acao={<Link href="/" className="btn btn-sec btn-sm">Voltar</Link>} />
+      : <div className="anim-entrar">
+        {caminho !== '/admin' && <Link href="/admin" className="text-sm font-semibold text-acento inline-flex items-center gap-0.5 mb-2"><ChevronLeft size={16} />Central de gestão</Link>}
+        {children}
+      </div>}
+  </RequerLogin>;
 }

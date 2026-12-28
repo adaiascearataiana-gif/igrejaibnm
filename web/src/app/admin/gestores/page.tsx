@@ -1,37 +1,118 @@
 'use client';
-import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Search, ShieldCheck, Save, UserRound, ChevronRight, AlertCircle } from 'lucide-react';
 import { useAuth, useToast } from '@/hooks/useApp';
-import { useDados } from '@/hooks/useDados';
 import { supabase, mensagemErro } from '@/lib/supabase';
-import { Cabecalho, Esqueleto, Folha, Botao, Campo, Entrada, Selecao, Avatar, Vazio } from '@/components/ui';
+import { RECURSOS, SECOES_INFO } from '@/lib/admin-recursos';
+import { Avatar, Cabecalho, Esqueleto, Vazio } from '@/components/ui';
 
-type Sec = { id: string; chave: string; nome: string; icone: string };
-type Adm = { secao_id: string; user_id: string; perfil?: { nome: string; email: string; foto_url: string | null } };
-export default function PaginaGestores() {
-  const { ehAdm } = useAuth(); const { toast } = useToast(); const [add, setAdd] = useState(false); const [q, setQ] = useState(''); const [secao, setSecao] = useState('');
-  const { dados, carregando, recarregar } = useDados('adm.gestores', async () => {
-    const sb = supabase(); const [s, a] = await Promise.all([sb.from('ibnm_secoes').select('id,chave,nome,icone').order('ordem'), sb.from('ibnm_secao_adms').select('secao_id,user_id')]);
-    const ids = Array.from(new Set((a.data || []).map((x) => x.user_id))); const perfis = ids.length ? (await sb.from('ibnm_perfis').select('id,nome,email,foto_url').in('id', ids)).data || [] : [];
-    return { secoes: (s.data || []) as Sec[], adms: (a.data || []).map((x) => ({ ...x, perfil: perfis.find((p) => p.id === x.user_id) })) as Adm[] };
-  });
-  const { dados: busca } = useDados(q.length >= 2 ? `adm.busca.${q}` : null, async () => (await supabase().from('ibnm_perfis').select('id,nome,email,foto_url').ilike('nome', `%${q}%`).limit(10)).data || []);
-  if (!ehAdm) return <Vazio icone="🔒" titulo="Só o administrador geral" />;
-  const conceder = async (uid: string) => { if (!secao) return toast('Escolha a área.', 'erro'); const { error } = await supabase().from('ibnm_secao_adms').upsert({ secao_id: secao, user_id: uid }); if (error) toast(mensagemErro(error), 'erro'); else { toast('Acesso concedido.'); setAdd(false); recarregar(); } };
-  const revogar = async (a: Adm) => { if (!confirm('Remover este acesso?')) return; const { error } = await supabase().from('ibnm_secao_adms').delete().eq('secao_id', a.secao_id).eq('user_id', a.user_id); if (error) toast(mensagemErro(error), 'erro'); else recarregar(); };
-  if (carregando && !dados) return <Esqueleto n={4} />;
-  return (
-    <div>
-      <Cabecalho titulo="Quem administra" sub="Dê acesso a áreas específicas do painel" voltar={false} direita={<Botao tamanho="sm" onClick={() => setAdd(true)}><Plus size={16} />Conceder</Botao>} />
-      {dados?.secoes.map((s) => { const lista = dados.adms.filter((a) => a.secao_id === s.id); return (
-        <section key={s.id} className="mb-4"><p className="rotulo mb-1.5 pl-1">{s.icone} {s.nome}</p>
-          {!lista.length ? <p className="suave text-xs pl-1">Só o administrador geral.</p> : <div className="cartao overflow-hidden divide-y divide-borda">{lista.map((a) => <div key={a.user_id} className="flex items-center gap-3 px-4 py-2.5"><Avatar nome={a.perfil?.nome} foto={a.perfil?.foto_url || undefined} tamanho={32} /><div className="flex-1 min-w-0"><b className="font-semibold text-sm block truncate">{a.perfil?.nome || a.user_id}</b><small className="suave text-xs">{a.perfil?.email}</small></div><button className="btn btn-icone btn-fantasma text-perigo" onClick={() => revogar(a)}><Trash2 size={14} /></button></div>)}</div>}
-        </section>); })}
-      <Folha aberta={add} aoFechar={() => setAdd(false)} titulo="Conceder acesso">
-        <Campo rotulo="Área"><Selecao value={secao} onChange={(e) => setSecao(e.target.value)}><option value="">Escolher…</option>{dados?.secoes.map((s) => <option key={s.id} value={s.id}>{s.icone} {s.nome}</option>)}</Selecao></Campo>
-        <Campo rotulo="Pessoa"><Entrada value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar pelo nome…" /></Campo>
-        <div className="divide-y divide-borda">{(busca || []).map((p) => <button key={p.id} className="w-full flex items-center gap-2 py-2 text-left" onClick={() => conceder(p.id)}><Avatar nome={p.nome} foto={p.foto_url || undefined} tamanho={30} /><div className="min-w-0 flex-1"><b className="font-semibold text-sm block truncate">{p.nome}</b><small className="suave text-xs">{p.email}</small></div><Plus size={16} className="text-acento" /></button>)}</div>
-      </Folha>
+type Secao = { id: string; chave: string; nome: string; descricao: string; tipo: string; ordem: number };
+type Pessoa = { id: string; nome: string; email: string; foto_url: string; is_adm: boolean };
+type Acesso = { secao_id: string; user_id: string };
+const grupo = (chave: string) => chave === 'push' ? 'push' : RECURSOS.find((r) => 'area:' + r.chave === chave)?.secao || 'outros';
+
+export default function GestaoAcessos() {
+  const { ehPrincipal } = useAuth(); const { toast } = useToast();
+  const [secoes, setSecoes] = useState<Secao[]>([]);
+  const [acessos, setAcessos] = useState<Acesso[]>([]);
+  const [pessoas, setPessoas] = useState<Pessoa[]>([]);
+  const [selecionada, setSelecionada] = useState<Pessoa | null>(null);
+  const [chaves, setChaves] = useState<string[]>([]);
+  const [consulta, setConsulta] = useState('');
+  const [resultados, setResultados] = useState<Pessoa[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  const carregar = useCallback(async () => {
+    const sb = supabase();
+    const [s, a] = await Promise.all([
+      sb.from('ibnm_secoes').select('id,chave,nome,descricao,tipo,ordem').eq('ativo', true).order('ordem'),
+      sb.from('ibnm_secao_adms').select('secao_id,user_id'),
+    ]);
+    if (s.error || a.error) throw s.error || a.error;
+    const ids = Array.from(new Set((a.data || []).map((x: Acesso) => x.user_id)));
+    const p = ids.length ? await sb.from('ibnm_perfis').select('id,nome,email,foto_url,is_adm').in('id', ids) : { data: [], error: null };
+    if (p.error) throw p.error;
+    setSecoes((s.data || []) as Secao[]); setAcessos((a.data || []) as Acesso[]); setPessoas((p.data || []) as Pessoa[]);
+  }, []);
+  useEffect(() => {
+    if (!ehPrincipal) return;
+    let ativo = true;
+    carregar().catch((e) => { if (ativo) setErro(mensagemErro(e)); }).finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, [ehPrincipal, carregar]);
+  useEffect(() => {
+    let ativo = true;
+    const termo = consulta.trim();
+    if (termo.length < 2 || !ehPrincipal) return;
+    const timer = setTimeout(() => {
+      setBuscando(true);
+      supabase().from('ibnm_perfis').select('id,nome,email,foto_url,is_adm').ilike('nome', `%${termo.replace(/[%_]/g, '')}%`).order('nome').limit(12)
+        .then(({ data, error }) => {
+          if (!ativo) return;
+          setResultados(error ? [] : (data || []) as Pessoa[]);
+          if (error) toast(mensagemErro(error), 'erro');
+          setBuscando(false);
+        });
+    }, 300);
+    return () => { ativo = false; clearTimeout(timer); };
+  }, [consulta, ehPrincipal, toast]);
+  const atuais = useMemo(() => selecionada ? acessos.filter((a) => a.user_id === selecionada.id).map((a) => secoes.find((s) => s.id === a.secao_id)?.chave).filter((x): x is string => !!x) : [], [selecionada, acessos, secoes]);
+  const alterado = [...chaves].sort().join('|') !== [...atuais].sort().join('|');
+  const escolher = (p: Pessoa) => {
+    if (alterado && !confirm('Descartar alterações ainda não salvas?')) return;
+    setSelecionada(p); setChaves(acessos.filter((a) => a.user_id === p.id).map((a) => secoes.find((s) => s.id === a.secao_id)?.chave).filter((x): x is string => !!x));
+    setConsulta(''); setResultados([]); setBuscando(false);
+  };
+  const alternar = (chave: string) => setChaves((v) => v.includes(chave) ? v.filter((x) => x !== chave) : [...v, chave]);
+  const salvar = async () => {
+    if (!selecionada || !alterado) return;
+    setSalvando(true);
+    try {
+      const { error } = await supabase().rpc('ibnm_salvar_acessos', { p_user_id: selecionada.id, p_chaves: chaves });
+      if (error) throw error;
+      await carregar(); toast('Acessos atualizados.');
+    } catch (e) { toast(mensagemErro(e), 'erro'); }
+    finally { setSalvando(false); }
+  };
+  const grupos = useMemo(() => {
+    const itens = secoes.filter((s) => s.tipo === 'recurso' || s.chave === 'push');
+    return Object.entries(SECOES_INFO).map(([id, info]) => ({ id, nome: info.nome, itens: itens.filter((s) => grupo(s.chave) === id) })).filter((g) => g.itens.length);
+  }, [secoes]);
+  const legadas = secoes.filter((s) => s.tipo !== 'recurso' && s.chave !== 'push' && atuais.includes(s.chave));
+  const termo = consulta.trim();
+  if (!ehPrincipal) return <Vazio titulo="Acesso reservado ao administrador principal" />;
+  if (carregando) return <Esqueleto n={4} />;
+  if (erro || !secoes.some((s) => s.tipo === 'recurso')) return <Vazio titulo="Permissões ainda indisponíveis" texto={erro || 'Aplique a migração 06 no Supabase para habilitar a gestão por recurso.'} />;
+  return <div className="admin-central">
+    <Cabecalho titulo="Gestão de acessos" sub="Escolha uma pessoa e conceda apenas os recursos necessários." voltar={false} grande />
+    <div className="cartao p-4">
+      <label className="explorar-busca"><Search size={19} /><input value={consulta} onChange={(e) => { setConsulta(e.target.value); setBuscando(false); }} placeholder="Buscar pessoa pelo nome" aria-label="Buscar pessoa pelo nome" /></label>
+      {termo.length >= 2 && <div className="divide-y divide-borda mt-2">
+        {buscando ? <p className="suave text-sm p-2">Buscando…</p> : resultados.map((p) => <button key={p.id} className="acesso-pessoa" onClick={() => escolher(p)}><Avatar nome={p.nome} foto={p.foto_url || undefined} tamanho={36} /><span><b>{p.nome}</b><small>{p.email}</small></span><ChevronRight size={16} /></button>)}
+      </div>}
     </div>
-  );
+    {!!pessoas.length && <section><h2 className="titulo text-xl mb-2">Pessoas com acesso delegado</h2><div className="cartao divide-y divide-borda">
+      {pessoas.map((p) => <button key={p.id} className="acesso-pessoa" onClick={() => escolher(p)}><Avatar nome={p.nome} foto={p.foto_url || undefined} tamanho={36} /><span><b>{p.nome}</b><small>{acessos.filter((a) => a.user_id === p.id).length} acesso(s)</small></span><ChevronRight size={16} /></button>)}
+    </div></section>}
+    {selecionada && <section className="cartao p-4">
+      <div className="flex items-center gap-3 mb-4"><Avatar nome={selecionada.nome} foto={selecionada.foto_url || undefined} tamanho={48} /><div><h2 className="titulo text-xl">{selecionada.nome}</h2><p className="suave text-sm">{selecionada.email}</p></div></div>
+      {selecionada.is_adm ? <p className="btn btn-suave"><ShieldCheck size={18} />Administrador com acesso geral</p> : <>
+        {legadas.length > 0 && <div className="admin-legado"><p className="flex items-center gap-2 font-semibold"><AlertCircle size={17} />Acessos antigos por setor</p>
+          <p className="text-sm mt-1">Esses acessos incluem vários recursos. Desmarque o setor para restringir aos recursos escolhidos abaixo.</p>
+          {legadas.map((s) => <label key={s.chave} className="acesso-opcao"><input type="checkbox" checked={chaves.includes(s.chave)} onChange={() => alternar(s.chave)} />{s.nome}</label>)}
+        </div>}
+        {grupos.map((g) => <fieldset key={g.id} className="acesso-grupo"><legend>{g.nome}</legend>
+          <div className="acesso-grade">{g.itens.map((s) => <label key={s.chave} className="acesso-opcao">
+            <input type="checkbox" checked={chaves.includes(s.chave)} onChange={() => alternar(s.chave)} />
+            <span><b>{s.nome}</b><small>{s.descricao}</small></span>
+          </label>)}</div>
+        </fieldset>)}
+        <button className="btn btn-acento btn-bloco mt-5" disabled={!alterado || salvando} onClick={salvar}><Save size={18} />{salvando ? 'Salvando…' : 'Salvar acessos'}</button>
+      </>}
+    </section>}
+    {!selecionada && <p className="suave text-sm flex items-center gap-2"><UserRound size={17} />Busque uma pessoa cadastrada para configurar seus acessos.</p>}
+  </div>;
 }
