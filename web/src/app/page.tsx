@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, Sun, Radio, CalendarDays, HeartHandshake, Hand, Share2, Bookmark, Play, MapPin, ChevronRight, Users, Cake } from 'lucide-react';
+import { BookOpen, CalendarDays, Share2, Bookmark, Play, MapPin, ChevronRight, Users, Cake } from 'lucide-react';
 import { useAuth, useConfig, useToast } from '@/hooks/useApp';
 import { useDados, useRelogio } from '@/hooks/useDados';
 import { useRadio } from '@/hooks/useRadio';
@@ -12,6 +12,8 @@ import { contagem, dataLonga, dinheiro, hojeISO, horaCurta, proximaOcorrencia, D
 import type { Aniversariante, Aviso, Campanha, Devocional, Evento, Grupo, Sermao, Album } from '@/lib/tipos';
 import { Esqueleto, Progresso, Secao, Avatar } from '@/components/ui';
 import { CartaoSermao } from '@/components/midia/CartaoSermao';
+import { AtalhosInicio } from '@/components/inicio/Atalhos';
+import { ArrowUpRight, CalendarCheck, Sparkles } from 'lucide-react';
 import { CartaoComoEstou } from '@/components/Cuidado';
 import { CartaoJornada } from '@/components/Jornada';
 
@@ -39,33 +41,37 @@ export default function PaginaInicio() {
   const aoVivo = cfg.aovivo?.ativo || (cfg.radio?.ativa && cfg.radio?.ao_vivo);
 
   return (
-    <div className="anim-entrar">
-      <HeroVersiculo />
-
-      {aoVivo && <CartaoAoVivo />}
-      <CartaoComoEstou />
-
-      <div className="rolo mt-4">
-        <Atalho href="/biblia" Icone={BookOpen} texto="Bíblia" />
-        <Atalho href="/devocional" Icone={Sun} texto="Devocional" />
-        {cfg.radio?.ativa && <Atalho href="/radio" Icone={Radio} texto="Rádio" />}
-        <Atalho href="/agenda" Icone={CalendarDays} texto="Agenda" />
-        <Atalho href="/ofertar" Icone={HeartHandshake} texto="Ofertar" />
-        <Atalho href="/oracao" Icone={Hand} texto="Oração" />
+    <div className="inicio-pagina anim-entrar">
+      <div className="inicio-boas-vindas">
+        <div><p className="rotulo">Igreja Batista em Nova Metrópole</p>
+          <h1 className="display">{perfil ? `Olá, ${perfil.nome.split(' ')[0]}` : 'Bem-vindo à IBNM'}</h1>
+          <p className="suave">Palavra, encontros e comunidade para a sua semana.</p>
+        </div>
+        <Link href="/semana" className="inicio-semana-link" aria-label="Minha semana"><CalendarCheck size={19} /><span>Minha semana</span><ArrowUpRight size={16} /></Link>
       </div>
-
+      <HeroVersiculo />
+      {aoVivo && <CartaoAoVivo />}
+      <AtalhosInicio />
       {!pronto || (carregando && !dados) ? <Esqueleto n={4} altura={110} className="mt-4" /> : dados && (
         <>
-          {dados.grupos.length > 0 && <Stories grupos={dados.grupos} albuns={dados.albuns} />}
-          <ProximoCulto eventos={dados.eventos} />
-          {logado && <CartaoJornada />}
+          <div className="inicio-destaques">
+            <ProximoCulto eventos={dados.eventos} />
+            {dados.devocional && <CartaoDevocional d={dados.devocional} />}
+          </div>
+          {aoVivo && <span className="sr-only">Transmissão disponível</span>}
           {dados.avisos.length > 0 && <Avisos avisos={dados.avisos} />}
-          {dados.devocional && <CartaoDevocional d={dados.devocional} />}
           {dados.sermoes.length > 0 && <Sermoes sermoes={dados.sermoes} />}
+          <Link href="/comunidade" className="inicio-comunidade">
+            <span className="inicio-comunidade-icone"><Users size={25} /></span>
+            <span className="flex-1"><b className="titulo text-xl block">Vida em comunidade</b><small className="suave">Grupos, oração, cuidado e oportunidades de servir</small></span>
+            <ChevronRight size={20} />
+          </Link>
+          {dados.grupos.length > 0 && <Stories grupos={dados.grupos} albuns={dados.albuns} />}
+          {logado && <CartaoJornada />}
+          {logado && <CartaoComoEstou />}
           {dados.campanhas.map((c) => <CartaoCampanha key={c.id} c={c} />)}
           {logado && dados.aniversariantes.length > 0 && <Aniversariantes lista={dados.aniversariantes} />}
           {!logado && <ConviteEntrar />}
-          {logado && perfil && <AcessoRapidoMembro />}
         </>
       )}
     </div>
@@ -91,20 +97,18 @@ function HeroVersiculo() {
     Favoritos.gravar(novo); setFav(!lista.includes(k)); toast(lista.includes(k) ? 'Removido dos favoritos' : 'Guardado nos favoritos ✨');
   };
   return (
-    <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="hero relative overflow-hidden rounded-[28px] p-6 min-h-[300px] flex flex-col justify-end shadow-alta">
-      <div className="absolute inset-0 opacity-60 pointer-events-none" style={{ background: 'radial-gradient(120% 80% at 85% 0%, rgba(127,240,220,.35) 0%, transparent 60%), radial-gradient(80% 60% at 10% 100%, rgba(0,93,152,.5) 0%, transparent 60%)' }} />
-      <div className="absolute top-4 right-4 flex gap-1">
-        <button onClick={compartilhar} className="vidro w-10 h-10 rounded-full flex items-center justify-center" aria-label="Compartilhar"><Share2 size={17} /></button>
-        <button onClick={favoritar} className="vidro w-10 h-10 rounded-full flex items-center justify-center" aria-label="Favoritar"><Bookmark size={17} fill={fav ? 'currentColor' : 'none'} /></button>
-      </div>
-      <div className="relative">
-        <p className="rotulo !text-[#7ff0dc]">Versículo do dia · {dataLonga(hojeISO())}</p>
-        {v ? (
-          <Link href={`/biblia/${v.ab}/${v.cap}?v=${v.v}`}>
-            <h1 className="display text-[26px] sm:text-[30px] mt-2 text-white/95">“{v.texto}”</h1>
-            <p className="font-marca font-semibold text-white/80 mt-3 tracking-wide">{v.ref} <span className="opacity-60">· ARA</span></p>
-          </Link>
-        ) : <div className="esqueleto h-24 mt-3 opacity-30" />}
+    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="versiculo-destaque">
+      <div className="versiculo-arte" aria-hidden="true" />
+      <div className="versiculo-conteudo">
+        <p className="versiculo-rotulo"><Sparkles size={15} /> Palavra para hoje</p>
+        {v ? <Link href={`/biblia/${v.ab}/${v.cap}?v=${v.v}`} className="versiculo-link">
+          <h2 className="display">“{v.texto}”</h2>
+          <span className="versiculo-ref">{v.ref} <span>· ARA</span></span>
+        </Link> : <div className="esqueleto h-24 mt-3 opacity-30" />}
+        <div className="versiculo-acoes">
+          <button onClick={favoritar} disabled={!v} aria-pressed={fav} className="versiculo-botao"><Bookmark size={17} fill={fav ? 'currentColor' : 'none'} />{fav ? 'Salvo' : 'Salvar'}</button>
+          <button onClick={compartilhar} disabled={!v} className="versiculo-botao"><Share2 size={17} />Compartilhar</button>
+        </div>
       </div>
     </motion.section>
   );
@@ -125,10 +129,6 @@ function CartaoAoVivo() {
       <ChevronRight className="text-fraco" />
     </Link>
   );
-}
-
-function Atalho({ href, Icone, texto }: { href: string; Icone: typeof BookOpen; texto: string }) {
-  return <Link href={href} className="pill"><Icone size={17} />{texto}</Link>;
 }
 
 function Stories({ grupos, albuns }: { grupos: Grupo[]; albuns: Album[] }) {
@@ -159,19 +159,12 @@ function ProximoCulto({ eventos }: { eventos: Evento[] }) {
   const c = contagem(prox.q!, agora);
   const emBreve = c.total < 3600 * 3;
   return (
-    <Link href={`/agenda/${prox.e.id}`} className="cartao block mt-4 p-5">
-      <p className="rotulo">Próximo encontro</p>
-      <div className="flex items-end justify-between gap-3 mt-1">
-        <div className="min-w-0">
-          <h3 className="display text-[28px] leading-none">{DIAS[prox.q!.getDay()]} {horaCurta(prox.e.hora)}</h3>
-          <p className="font-semibold mt-2 truncate">{prox.e.titulo}</p>
-          {prox.e.local && <p className="suave text-sm flex items-center gap-1 mt-0.5"><MapPin size={14} />{prox.e.local}</p>}
-        </div>
-        <div className={`text-right flex-none ${emBreve ? 'text-acento' : 'text-suave'}`}>
-          <p className="text-xs font-semibold">{c.total === 0 ? 'agora' : 'começa em'}</p>
-          <p className="font-marca font-bold text-lg tabular-nums leading-tight">{c.d > 0 ? `${c.d}d ${c.h}h` : `${String(c.h).padStart(2, '0')}:${String(c.m).padStart(2, '0')}:${String(c.s).padStart(2, '0')}`}</p>
-        </div>
-      </div>
+    <Link href={`/agenda/${prox.e.id}`} className="proximo-encontro cartao">
+      <div className="proximo-topo"><span className="proximo-icone"><CalendarDays size={21} /></span><span className="rotulo">Próximo encontro</span><ArrowUpRight size={19} className="ml-auto text-suave" /></div>
+      <div className="proximo-data">{DIAS[prox.q!.getDay()]} · {horaCurta(prox.e.hora) || 'Horário a confirmar'}</div>
+      <h3 className="titulo text-xl">{prox.e.titulo}</h3>
+      {prox.e.local && <p className="suave text-sm flex items-center gap-1 mt-1"><MapPin size={15} />{prox.e.local}</p>}
+      <span className={'proximo-prazo ' + (emBreve ? 'em-breve' : '')}>{c.d > 0 ? `Em ${c.d} dia${c.d === 1 ? '' : 's'}` : c.h > 0 ? `Em ${c.h} h` : 'Começa em breve'}</span>
     </Link>
   );
 }
@@ -195,7 +188,7 @@ function Avisos({ avisos }: { avisos: Aviso[] }) {
 
 function CartaoDevocional({ d }: { d: Devocional }) {
   return (
-    <Secao titulo="Devocional" href="/devocional" acao="Anteriores">
+    <Secao titulo="Devocional" href="/devocional" acao="Ver todos">
       <Link href={`/devocional/${d.id}`} className="cartao block overflow-hidden">
         {d.imagem && <img src={d.imagem} alt="" className="w-full h-44 object-cover" />}
         <div className="p-5">
@@ -264,18 +257,5 @@ function ConviteEntrar() {
         <Link href="/visitante" className="btn vidro btn-sm text-white">Sou visitante</Link>
       </div>
     </div>
-  );
-}
-
-function AcessoRapidoMembro() {
-  const itens = [
-    ['/notas', '📝', 'Notas do culto'], ['/cursos', '🎓', 'Cursos'], ['/escalas', '🗓️', 'Minhas escalas'], ['/grupos', '👥', 'Grupos'], ['/pastor?aba=agenda', '📅', 'Falar com o pastor'], ['/servir', '🙌', 'Quero servir'], ['/diretorio', '📒', 'Diretório'], ['/carteirinha', '🪪', 'Carteirinha'],
-  ];
-  return (
-    <Secao titulo="Minha vida na igreja">
-      <div className="grid grid-cols-2 gap-3">
-        {itens.map(([h, ic, t]) => <Link key={h} href={h} className="cartao-plano p-4 flex items-center gap-3"><span className="text-2xl">{ic}</span><b className="font-semibold text-[15px]">{t}</b></Link>)}
-      </div>
-    </Secao>
   );
 }

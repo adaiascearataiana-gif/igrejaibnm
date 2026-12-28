@@ -7,6 +7,7 @@ import { supabase, mensagemErro } from '@/lib/supabase';
 import { DIAS, dataLonga, dinheiro, horaCurta, proximaOcorrencia, pad } from '@/lib/datas';
 import type { Evento } from '@/lib/tipos';
 import { BotaoVoltar, Botao, Esqueleto, Rico } from '@/components/ui';
+import { SalvarEvento } from '@/components/SalvarEvento';
 import { useAuth, useToast, useConfig } from '@/hooks/useApp';
 
 export default function PaginaEvento() {
@@ -73,7 +74,8 @@ export default function PaginaEvento() {
           {e.inscricao_ate && !encerrado && <small className="suave text-xs block mt-2">Até {dataLonga(e.inscricao_ate)}</small>}
         </div>
       )}
-      <div className="flex gap-2 mt-6">
+      <div className="flex flex-wrap gap-2 mt-6">
+        <SalvarEvento id={e.id} />
         <button className="btn btn-sec flex-1" onClick={ics}><CalendarPlus size={18} />Lembrete</button>
         {e.link && <a className="btn btn-sec flex-1" href={e.link} target="_blank" rel="noopener"><ExternalLink size={18} />Link</a>}
         <button className="btn btn-prim flex-1" onClick={compartilhar}><Share2 size={18} />Enviar</button>
