@@ -28,6 +28,7 @@ export const useToast = () => useContext(ToastContexto);
 /* ---------------- CONFIG ---------------- */
 const ConfigContexto = createContext<{ cfg: ConfigIgreja; recarregar: () => Promise<void> }>({ cfg: CONFIG_PADRAO, recarregar: async () => {} });
 export const useConfig = () => useContext(ConfigContexto).cfg;
+export const useRecarregarConfig = () => useContext(ConfigContexto).recarregar;
 
 /* ---------------- AUTH ---------------- */
 type AuthCtx = {
@@ -68,9 +69,18 @@ export function Provedores({ children }: { children: ReactNode }) {
   const [cfg, setCfg] = useState<ConfigIgreja>(CONFIG_PADRAO);
   const recarregarCfg = useCallback(async () => {
     const { data } = await supabase().from('ibnm_config').select('valor').eq('chave', 'igreja').maybeSingle();
-    if (data?.valor) { const v = { ...CONFIG_PADRAO, ...(data.valor as ConfigIgreja) }; setCfg(v); cacheGuardar('config', v); }
+    if (data?.valor) { const v = { ...CONFIG_PADRAO, ...(data.valor as ConfigIgreja) }; setCfg((anterior) => JSON.stringify(anterior) === JSON.stringify(v) ? anterior : v); cacheGuardar('config', v); }
   }, []);
   useEffect(() => { const c = cachePegar<ConfigIgreja>('config'); if (c) setCfg({ ...CONFIG_PADRAO, ...c.dados }); recarregarCfg().catch(() => {}); }, [recarregarCfg]);
+
+  useEffect(() => {
+    const atualizar = () => {
+      if (document.visibilityState === 'visible' && !location.pathname.startsWith('/admin')) recarregarCfg().catch(() => {});
+    };
+    const t = setInterval(atualizar, 60000);
+    document.addEventListener('visibilitychange', atualizar);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', atualizar); };
+  }, [recarregarCfg]);
 
   /* auth */
   const [sessao, setSessao] = useState<Session | null>(null);

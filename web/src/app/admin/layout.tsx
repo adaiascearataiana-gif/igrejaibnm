@@ -8,7 +8,7 @@ import { Vazio, Esqueleto } from '@/components/ui';
 import { usePodeRecurso, usePodeSecao } from '@/components/admin/permissao';
 
 export default function LayoutAdmin({ children }: { children: React.ReactNode }) {
-  const { pronto, ehGestor, ehAdm, ehPrincipal } = useAuth();
+  const { pronto, ehGestor, ehAdm, ehPrincipal, pode: tem } = useAuth();
   const caminho = usePathname();
   const pode = usePodeRecurso(); const secao = usePodeSecao();
   const especial: Record<string, [string, string]> = {
@@ -17,7 +17,8 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
     playlist: ['radio-playlists', 'radio'], presencas: ['checkin', 'secretaria'],
   };
   const parte = caminho.split('/')[2] || '';
-  const permitido = parte === 'gestores' ? ehPrincipal
+  const permitido = parte === 'radio' ? ['radio-config','radio-musicas','radio-playlists','radio-grade','radio-pedidos'].some((r) => tem('area:' + r))
+    : parte === 'gestores' ? ehPrincipal
     : parte === 'igreja' ? ehAdm
     : parte === 'push' ? secao('push')
     : parte === 'cuidado' ? secao('cuidado')

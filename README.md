@@ -486,3 +486,13 @@ testes/testar.js    testes automáticos
 ## Central de gestão e acessos por recurso
 
 A renovação da Central de gestão inclui busca, pendências por permissão e concessão de acesso por pessoa e recurso. Para habilitar a gestão pelo administrador principal, aplique `sql/06-permissoes-por-recurso.sql` depois das migrações anteriores. Confira a conta principal selecionada e os passos de implantação em [design/PROPOSTAS-IBNM.md](design/PROPOSTAS-IBNM.md). A migração preserva os acessos antigos até sua revisão.
+
+### Central da Rádio e login Google
+
+A Central de gestão em `/admin` reúne os setores. Em `/admin/radio`, o administrador acompanha a biblioteca, playlists, programação e pedidos, configura a transmissão e abre a tela do ouvinte. Em `/admin/gestores`, o administrador principal pode conceder os recursos da rádio separadamente, incluindo suas configurações.
+
+Depois das migrações 01 a 05, execute **06-permissoes-por-recurso.sql** e **07-radio-central.sql**, nessa ordem, no projeto Supabase da IBNM. Os arquivos usam objetos `ibnm_` e não alteram as tabelas do outro aplicativo no projeto compartilhado. A migração 07 cria as funções que salvam a configuração da rádio e da igreja separadamente.
+
+As telas públicas consultam a configuração e a programação a cada 60 segundos enquanto estão visíveis. A programação automática é carregada quando a pessoa abre a rádio ou começa a ouvir. O áudio precisa ter URL acessível e duração cadastrada. A transmissão externa requer uma URL HTTPS compatível com o navegador.
+
+O botão **Continuar com Google** é opcional e o login por e-mail continua disponível. Em Supabase Auth, habilite Google, configure o ID e o segredo do cliente Google e autorize o retorno `https://ibnm.vercel.app/entrar` em **URL Configuration → Redirect URLs**. No Google Cloud, o endereço de retorno autorizado é `https://whtbzermbyuxicswyvsy.supabase.co/auth/v1/callback` para este projeto. Configure também a origem do aplicativo no cliente Google. Consulte a [documentação do Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) para ambientes adicionais. Guarde o segredo somente na configuração do serviço de autenticação.

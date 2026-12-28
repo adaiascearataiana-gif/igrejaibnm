@@ -8,24 +8,46 @@ import { supabase, mensagemErro } from '@/lib/supabase';
 import { useAuth, useConfig, useToast } from '@/hooks/useApp';
 import { Botao, Campo, Entrada } from '@/components/ui';
 
+function caminhoSeguro(valor: string | null): string {
+  if (!valor || !valor.startsWith('/') || valor.startsWith('//') || /[\\\x00-\x1f]/.test(valor)) return '/';
+  try {
+    const u = new URL(valor, 'https://ibnm.invalid');
+    if (u.origin !== 'https://ibnm.invalid' || u.pathname === '/entrar') return '/';
+    return u.pathname + u.search + u.hash;
+  } catch { return '/'; }
+}
+
 function Conteudo() {
   const sp = useSearchParams(); const router = useRouter();
-  const voltar = sp.get('voltar') || '/';
+  const voltar = caminhoSeguro(sp.get('voltar'));
   const { logado, pronto } = useAuth();
   const cfg = useConfig(); const { toast } = useToast();
   const [aba, setAba] = useState<'entrar' | 'criar' | 'esqueci'>('entrar');
   const [email, setEmail] = useState(''); const [senha, setSenha] = useState(''); const [nome, setNome] = useState(''); const [tel, setTel] = useState(''); const [nasc, setNasc] = useState('');
   const [ocupado, setOcupado] = useState(false); const [erro, setErro] = useState('');
 
-  useEffect(() => { if (pronto && logado) router.replace(voltar); }, [pronto, logado, router, voltar]);
+  useEffect(() => {
+    const fragmento = new URLSearchParams(location.hash.slice(1));
+    const falha = sp.get('error_description') || fragmento.get('error_description') || sp.get('error') || fragmento.get('error');
+    if (falha) {
+      sessionStorage.removeItem('ibnm3.google.voltar');
+      setErro('Não foi possível entrar com Google. Tente novamente ou use e-mail.');
+      history.replaceState(null, '', '/entrar' + (sp.get('voltar') ? '?voltar=' + encodeURIComponent(voltar) : ''));
+    }
+    if (pronto && logado) {
+      const destino = sessionStorage.getItem('ibnm3.google.voltar');
+      sessionStorage.removeItem('ibnm3.google.voltar');
+      router.replace(destino ? caminhoSeguro(destino) : voltar);
+    }
+  }, [pronto, logado, router, voltar, sp]);
 
   const google = async () => {
     setOcupado(true);
-    try { sessionStorage.setItem('ibnm3.voltar', voltar); const { error } = await supabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/entrar?voltar=${encodeURIComponent(voltar)}` } }); if (error) throw error; }
-    catch (e) { setErro(mensagemErro(e)); setOcupado(false); }
+    try { setErro(''); sessionStorage.setItem('ibnm3.google.voltar', voltar); const { error } = await supabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/entrar` } }); if (error) throw error; }
+    catch (e) { sessionStorage.removeItem('ibnm3.google.voltar'); setErro(mensagemErro(e)); setOcupado(false); }
   };
   const entrar = async () => {
-    setErro(''); setOcupado(true);
+    sessionStorage.removeItem('ibnm3.google.voltar'); setErro(''); setOcupado(true);
     try { const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password: senha }); if (error) throw error; toast('Bem-vindo(a) de volta! 👋'); router.replace(voltar); }
     catch (e) { setErro(mensagemErro(e)); } finally { setOcupado(false); }
   };

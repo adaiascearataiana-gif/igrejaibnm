@@ -9,7 +9,7 @@ import { Avatar, Cabecalho, Esqueleto, Vazio } from '@/components/ui';
 type Secao = { id: string; chave: string; nome: string; descricao: string; tipo: string; ordem: number };
 type Pessoa = { id: string; nome: string; email: string; foto_url: string; is_adm: boolean };
 type Acesso = { secao_id: string; user_id: string };
-const grupo = (chave: string) => chave === 'push' ? 'push' : RECURSOS.find((r) => 'area:' + r.chave === chave)?.secao || 'outros';
+const grupo = (chave: string) => chave === 'push' ? 'push' : chave === 'area:radio-config' ? 'radio' : RECURSOS.find((r) => 'area:' + r.chave === chave)?.secao || 'outros';
 
 export default function GestaoAcessos() {
   const { ehPrincipal } = useAuth(); const { toast } = useToast();

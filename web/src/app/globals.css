@@ -369,3 +369,17 @@ html[data-tema="escuro"][data-leitura="papel"] .area-leitura .texto-leitura { co
 .admin-legado { border: 1px solid var(--ouro); border-radius: 14px; padding: 12px; }
 @media (max-width: 480px) { .acesso-grade { grid-template-columns: 1fr; } }
 @media (min-width: 900px) { .app-main-admin { max-width: 1040px !important; } .admin-grade { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+
+.radio-admin-hero {
+  display:flex; align-items:center; gap:1rem; padding:1.2rem;
+  border:1px solid var(--borda); border-radius:1.4rem;
+  background:linear-gradient(120deg,rgba(1,143,127,.15),rgba(0,93,152,.07));
+}
+.radio-admin-icone {
+  display:grid; place-items:center; width:3.5rem; height:3.5rem; flex:none;
+  color:white; border-radius:1.1rem; background:linear-gradient(135deg,#018f7f,#005d98);
+}
+.radio-admin-metricas { display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:.65rem; margin-top:.75rem; }
+@media(max-width:420px) {
+  .radio-admin-hero { flex-wrap:wrap; }
+}

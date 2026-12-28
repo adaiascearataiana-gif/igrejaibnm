@@ -22,7 +22,7 @@ const PENDENCIAS = [
 ];
 
 export default function PainelAdmin() {
-  const { perfil, ehAdm, ehPrincipal } = useAuth();
+  const { perfil, ehAdm, ehPrincipal, pode: tem } = useAuth();
   const pode = usePodeRecurso();
   const [busca, setBusca] = useState('');
   const permitidos = RECURSOS.filter((r) => pode(r.chave, r.secao));
@@ -51,6 +51,7 @@ export default function PainelAdmin() {
     </div>
     <div className="admin-acoes">
       {ehPrincipal && <Link href="/admin/gestores" className="admin-acao destaque"><ShieldCheck size={21} /><span><b>Gerenciar acessos</b><small>Distribuir permissões</small></span><ArrowUpRight size={16} /></Link>}
+      {(ehAdm || permitidos.some((r) => r.secao === 'radio') || tem('area:radio-config')) && <Link href="/admin/radio" className="admin-acao destaque"><Radio size={21} /><span><b>Central da Rádio</b><small>Programação e transmissão</small></span><ArrowUpRight size={16} /></Link>}
       {ehAdm && <Link href="/admin/igreja" className="admin-acao"><Settings size={21} /><span><b>Dados da igreja</b><small>Configurações gerais</small></span><ArrowUpRight size={16} /></Link>}
       {(ehAdm || permitidos.some((r) => r.chave === 'notificacoes')) && <Link href="/admin/push" className="admin-acao"><Bell size={21} /><span><b>Notificações</b><small>Enviar comunicados</small></span><ArrowUpRight size={16} /></Link>}
       <Link href="/mais" className="admin-acao"><Film size={21} /><span><b>Explorar o app</b><small>Telas para membros</small></span><ArrowUpRight size={16} /></Link>
