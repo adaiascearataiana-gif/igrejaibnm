@@ -18,7 +18,7 @@ export function supabase(): SupabaseClient {
 const PREFIXO = 'ibnm3.cache.';
 
 export function cachePegar<T>(chave: string): { em: number; dados: T } | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || chave.startsWith('adm.')) return null;
   try {
     const c = JSON.parse(localStorage.getItem(PREFIXO + chave) || 'null');
     return c && c.dados !== undefined ? c : null;
@@ -26,7 +26,7 @@ export function cachePegar<T>(chave: string): { em: number; dados: T } | null {
 }
 
 export function cacheGuardar<T>(chave: string, dados: T) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || chave.startsWith('adm.')) return;
   try { localStorage.setItem(PREFIXO + chave, JSON.stringify({ em: Date.now(), dados })); } catch { /* cheio */ }
 }
 
@@ -41,4 +41,14 @@ export function mensagemErro(e: unknown): string {
   if (/Password should be/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (/row-level security|permission denied/i.test(m)) return 'Você não tem permissão para isso.';
   return m || 'Algo deu errado.';
+}
+
+/** Remove cópias administrativas antigas que versões anteriores guardaram no aparelho. */
+export function limparCacheAdministrativo() {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const chave of Object.keys(localStorage)) {
+      if (chave.startsWith(PREFIXO + 'adm.')) localStorage.removeItem(chave);
+    }
+  } catch { /* armazenamento indisponível */ }
 }

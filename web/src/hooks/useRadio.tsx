@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase, cachePegar, cacheGuardar } from '@/lib/supabase';
 import { useConfig } from './useApp';
+import { usePathname } from 'next/navigation';
 import * as Motor from '@/lib/radio-motor';
 
 type Atual = { faixa: Motor.Faixa | null; programa: Motor.Programa | null; offset: number; restante: number; stream: boolean };
@@ -36,9 +37,10 @@ const sessaoId = () => {
 
 export function RadioProvider({ children }: { children: ReactNode }) {
   const cfg = useConfig();
+  const caminho = usePathname();
   const r = cfg.radio || { ativa: false };
   const ligada = !!r.ativa;
-  const modoStream = !!(r.ao_vivo && r.url) || (r.modo === 'stream' && !!r.url);
+  const modoStream = !!r.url && (r.modo === 'stream' || (!r.modo && !!r.ao_vivo));
 
   const audio = useRef<HTMLAudioElement | null>(null);
   const [dados, setDados] = useState<Motor.Dados | null>(null);
@@ -50,11 +52,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const [sono, setSono] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
   const chaveAtual = useRef('');
+  const dadosRef = useRef<Motor.Dados | null>(null);
   const querTocar = useRef(false);
 
   /* elemento de áudio único */
   useEffect(() => {
-    const a = new Audio(); a.preload = 'none'; a.crossOrigin = 'anonymous';
+    const a = new Audio(); a.preload = 'none';
     a.onplaying = () => { setTocando(true); setCarregando(false); setErro(''); };
     a.onpause = () => setTocando(false);
     a.onwaiting = () => setCarregando(true);
@@ -63,10 +66,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     return () => { a.pause(); a.src = ''; };
   }, []);
 
+  const precisaDados = caminho === '/radio' || iniciada;
+
   /* dados da programação */
   const carregarDados = useCallback(async () => {
     const c = cachePegar<Partial<Motor.Dados>>('radio');
-    if (c && !dados) setDados(Motor.indexar(c.dados));
+    if (c && !dadosRef.current) { dadosRef.current = Motor.indexar(c.dados); setDados(dadosRef.current); }
     try {
       const [musicas, playlists, itens, grade] = await Promise.all([
         listarTudo<Motor.Musica>('ibnm_radio_musicas'), listarTudo<Motor.Playlist>('ibnm_radio_playlists'),
@@ -74,17 +79,24 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       ]);
       const bruto = { musicas, playlists, itens, grade };
       cacheGuardar('radio', bruto);
-      setDados(Motor.indexar(bruto));
+      dadosRef.current = Motor.indexar(bruto);
+      setDados(dadosRef.current);
     } catch { /* fica com o cache */ }
-  }, [dados]);
+  }, []);
 
-  useEffect(() => { if (ligada && !modoStream && !dados) carregarDados(); }, [ligada, modoStream, dados, carregarDados]);
-  useEffect(() => { if (!ligada || modoStream) return; const t = setInterval(carregarDados, 10 * 60 * 1000); return () => clearInterval(t); }, [ligada, modoStream, carregarDados]);
+  useEffect(() => { if (precisaDados && ligada && !modoStream && !dados) carregarDados(); }, [precisaDados, ligada, modoStream, dados, carregarDados]);
+  useEffect(() => {
+    if (!precisaDados || !ligada || modoStream) return;
+    const atualizar = () => { if (document.visibilityState === 'visible') carregarDados(); };
+    const t = setInterval(atualizar, 60000);
+    document.addEventListener('visibilitychange', atualizar);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', atualizar); };
+  }, [precisaDados, ligada, modoStream, carregarDados]);
 
   const cfgMotor = useMemo<Motor.CfgRadio>(() => ({ fuso: r.fuso, playlist_padrao: r.playlist_padrao }), [r.fuso, r.playlist_padrao]);
 
   /* relógio de 1s enquanto estiver visível/tocando */
-  useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (!precisaDados || !ligada || modoStream) return; const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, [precisaDados, ligada, modoStream]);
 
   const agora = Date.now();
   const estado = useMemo(() => (dados && !modoStream ? Motor.noAr(dados, agora, cfgMotor) : null), [dados, modoStream, cfgMotor, tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -98,14 +110,23 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const seguinte = useMemo(() => (dados && estado && !estado.vazio ? Motor.seguinte(dados, agora, cfgMotor, estado) : null), [dados, estado, cfgMotor]); // eslint-disable-line react-hooks/exhaustive-deps
   const anteriores = useMemo(() => (dados && !modoStream ? Motor.anteriores(dados, agora, cfgMotor, 5) : []), [dados, modoStream, cfgMotor, atual.faixa?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (ligada) return;
+    querTocar.current = false;
+    chaveAtual.current = '';
+    audio.current?.pause();
+    if (audio.current) audio.current.src = '';
+    setIniciada(false);
+  }, [ligada]);
+
   /* sincroniza o áudio com o que está no ar */
   useEffect(() => {
     const a = audio.current; if (!a || !querTocar.current) return;
     if (modoStream) {
-      if (chaveAtual.current !== 'stream') { chaveAtual.current = 'stream'; a.src = r.url!; a.play().catch(() => {}); }
+      if (chaveAtual.current !== 'stream|' + r.url) { chaveAtual.current = 'stream|' + r.url; a.src = r.url!; a.play().catch(() => {}); }
       return;
     }
-    if (!estado || estado.vazio) return;
+    if (!ligada || !estado || estado.vazio) return;
     const chave = estado.chave + '|' + estado.indice;
     if (chaveAtual.current !== chave) {
       chaveAtual.current = chave;
@@ -118,7 +139,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (!a.paused && a.readyState > 2 && Math.abs(a.currentTime - estado.offset) > 4) { try { a.currentTime = estado.offset; } catch { /* ok */ } }
-  }, [estado, modoStream, r.url]);
+  }, [estado, modoStream, r.url, ligada]);
 
   /* batida de ouvintes */
   useEffect(() => {
@@ -130,7 +151,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const tocar = useCallback(() => {
     querTocar.current = true; setIniciada(true); setErro(''); chaveAtual.current = '';
     setTick((x) => x + 1);
-    const a = audio.current; if (a && modoStream && r.url) { a.src = r.url; a.play().catch(() => {}); chaveAtual.current = 'stream'; }
+    const a = audio.current; if (a && modoStream && r.url) { a.src = r.url; a.play().catch(() => {}); chaveAtual.current = 'stream|' + r.url; }
   }, [modoStream, r.url]);
   const pausar = useCallback(() => { querTocar.current = false; audio.current?.pause(); setTocando(false); }, []);
   const alternar = useCallback(() => { if (querTocar.current) pausar(); else tocar(); }, [pausar, tocar]);

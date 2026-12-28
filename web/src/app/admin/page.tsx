@@ -1,53 +1,79 @@
 'use client';
 import Link from 'next/link';
-import { Settings, Bell, Users, Radio } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowUpRight, Bell, CalendarDays, Film, HeartHandshake, Users, Settings, Search, ShieldCheck, LayoutGrid, BookOpen, Radio, Wallet, Music, HandHeart, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useApp';
 import { useDados } from '@/hooks/useDados';
 import { supabase } from '@/lib/supabase';
 import { RECURSOS, SECOES_INFO } from '@/lib/admin-recursos';
-import { Cabecalho } from '@/components/ui';
-import { usePodeSecao } from '@/components/admin/permissao';
+import { usePodeRecurso } from '@/components/admin/permissao';
+
+const ICONES: Record<string, LucideIcon> = {
+  conteudo: BookOpen, cuidado: HeartHandshake, comunidade: Users, ministerios: Music,
+  secretaria: CalendarDays, financeiro: Wallet, radio: Radio, push: Bell,
+};
+const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const PENDENCIAS = [
+  { chave: 'ofertas', tabela: 'ibnm_ofertas', campo: 'status', valor: 'pendente', titulo: 'Ofertas para confirmar' },
+  { chave: 'testemunhos', tabela: 'ibnm_testemunhos', campo: 'status', valor: 'pendente', titulo: 'Testemunhos para revisar' },
+  { chave: 'radio-pedidos', tabela: 'ibnm_radio_pedidos', campo: 'status', valor: 'novo', titulo: 'Pedidos da rádio' },
+  { chave: 'cuidado-respostas', tabela: 'ibnm_cuidado', campo: 'status', valor: 'novo', titulo: 'Respostas de cuidado' },
+  { chave: 'agendamentos', tabela: 'ibnm_agendamentos', campo: 'status', valor: 'pendente', titulo: 'Conversas solicitadas' },
+];
 
 export default function PainelAdmin() {
-  const { perfil, ehAdm } = useAuth(); const podeSecao = usePodeSecao();
-  const { dados: n } = useDados('adm.resumo', async () => {
-    const sb = supabase(); const c = (t: string, f: (q: ReturnType<ReturnType<typeof sb.from>['select']>) => unknown) => { const q = sb.from(t).select('*', { count: 'exact', head: true }); f(q); return q.then((r) => r.count || 0); };
-    const [ofertas, oracoes, testemunhos, pedidos, visitantes, membros, trocas, cuidado, agenda] = await Promise.all([
-      c('ibnm_ofertas', (q) => q.eq('status', 'pendente')), c('ibnm_oracoes', (q) => q.eq('privado', true).eq('status', 'aberto')), c('ibnm_testemunhos', (q) => q.eq('status', 'pendente')),
-      c('ibnm_radio_pedidos', (q) => q.eq('status', 'novo')), c('ibnm_pessoas', (q) => q.eq('situacao', 'visitante')), c('ibnm_perfis', () => null), c('ibnm_escala_pessoas', (q) => q.eq('pediu_troca', true)), c('ibnm_cuidado', (q) => q.eq('status', 'novo')), c('ibnm_agendamentos', (q) => q.eq('status', 'pendente')),
-    ]).catch(() => [0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    return { ofertas, oracoes, testemunhos, pedidos, visitantes, membros, trocas, cuidado, agenda };
-  });
-  const secoes = Object.keys(SECOES_INFO).filter(podeSecao);
-  const pend = [
-    n?.ofertas ? { t: `${n.ofertas} oferta(s) para confirmar`, h: '/admin/ofertas', s: 'financeiro' } : null,
-    n?.oracoes ? { t: `${n.oracoes} mensagem(ns) em sigilo para o pastor`, h: '/admin/oracoes', s: 'comunidade' } : null,
-    n?.testemunhos ? { t: `${n.testemunhos} testemunho(s) aguardando aprovação`, h: '/admin/testemunhos', s: 'comunidade' } : null,
-    n?.pedidos ? { t: `${n.pedidos} pedido(s) de música na rádio`, h: '/admin/radio-pedidos', s: 'radio' } : null,
-    n?.trocas ? { t: `${n.trocas} pedido(s) de troca em escalas`, h: '/admin/escalas', s: 'ministerios' } : null,
-    n?.cuidado ? { t: `${n.cuidado} pessoa(s) compartilharam como estão`, h: '/admin/cuidado-respostas', s: 'cuidado' } : null,
-    n?.agenda ? { t: `${n.agenda} pedido(s) de conversa com o pastor`, h: '/admin/agendamentos', s: 'cuidado' } : null,
-  ].filter((p): p is { t: string; h: string; s: string } => !!p && podeSecao(p.s));
-  return (
-    <div>
-      <Cabecalho titulo="Painel" sub={ehAdm ? `Olá, ${perfil?.nome?.split(' ')[0]} — você administra tudo.` : `Áreas que você administra`} voltar={false} grande />
-      <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="cartao p-4"><p className="rotulo">Contas no app</p><b className="display text-3xl">{n?.membros ?? '–'}</b></div>
-        <div className="cartao p-4"><p className="rotulo">Visitantes</p><b className="display text-3xl">{n?.visitantes ?? '–'}</b></div>
-      </div>
-      {pend.length > 0 && <div className="cartao overflow-hidden divide-y divide-borda mb-4 border-l-4 border-l-ouro">{pend.map((p) => <Link key={p.h} href={p.h} className="block px-4 py-3 text-sm font-semibold">⚠️ {p.t}</Link>)}</div>}
-      {ehAdm && <div className="grid grid-cols-2 gap-2 mb-4">
-        <Link href="/admin/igreja" className="cartao p-4 flex items-center gap-3"><Settings className="text-acento" /><b className="font-semibold text-sm">Dados da igreja</b></Link>
-        <Link href="/admin/push" className="cartao p-4 flex items-center gap-3"><Bell className="text-acento" /><b className="font-semibold text-sm">Enviar notificação</b></Link>
-        <Link href="/admin/gestores" className="cartao p-4 flex items-center gap-3"><Users className="text-acento" /><b className="font-semibold text-sm">Quem administra</b></Link>
-        <Link href="/radio" className="cartao p-4 flex items-center gap-3"><Radio className="text-acento" /><b className="font-semibold text-sm">Ouvir a rádio</b></Link>
-      </div>}
-      {!ehAdm && podeSecao('push') && <Link href="/admin/push" className="cartao p-4 flex items-center gap-3 mb-4"><Bell className="text-acento" /><b className="font-semibold text-sm">Enviar notificação</b></Link>}
-      {secoes.map((s) => { const info = SECOES_INFO[s]; const rs = RECURSOS.filter((r) => r.secao === s); return (
-        <section key={s} className="mb-5">
-          <p className="rotulo mb-2 pl-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: info.cor }} />{info.icone} {info.nome}</p>
-          <div className="grid grid-cols-2 gap-2">{s === 'cuidado' && <Link href="/admin/cuidado" className="cartao-plano p-3 col-span-2 flex items-center gap-3"><span className="text-2xl">🫶</span><div><b className="font-semibold text-sm block">Quem sumiu · painel do cuidado</b><small className="suave text-[11px]">Membros sem atividade, pendências e contato rápido</small></div></Link>}{rs.map((r) => <Link key={r.chave} href={`/admin/${r.chave}`} className="cartao-plano p-3"><div className="text-2xl">{r.icone}</div><b className="font-semibold text-sm block mt-1">{r.plural || r.titulo + 's'}</b>{r.descricao && <small className="suave text-[11px] block leading-tight">{r.descricao}</small>}</Link>)}</div>
-        </section>); })}
+  const { perfil, ehAdm, ehPrincipal, pode: tem } = useAuth();
+  const pode = usePodeRecurso();
+  const [busca, setBusca] = useState('');
+  const permitidos = RECURSOS.filter((r) => pode(r.chave, r.secao));
+  const chaves = permitidos.map((r) => r.chave).join(',');
+  const { dados: pendencias } = useDados<{ chave: string; titulo: string; total: number }[]>(chaves ? 'adm.pendencias.' + chaves : null, async () => {
+    const lista = PENDENCIAS.filter((p) => chaves.split(',').includes(p.chave));
+    const resultados = await Promise.all(lista.map(async (p) => {
+      const { count, error } = await supabase().from(p.tabela).select('id', { count: 'exact', head: true }).eq(p.campo, p.valor);
+      return !error && count ? { chave: p.chave, titulo: p.titulo, total: count } : null;
+    }));
+    return resultados.filter((x) => x !== null);
+  }, [chaves]);
+  const grupos = useMemo(() => {
+    const termo = normalizar(busca.trim());
+    return Object.entries(SECOES_INFO).map(([id, info]) => ({
+      id, info, itens: permitidos.filter((r) => r.secao === id && (!termo || normalizar([r.titulo, r.plural, r.descricao, info.nome, r.chave].join(' ')).includes(termo))),
+    })).filter((g) => g.itens.length);
+    // A lista é derivada das permissões atuais.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busca, chaves]);
+  return <div className="admin-central">
+    <div className="admin-boas-vindas">
+      <span className="admin-icone-grande"><LayoutGrid size={26} /></span>
+      <div><p className="rotulo">IBNM · Administração</p><h1 className="display">Central de gestão</h1>
+        <p className="suave">{perfil?.nome ? `Olá, ${perfil.nome.split(' ')[0]}. ` : ''}Acesse os setores disponíveis para sua conta.</p></div>
     </div>
-  );
+    <div className="admin-acoes">
+      {ehPrincipal && <Link href="/admin/gestores" className="admin-acao destaque"><ShieldCheck size={21} /><span><b>Gerenciar acessos</b><small>Distribuir permissões</small></span><ArrowUpRight size={16} /></Link>}
+      {(ehAdm || permitidos.some((r) => r.secao === 'radio') || tem('area:radio-config')) && <Link href="/admin/radio" className="admin-acao destaque"><Radio size={21} /><span><b>Central da Rádio</b><small>Programação e transmissão</small></span><ArrowUpRight size={16} /></Link>}
+      {ehAdm && <Link href="/admin/igreja" className="admin-acao"><Settings size={21} /><span><b>Dados da igreja</b><small>Configurações gerais</small></span><ArrowUpRight size={16} /></Link>}
+      {(ehAdm || permitidos.some((r) => r.chave === 'notificacoes')) && <Link href="/admin/push" className="admin-acao"><Bell size={21} /><span><b>Notificações</b><small>Enviar comunicados</small></span><ArrowUpRight size={16} /></Link>}
+      <Link href="/mais" className="admin-acao"><Film size={21} /><span><b>Explorar o app</b><small>Telas para membros</small></span><ArrowUpRight size={16} /></Link>
+    </div>
+    {!!pendencias?.length && <section>
+      <h2 className="titulo text-xl mb-3">Pendências</h2>
+      <div className="admin-pendencias">{pendencias.map((p) => <Link key={p.chave} href={`/admin/${p.chave}`}><span>{p.titulo}</span><b>{p.total}</b><ArrowUpRight size={16} /></Link>)}</div>
+    </section>}
+    <section>
+      <div className="admin-titulo"><div><p className="rotulo">Diretório</p><h2 className="titulo text-2xl">Setores e recursos</h2></div><span className="chip">{permitidos.length} recursos</span></div>
+      <label className="explorar-busca mt-3"><Search size={19} /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar setor ou recurso" aria-label="Buscar setor ou recurso" /></label>
+      {!grupos.length && <p className="suave py-5">Nenhum recurso encontrado.</p>}
+      {grupos.map(({ id, info, itens }) => {
+        const Icone = ICONES[id] || BookOpen;
+        return <section key={id} className="admin-grupo">
+          <h3 className="admin-grupo-titulo"><span style={{ color: info.cor }}><Icone size={19} /></span>{info.nome}</h3>
+          <div className="admin-grade">{itens.map((r) => <Link key={r.chave} href={`/admin/${r.chave}`} className="admin-recurso">
+            <span className="admin-recurso-icone" style={{ color: info.cor }}>{r.chave === 'sermoes' ? <Film size={20} /> : r.chave === 'eventos' ? <CalendarDays size={20} /> : r.secao === 'cuidado' ? <HandHeart size={20} /> : <Icone size={20} />}</span>
+            <span className="flex-1 min-w-0"><b>{r.plural || r.titulo + 's'}</b>{r.descricao && <small>{r.descricao}</small>}</span><ArrowUpRight size={16} className="text-suave flex-none" />
+          </Link>)}</div>
+        </section>;
+      })}
+    </section>
+  </div>;
 }

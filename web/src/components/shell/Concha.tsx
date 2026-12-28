@@ -3,18 +3,16 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Home, BookOpen, PlaySquare, CalendarDays, LayoutGrid, Bell, Search, Pause, Play, X, Radio } from 'lucide-react';
+import { Home, BookOpen, PlaySquare, CalendarDays, LayoutGrid, Bell, Search, Pause, Play, X, Radio, Users, UserRound } from 'lucide-react';
 import { useAuth, useConfig } from '@/hooks/useApp';
 import { useRadio } from '@/hooks/useRadio';
-import { saudacao } from '@/lib/datas';
-import { Avatar } from '@/components/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 
 const ABAS = [
   { href: '/', rotulo: 'Início', Icone: Home },
   { href: '/biblia', rotulo: 'Bíblia', Icone: BookOpen },
-  { href: '/midia', rotulo: 'Mídia', Icone: PlaySquare },
+  { href: '/comunidade', rotulo: 'Comunidade', Icone: Users },
   { href: '/agenda', rotulo: 'Agenda', Icone: CalendarDays },
   { href: '/mais', rotulo: 'Mais', Icone: LayoutGrid },
 ];
@@ -35,8 +33,8 @@ export function Concha({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh flex flex-col">
-      {inicio ? <TopoInicio /> : null}
-      <main className="flex-1 w-full max-w-[640px] mx-auto px-5 pt-4" style={{ paddingBottom: radio.iniciada ? 150 : 96 }}>
+      <TopoApp />
+      <main className={`flex-1 w-full max-w-[640px] mx-auto px-5 pt-4 ${inicio ? 'app-main-inicio' : caminho.startsWith('/admin') ? 'app-main-admin' : ''}`} style={{ paddingBottom: radio.iniciada ? 150 : 96 }}>
         {children}
       </main>
       {radio.iniciada && <RadioMini />}
@@ -58,8 +56,9 @@ export function Concha({ children }: { children: ReactNode }) {
   );
 }
 
-function TopoInicio() {
-  const { perfil, logado } = useAuth();
+function TopoApp() {
+  const { logado } = useAuth();
+  const caminho = usePathname();
   const cfg = useConfig();
   const [naoVistas, setNaoVistas] = useState(0);
   useEffect(() => {
@@ -72,17 +71,24 @@ function TopoInicio() {
   }, [logado]);
   return (
     <header className="topo safe-top">
-      <div className="max-w-[640px] mx-auto px-5 h-16 flex items-center gap-3">
-        <Link href={logado ? '/perfil' : '/entrar'} aria-label="Perfil"><Avatar nome={perfil?.nome || 'Visitante'} foto={perfil?.foto_url} tamanho={42} /></Link>
-        <div className="flex-1 min-w-0">
-          <p className="display text-[22px] leading-tight truncate">{saudacao(perfil?.nome)}</p>
-          <p className="text-[12px] font-marca font-semibold tracking-wide text-suave truncate"><span className="text-acento">{cfg.sigla || 'IBNM'}</span> · {cfg.nome}</p>
-        </div>
+      <div className="app-topo-inner">
+        <Link href="/" className="app-topo-marca" aria-label="IBNM, início">
+          <img src="/icons/logo-oficial.jpg" alt="" />
+          <span><b>{cfg.sigla || 'IBNM'}</b><small>Igreja Batista em Nova Metrópole</small></span>
+        </Link>
+        <nav className="app-nav-desktop" aria-label="Navegação no computador">
+          {[...ABAS.slice(0, 2), { href: '/midia', rotulo: 'Mensagens', Icone: PlaySquare }, ...ABAS.slice(2)].map(({ href, rotulo, Icone }) => {
+            const ativo = href === '/' ? caminho === '/' : caminho.startsWith(href);
+            return <Link key={href} href={href} aria-current={ativo ? 'page' : undefined}><Icone size={17} />{rotulo}</Link>;
+          })}
+        </nav>
+        <div className="app-topo-espaco" />
         <Link href="/buscar" className="btn btn-fantasma btn-icone" aria-label="Buscar"><Search size={22} /></Link>
         <Link href="/caixa" className="btn btn-fantasma btn-icone relative" aria-label="Notificações">
           <Bell size={22} />
           {naoVistas > 0 && <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-perigo text-white text-[10px] font-bold grid place-items-center ring-2 ring-fundo">{naoVistas > 9 ? '9+' : naoVistas}</span>}
         </Link>
+        <Link href={logado ? '/perfil' : '/entrar'} className="btn btn-fantasma btn-icone" aria-label={logado ? 'Meu perfil' : 'Entrar'}><UserRound size={21} /></Link>
       </div>
     </header>
   );

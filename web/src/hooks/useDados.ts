@@ -14,26 +14,33 @@ export function useDados<T>(chave: string | null, buscar: () => Promise<T>, deps
   const buscarRef = useRef(buscar);
   buscarRef.current = buscar;
   const vivo = useRef(true);
+  const requisicao = useRef(0);
 
   const recarregar = useCallback(async () => {
+    if (!chave) return;
+    const numero = ++requisicao.current;
     try {
       const d = await buscarRef.current();
-      if (!vivo.current) return;
+      if (!vivo.current || numero !== requisicao.current) return;
       if (chave) cacheGuardar(chave, d);
       setSt({ dados: d, carregando: false, erro: '', doCache: false });
     } catch (e) {
-      if (!vivo.current) return;
+      if (!vivo.current || numero !== requisicao.current) return;
       setSt((s) => ({ ...s, carregando: false, erro: s.dados ? '' : mensagemErro(e) }));
     }
   }, [chave]);
 
   useEffect(() => {
     vivo.current = true;
-    const c = chave ? cachePegar<T>(chave) : null;
+    if (!chave) {
+      setSt({ dados: null, carregando: false, erro: '', doCache: false });
+      return () => { vivo.current = false; requisicao.current++; };
+    }
+    const c = cachePegar<T>(chave);
     if (c) setSt({ dados: c.dados, carregando: false, erro: '', doCache: true });
-    else setSt((s) => ({ ...s, carregando: true }));
+    else setSt({ dados: null, carregando: true, erro: '', doCache: false });
     recarregar();
-    return () => { vivo.current = false; };
+    return () => { vivo.current = false; requisicao.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave, recarregar, ...deps]);
 

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
 import './globals.css';
 import { Provedores } from '@/hooks/useApp';
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 
 const SCRIPT_TEMA = `try{var t=localStorage.getItem("ibnm3.tema")||"auto";var e=t==="escuro"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.tema=e?"escuro":"claro";var f=localStorage.getItem("ibnm3.fonte");if(f)document.documentElement.style.setProperty("--escala",f);}catch(x){}`;
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" className={`${inter.variable} ${fraunces.variable} ${montserrat.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} /></head>
