@@ -61,9 +61,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     a.onplaying = () => { setTocando(true); setCarregando(false); setErro(''); };
     a.onpause = () => setTocando(false);
     a.onwaiting = () => setCarregando(true);
-    a.onerror = () => { setCarregando(false); setErro('Não consegui tocar agora. Tente de novo em instantes.'); };
+    a.onerror = () => { setCarregando(false); if (querTocar.current) setErro('Não consegui tocar agora. Tente de novo em instantes.'); };
     audio.current = a;
-    return () => { a.pause(); a.src = ''; };
+    return () => { a.pause(); a.removeAttribute('src'); };
   }, []);
 
   const precisaDados = caminho === '/radio' || iniciada;
@@ -115,7 +115,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     querTocar.current = false;
     chaveAtual.current = '';
     audio.current?.pause();
-    if (audio.current) audio.current.src = '';
+    audio.current?.removeAttribute('src');
     setIniciada(false);
   }, [ligada]);
 
@@ -155,7 +155,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   }, [modoStream, r.url]);
   const pausar = useCallback(() => { querTocar.current = false; audio.current?.pause(); setTocando(false); }, []);
   const alternar = useCallback(() => { if (querTocar.current) pausar(); else tocar(); }, [pausar, tocar]);
-  const fechar = useCallback(() => { pausar(); setIniciada(false); if (audio.current) audio.current.src = ''; }, [pausar]);
+  const fechar = useCallback(() => { pausar(); setIniciada(false); audio.current?.removeAttribute('src'); }, [pausar]);
 
   /* temporizador para dormir */
   useEffect(() => {
