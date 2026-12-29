@@ -47,7 +47,7 @@
 
 ## Ministério de Música — fora desta plataforma
 
-O MM IBNM é a aplicação exclusiva de música. Repertório, cifras, setlists, escalas musicais, ensaios, músicos e materiais ficam fora do menu e do acesso administrativo desta plataforma. Os recursos antigos são preservados para não apagar dados, mas bloqueados na Central e nas rotas administrativas. A integração futura será apenas um atalho/API segura, sem duplicar cadastros, banco ou arquivos.
+O MM IBNM é a aplicação exclusiva de música. Repertório, cifras, setlists, escalas musicais, ensaios, músicos e materiais ficam fora do menu e do acesso administrativo desta plataforma. Os recursos antigos são preservados para não apagar dados, mas bloqueados na Central, no menu público “Explorar” e nas rotas de repertório, que exibem um aviso informativo. A integração futura será apenas um atalho/API segura, sem duplicar cadastros, banco ou arquivos.
 
 ## Outras áreas recomendadas para uma próxima fase
 
