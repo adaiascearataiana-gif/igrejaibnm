@@ -205,7 +205,8 @@ begin
  ) as x(area,tabela)
  loop
    execute format('alter table public.%I enable row level security',r.tabela);
-   execute format('grant select,insert,update,delete on public.%I to authenticated',r.tabela);
+   execute format('revoke all on table public.%I from anon, authenticated',r.tabela);
+   execute format('grant select,insert,update,delete on table public.%I to authenticated',r.tabela);
    t := 'ibnm_'||replace(r.area,'-','_')||'_acesso';
    if r.tabela='ibnm_ministerios_atividades' then
      t := 'ibnm_ministerios_atividades_acesso';
