@@ -111,7 +111,7 @@ create table if not exists public.ibnm_infantil_turmas (
  sala text not null default '',
  professor text not null default '',
  auxiliar text not null default '',
- capacidade integer check(capacidade is null or capacidade > 0),
+ capacidade integer check(capacidade is null or capacidade >= 0),
  ativa boolean not null default true,
  observacao text not null default '',
  criado_por uuid references auth.users(id) on delete set null default auth.uid(),
