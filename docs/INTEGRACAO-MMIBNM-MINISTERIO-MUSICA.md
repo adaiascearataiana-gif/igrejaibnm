@@ -8,7 +8,7 @@
 - Escalas musicais, ensaios e organização técnica do louvor.
 - Arquivos, documentos e recursos que já pertencem ao MM IBNM.
 
-Os recursos legados `louvor` e `setlists` continuam preservados no código/dados para não apagar conteúdo, mas são bloqueados na Central administrativa e nas rotas administrativas desta plataforma. Não devem ser reativados aqui.
+Os recursos legados `louvor` e `setlists` continuam preservados no código/dados para não apagar conteúdo, mas são bloqueados na Central administrativa, no menu público “Explorar” e nas rotas de repertório. As rotas antigas exibem apenas um aviso apontando para o app exclusivo. Não devem ser reativados aqui.
 
 ## Preparação para integração futura
 - Manter o MM IBNM como fonte oficial dos dados musicais.
