@@ -150,6 +150,24 @@ create table if not exists public.ibnm_ministerios_gestao (
  atualizado_em timestamptz not null default now()
 );
 
+-- Composição formal das diretorias por mandato, separada por ministério.
+create table if not exists public.ibnm_ministerios_diretoria_membros (
+ id uuid primary key default gen_random_uuid(),
+ area text not null check(area in ('homens','mulheres')),
+ nome_gestao text not null,
+ cargo text not null,
+ nome text not null,
+ inicio_mandato date,
+ fim_mandato date,
+ situacao text not null default 'titular' check(situacao in ('titular','substituto','afastado','encerrado')),
+ responsabilidades text not null default '',
+ observacao text not null default '',
+ criado_por uuid references auth.users(id) on delete set null default auth.uid(),
+ criado_em timestamptz not null default now(),
+ atualizado_em timestamptz not null default now(),
+ check(fim_mandato is null or inicio_mandato is null or fim_mandato>=inicio_mandato)
+);
+
 -- Inventário físico: conferências cíclicas, divergências e estado encontrado.
 create table if not exists public.ibnm_patrimonio_conferencias (
  id uuid primary key default gen_random_uuid(),
@@ -174,6 +192,7 @@ create index if not exists ibnm_diaconia_escalas_data_idx on public.ibnm_diaconi
 create index if not exists ibnm_diaconia_atendimentos_status_idx on public.ibnm_diaconia_atendimentos(status,prioridade);
 create index if not exists ibnm_fiscal_prestacoes_periodo_idx on public.ibnm_fiscal_prestacoes(periodo_inicio desc);
 create index if not exists ibnm_fiscal_pareceres_competencia_idx on public.ibnm_fiscal_pareceres(competencia);
+create index if not exists ibnm_ministerios_diretoria_area_idx on public.ibnm_ministerios_diretoria_membros(area,nome_gestao,cargo);
 create index if not exists ibnm_ministerios_gestao_area_data_idx on public.ibnm_ministerios_gestao(area,data desc);
 create index if not exists ibnm_patrimonio_conferencias_bem_idx on public.ibnm_patrimonio_conferencias(bem_id,data_conferencia desc);
 
@@ -200,6 +219,12 @@ begin
   execute format('create policy %I on public.%I for all to authenticated using (public.ibnm_tem_secao(%L)) with check (public.ibnm_tem_secao(%L))',
     'ibnm_'||r.area||'_acesso',r.tabela,'area:'||r.area,'area:'||r.area);
  end loop;
+ alter table public.ibnm_ministerios_diretoria_membros enable row level security;
+ revoke all on table public.ibnm_ministerios_diretoria_membros from anon,authenticated;
+ grant select,insert,update,delete on table public.ibnm_ministerios_diretoria_membros to authenticated;
+ drop policy if exists ibnm_ministerios_diretoria_acesso on public.ibnm_ministerios_diretoria_membros;
+ create policy ibnm_ministerios_diretoria_acesso on public.ibnm_ministerios_diretoria_membros for all to authenticated
+  using (public.ibnm_tem_secao('area:'||area)) with check (public.ibnm_tem_secao('area:'||area));
  alter table public.ibnm_ministerios_gestao enable row level security;
  revoke all on table public.ibnm_ministerios_gestao from anon,authenticated;
  grant select,insert,update,delete on table public.ibnm_ministerios_gestao to authenticated;
@@ -217,7 +242,7 @@ begin
   'ibnm_recepcao_visitantes','ibnm_recepcao_escalas','ibnm_visitacoes',
   'ibnm_diaconia_escalas','ibnm_diaconia_atendimentos',
   'ibnm_fiscal_prestacoes','ibnm_fiscal_pareceres',
-  'ibnm_ministerios_gestao','ibnm_patrimonio_conferencias'
+  'ibnm_ministerios_gestao','ibnm_ministerios_diretoria_membros','ibnm_patrimonio_conferencias'
  ] loop
   execute format('drop trigger if exists ibnm_auditar on public.%I',t);
   execute format('create trigger ibnm_auditar after insert or update or delete on public.%I for each row execute function public.ibnm_auditar_alteracao()',t);
