@@ -47,7 +47,7 @@ Cada ministério tem recursos próprios e independentes:
 - Histórico de conferências sem alterar automaticamente o inventário mestre.
 
 ## Música e MM IBNM
-O módulo de música permanece deliberadamente fora desta plataforma. Os recursos legados de louvor e setlists são preservados, mas bloqueados na Central e nas rotas administrativas. A integração futura está documentada como atalho/API segura, sem duplicação de dados ou alterações no projeto MM IBNM.
+O módulo de música permanece deliberadamente fora desta plataforma. Os recursos legados de louvor e setlists são preservados, mas removidos do menu público “Explorar”, bloqueados na Central e nas rotas administrativas; as rotas antigas exibem somente um aviso informativo. A integração futura está documentada como atalho/API segura, sem duplicação de dados ou alterações no projeto MM IBNM.
 
 ## Migração 19
 Arquivo: `sql/19-recepcao-visitacao-diaconia-fiscal-gestoes-inventario.sql`
