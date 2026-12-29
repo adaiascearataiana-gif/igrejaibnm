@@ -281,6 +281,8 @@ export const SECOES_INFO: Record<string, { nome: string; icone: string; cor: str
   recepcao: { nome: 'Recepção e Acolhimento', icone: '👋', cor: '#0f766e' },
   comunicacao: { nome: 'Comunicação', icone: '📷', cor: '#475569' },
   intercessao: { nome: 'Intercessão', icone: '🙏', cor: '#7c3aed' },
+  visitacao: { nome: 'Visitação e Cuidado', icone: '🏠', cor: '#0f766e' },
+  fiscal: { nome: 'Conselho Fiscal', icone: '🧾', cor: '#b45309' },
   push: { nome: 'Notificações', icone: '🔔', cor: '#0891b2' },
 };
 export const recursoPorChave = (c: string) => RECURSOS.find((r) => r.chave === c);
