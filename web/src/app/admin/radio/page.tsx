@@ -5,6 +5,7 @@ import { Radio, Music2, ListMusic, CalendarDays, MessageCircle, Settings, ArrowU
 import { useAuth, useConfig, useRecarregarConfig, useToast } from '@/hooks/useApp';
 import { supabase, mensagemErro } from '@/lib/supabase';
 import { Cabecalho, Campo, Entrada, Selecao, Interruptor, Botao, Esqueleto } from '@/components/ui';
+import { DiagnosticoRadio } from '@/components/admin/DiagnosticoRadio';
 import { GradeRadio } from '@/components/admin/GradeRadio';
 import { Upload } from '@/components/admin/Upload';
 import type { ConfigIgreja } from '@/lib/config';
@@ -73,6 +74,7 @@ export default function CentralRadio() {
         : <Link key={chave} className="admin-recurso" href={'/admin/' + chave}><span className="admin-recurso-icone"><Icone size={20} /></span><span className="flex-1"><b>{titulo}</b><small>{desc}</small></span><ArrowUpRight size={16} /></Link>)}</div>
     </section>
     {pode('area:radio-grade') && <GradeRadio />}
+    {pode('area:radio-musicas') && <DiagnosticoRadio />}
     {podeConfig && configAberta && <FormularioRadio />}
   </div>;
 }

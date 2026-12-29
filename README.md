@@ -507,6 +507,14 @@ O voluntariado permite publicar oportunidades, receber inscrições e aprovar de
 
 ### Banco e implantação
 
-Para uma instalação nova, execute os arquivos SQL em ordem numérica de 01 a 13. As migrações 08 e 11 usam a extensão pg_cron disponível no projeto Supabase. A estrutura EBD da migração 09 reaproveita tabelas existentes. As migrações usam apenas objetos IBNM e preservam o projeto compartilhado.
+Para uma instalação nova, execute os arquivos SQL em ordem numérica de 01 a 15. As migrações 08 e 11 usam a extensão pg_cron disponível no projeto Supabase. A estrutura EBD da migração 09 reaproveita tabelas existentes. As migrações usam apenas objetos IBNM e preservam o projeto compartilhado.
 
 A publicação nas lojas exige contas de desenvolvedor e configurações próprias de assinatura. A versão web continua instalável como aplicativo pelo navegador.
+
+## Versão 3.3 — estudos e escalas
+
+Líderes podem preparar estudos de grupo com referências, roteiro, perguntas e links para cursos e aulas existentes. Participantes podem marcar estudos concluídos.
+
+Em Minhas escalas, cada pessoa pode informar horários semanais e datas indisponíveis. Ao escalar alguém, líderes autorizados veem a disponibilidade declarada e avisos de outras escalas no dia. Quando as duas escalas têm horário e duração, o sistema também identifica sobreposições. A decisão final permanece com o líder.
+
+Publicar ou alterar uma escala gera aviso individual na caixa do aplicativo para os escalados. Avisos repetidos para a mesma versão são evitados. A Central da Rádio inclui diagnóstico manual de áudio e comparação de duração.

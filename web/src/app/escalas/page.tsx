@@ -6,12 +6,13 @@ import { supabase, mensagemErro } from '@/lib/supabase';
 import { dataLonga, horaCurta, hojeISO } from '@/lib/datas';
 import type { Escala, EscalaPessoa } from '@/lib/tipos';
 import { Cabecalho, Esqueleto, Vazio } from '@/components/ui';
+import { Disponibilidade } from '@/components/escalas/Disponibilidade';
 import { RequerLogin } from '@/components/shell/RequerLogin';
 
 type Item = EscalaPessoa & { escala: Escala | null; colegas: EscalaPessoa[] };
 function Conteudo() {
   const { perfil } = useAuth(); const { toast } = useToast();
-  const { dados, carregando, recarregar } = useDados<Item[]>('minhas-escalas', async () => {
+  const { dados, carregando, recarregar } = useDados<Item[]>(perfil?'adm.minhas-escalas.'+perfil.id:null, async () => {
     const { data: minhas, error } = await supabase().from('ibnm_escala_pessoas').select('*').eq('user_id', perfil!.id); if (error) throw error;
     const ids = (minhas || []).map((m) => m.escala_id); if (!ids.length) return [];
     const [{ data: escalas }, { data: todos }] = await Promise.all([supabase().from('ibnm_escalas').select('*').in('id', ids).gte('data', hojeISO()).order('data'), supabase().from('ibnm_escala_pessoas').select('*').in('escala_id', ids)]);
@@ -39,6 +40,7 @@ function Conteudo() {
           </div>
         ))}</div>
       )}
+      <Disponibilidade />
     </div>
   );
 }
