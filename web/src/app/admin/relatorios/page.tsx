@@ -69,5 +69,12 @@ export default function RelatoriosPorArea() {
         </Link>; })}
       </div>
     )}
+    <style jsx global>{`
+      @media print {
+        body { background: #fff !important; }
+        .nao-imprimir { display: none !important; }
+        .cartao { box-shadow: none !important; break-inside: avoid; }
+      }
+    `}</style>
   </div>;
 }
