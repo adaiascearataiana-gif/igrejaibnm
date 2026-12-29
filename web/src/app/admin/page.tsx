@@ -14,7 +14,7 @@ const ICONES: Record<string, LucideIcon> = {
   social: HeartHandshake, patrimonio: ShieldCheck, infantil: GraduationCap,
   missoes: HandHeart, jovens: Users, mulheres: HeartHandshake, homens: Users,
   familia: Users, evangelismo: MessageCircle, diaconia: HandHeart, recepcao: Users,
-  comunicacao: Film, intercessao: HeartHandshake,
+  comunicacao: Film, intercessao: HeartHandshake, revistas: BookOpen,
 };
 const NOMES_RECURSOS: Record<string, string> = {
   devocionais: 'Devocionais', albuns: 'Álbuns', eventos: 'Eventos', avisos: 'Avisos',
@@ -24,6 +24,9 @@ const NOMES_RECURSOS: Record<string, string> = {
   'social-projetos': 'Projetos sociais', 'social-atendimentos': 'Atendimentos sociais', 'social-doacoes': 'Doações e distribuição',
   'patrimonio-bens': 'Bens e equipamentos', 'patrimonio-movimentacoes': 'Movimentações patrimoniais',
   'infantil-turmas': 'Turmas infantis', 'infantil-criancas': 'Cadastro infantil', 'infantil-frequencia': 'Frequência infantil', 'infantil-autorizacoes': 'Autorizações infantis',
+  assembleias: 'Assembleias', atas: 'Livro de atas', 'presencas-assembleia': 'Presenças em assembleias', 'deliberacoes-assembleia': 'Deliberações',
+  'documentos-oficiais': 'Documentos emitidos', protocolo: 'Protocolo de documentos', 'processos-eclesiasticos': 'Processos eclesiásticos',
+  familias: 'Cadastro de famílias', 'familia-membros': 'Integrantes das famílias', revistas: 'Catálogo de revistas', 'revistas-movimentacoes': 'Movimentações de revistas',
   missoes: 'Missões', jovens: 'Ministério de Jovens', mulheres: 'Ministério de Mulheres', homens: 'Ministério de Homens',
   familia: 'Famílias', evangelismo: 'Evangelismo', diaconia: 'Diaconia', recepcao: 'Recepção e Acolhimento',
   comunicacao: 'Comunicação', intercessao: 'Intercessão',
