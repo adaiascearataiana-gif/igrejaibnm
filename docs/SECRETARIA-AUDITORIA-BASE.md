@@ -80,7 +80,7 @@ Este relatório registra evidências do repositório no SHA informado. Deve ser 
 
 Projeto confirmado pelo conector: `mmibnm` (`whtbzermbyuxicswyvsy`), PostgreSQL 17.11, estado `ACTIVE_HEALTHY`. O projeto é compartilhado com o MM IBNM; as consultas abaixo foram somente leitura.
 
-- A última migração registrada no banco é `20261229094933` / `ibnm_avisos_escalas`, correspondente à sequência versionada até a migração 15. As migrações 16 e 17 desta branch ainda não estão aplicadas.
+- A última migração registrada no banco é `20261229094933` / `ibnm_avisos_escalas`, correspondente à sequência versionada até a migração 15. As migrações 16, 17, 18 e 19 desta branch ainda não estão aplicadas. A consulta somente leitura também confirmou que as tabelas novas da migração 19 ainda não existem.
 - O catálogo tem 48 seções ativas e 30 recursos delegáveis neste momento; as novas chaves ainda não existem no banco.
 - Há 9 perfis, 1 conta com `is_adm=true`, 1 administrador principal configurado e nenhuma pessoa com acesso delegado. Nenhum nome, e-mail ou identificador pessoal foi copiado para este relatório.
 - As tabelas novas de Ação Social, Patrimônio, Ministério Infantil e atividades ministeriais ainda não existem no banco.
@@ -89,7 +89,7 @@ Projeto confirmado pelo conector: `mmibnm` (`whtbzermbyuxicswyvsy`), PostgreSQL 
 - Os avisos de RLS sem política incluem tabelas sem acesso direto a `anon`/`authenticated` (por exemplo, tabelas internas com privilégios revogados). Ainda assim, os avisos devem ser revisados individualmente e não removidos em lote.
 - Os Advisors também reportaram funções `SECURITY DEFINER` executáveis por `anon`, funções com `search_path` mutável e extensões no schema `public`. São achados preexistentes que exigem triagem individual antes de qualquer correção.
 
-A verificação confirmou que a migração 16 ainda não foi aplicada e que o banco permanece sem as novas tabelas. Nenhum dado ou configuração foi alterado durante esta inspeção.
+A verificação inicial confirmou que a migração 16 ainda não havia sido aplicada. Na atualização de 29/12/2026, a leitura da tabela de migrações confirmou que a sequência continua na migração 15; as migrações 16–19 seguem pendentes. Nenhum dado ou configuração foi alterado durante esta inspeção.
 
 
 ## 10. Triagem adicional de segurança Supabase (somente leitura, 29/12/2026)
