@@ -123,7 +123,7 @@ create table if not exists public.ibnm_secretaria_documentos_emitidos (
 
 -- Cancelamento de documento exige justificativa e registra o momento.
 create or replace function public.ibnm_secretaria_documento_cancelar()
-returns trigger language plpgsql set search_path=public,pg_temp as $
+returns trigger language plpgsql set search_path=public,pg_temp as $$
 begin
  if new.status='cancelado' then
    if coalesce(trim(new.motivo_cancelamento),'')='' then
@@ -137,7 +137,7 @@ begin
    end if;
  end if;
  return new;
-end $;
+end $$;
 revoke all on function public.ibnm_secretaria_documento_cancelar() from public,anon,authenticated;
 drop trigger if exists ibnm_secretaria_documento_cancelar on public.ibnm_secretaria_documentos_emitidos;
 create trigger ibnm_secretaria_documento_cancelar before insert or update on public.ibnm_secretaria_documentos_emitidos
