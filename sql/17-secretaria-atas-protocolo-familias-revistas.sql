@@ -121,6 +121,26 @@ create table if not exists public.ibnm_secretaria_documentos_emitidos (
  criado_em timestamptz not null default now()
 );
 
+-- Cancelamento de documento exige justificativa e registra o momento.
+create or replace function public.ibnm_secretaria_documento_cancelar()
+returns trigger language plpgsql set search_path=public,pg_temp as $
+begin
+ if new.status='cancelado' then
+   if coalesce(trim(new.motivo_cancelamento),'')='' then
+     raise exception 'Informe o motivo do cancelamento do documento';
+   end if;
+   new.cancelado_em:=coalesce(new.cancelado_em,now());
+ end if;
+ if tg_op='UPDATE' and old.status='cancelado' and new.status<>'cancelado' then
+   raise exception 'Documento cancelado não pode ser reativado; emita uma nova via';
+ end if;
+ return new;
+end $;
+revoke all on function public.ibnm_secretaria_documento_cancelar() from public,anon,authenticated;
+drop trigger if exists ibnm_secretaria_documento_cancelar on public.ibnm_secretaria_documentos_emitidos;
+create trigger ibnm_secretaria_documento_cancelar before insert or update on public.ibnm_secretaria_documentos_emitidos
+for each row execute function public.ibnm_secretaria_documento_cancelar();
+
 -- Protocolo de entrada e saída de documentos/correspondências.
 create table if not exists public.ibnm_secretaria_protocolos (
  id uuid primary key default gen_random_uuid(),
