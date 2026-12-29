@@ -14,7 +14,7 @@ const ICONES: Record<string, LucideIcon> = {
   social: HeartHandshake, patrimonio: ShieldCheck, infantil: GraduationCap,
   missoes: HandHeart, jovens: Users, mulheres: HeartHandshake, homens: Users,
   familia: Users, evangelismo: MessageCircle, diaconia: HandHeart, recepcao: Users,
-  comunicacao: Film, intercessao: HeartHandshake, revistas: BookOpen,
+  comunicacao: Film, intercessao: HeartHandshake, revistas: BookOpen, visitacao: HandHeart, fiscal: Wallet,
 };
 const NOMES_RECURSOS: Record<string, string> = {
   devocionais: 'Devocionais', albuns: 'Álbuns', eventos: 'Eventos', avisos: 'Avisos',
