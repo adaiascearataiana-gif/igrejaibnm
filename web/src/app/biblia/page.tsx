@@ -78,7 +78,7 @@ export default function PaginaBiblia() {
         </div>
       )}
 
-      <div className="cartao overflow-hidden divide-y divide-borda">
+      <div className="biblia-livros cartao overflow-hidden divide-y divide-borda">
         {lista.map((l) => (
           <Link key={l.a} href={`/biblia/${l.a}`} className="flex items-center justify-between px-4 py-3.5 active:bg-fundo-2">
             <span className="font-semibold text-[15px]">{l.n}</span>

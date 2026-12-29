@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Home, BookOpen, PlaySquare, CalendarDays, LayoutGrid, Bell, Search, Pause, Play, X, Radio, Users, UserRound } from 'lucide-react';
+import { Home, BookOpen, PlaySquare, CalendarDays, LayoutGrid, Bell, Search, Pause, Play, X, Radio, Users, UserRound, ShieldCheck } from 'lucide-react';
 import { useAuth, useConfig } from '@/hooks/useApp';
 import { useRadio } from '@/hooks/useRadio';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -23,6 +23,9 @@ export function Concha({ children }: { children: ReactNode }) {
   const caminho = usePathname();
   const semConcha = SEM_CONCHA.some((p) => caminho.startsWith(p));
   const inicio = caminho === '/';
+  const secao = caminho.split('/')[1] || 'inicio';
+  const amplo = ['inicio','radio','agenda','biblia','mais','comunidade','midia','grupos','galeria','cursos','igreja','avisos','campanhas','transparencia','buscar','aovivo'].includes(secao) && caminho.split('/').filter(Boolean).length <= 1;
+  const classeDesktop = caminho.startsWith('/admin') ? 'app-main-admin' : amplo ? 'app-main-amplo' : 'app-main-leitura';
   const radio = useRadio();
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export function Concha({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh flex flex-col">
       <TopoApp />
-      <main className={`flex-1 w-full max-w-[640px] mx-auto px-5 pt-4 ${inicio ? 'app-main-inicio' : caminho.startsWith('/admin') ? 'app-main-admin' : ''}`} style={{ paddingBottom: radio.iniciada ? 150 : 96 }}>
+      <main className={`flex-1 w-full max-w-[640px] mx-auto px-5 pt-4 ${inicio ? 'app-main-inicio' : ''} ${classeDesktop} app-rota-${secao}`} style={{ paddingBottom: radio.iniciada ? 150 : 96 }}>
         {children}
       </main>
       {radio.iniciada && <RadioMini />}
@@ -57,7 +60,7 @@ export function Concha({ children }: { children: ReactNode }) {
 }
 
 function TopoApp() {
-  const { logado } = useAuth();
+  const { logado, ehGestor } = useAuth();
   const caminho = usePathname();
   const cfg = useConfig();
   const [naoVistas, setNaoVistas] = useState(0);
@@ -83,6 +86,7 @@ function TopoApp() {
           })}
         </nav>
         <div className="app-topo-espaco" />
+        {ehGestor && <Link href="/admin" className="app-admin-atalho" aria-label="Central de gestão" aria-current={caminho.startsWith('/admin') ? 'page' : undefined}><ShieldCheck size={19} /><span>Gestão</span></Link>}
         <Link href="/buscar" className="btn btn-fantasma btn-icone" aria-label="Buscar"><Search size={22} /></Link>
         <Link href="/caixa" className="btn btn-fantasma btn-icone relative" aria-label="Notificações">
           <Bell size={22} />

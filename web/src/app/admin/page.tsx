@@ -12,6 +12,13 @@ const ICONES: Record<string, LucideIcon> = {
   conteudo: BookOpen, cuidado: HeartHandshake, comunidade: Users, ministerios: Music,
   secretaria: CalendarDays, financeiro: Wallet, radio: Radio, push: Bell,
 };
+const NOMES_RECURSOS: Record<string, string> = {
+  devocionais: 'Devocionais', albuns: 'Álbuns', eventos: 'Eventos', avisos: 'Avisos',
+  escalas: 'Escalas', pessoas: 'Visitantes', membros: 'Membros', inscricoes: 'Inscrições',
+  ofertas: 'Ofertas', campanhas: 'Campanhas', transparencia: 'Prestações de contas',
+  oracoes: 'Pedidos de oração', enquetes: 'Enquetes', grupos: 'Grupos',
+  notificacoes: 'Notificações enviadas',
+};
 const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const PENDENCIAS = [
   { chave: 'ofertas', tabela: 'ibnm_ofertas', campo: 'status', valor: 'pendente', titulo: 'Ofertas para confirmar' },
@@ -70,7 +77,7 @@ export default function PainelAdmin() {
           <h3 className="admin-grupo-titulo"><span style={{ color: info.cor }}><Icone size={19} /></span>{info.nome}</h3>
           <div className="admin-grade">{itens.map((r) => <Link key={r.chave} href={`/admin/${r.chave}`} className="admin-recurso">
             <span className="admin-recurso-icone" style={{ color: info.cor }}>{r.chave === 'sermoes' ? <Film size={20} /> : r.chave === 'eventos' ? <CalendarDays size={20} /> : r.secao === 'cuidado' ? <HandHeart size={20} /> : <Icone size={20} />}</span>
-            <span className="flex-1 min-w-0"><b>{r.plural || r.titulo + 's'}</b>{r.descricao && <small>{r.descricao}</small>}</span><ArrowUpRight size={16} className="text-suave flex-none" />
+            <span className="flex-1 min-w-0"><b>{NOMES_RECURSOS[r.chave] || r.plural || r.titulo}</b>{r.descricao && <small>{r.descricao}</small>}</span><ArrowUpRight size={16} className="text-suave flex-none" />
           </Link>)}</div>
         </section>;
       })}

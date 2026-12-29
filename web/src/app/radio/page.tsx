@@ -32,10 +32,10 @@ export default function PaginaRadio() {
   const compartilhar = async () => { const t = `📻 ${rc.nome || 'Rádio IBNM'}${faixa ? ` — tocando agora: ${faixa.titulo}${faixa.artista ? ' · ' + faixa.artista : ''}` : ''}\nOuça no app: ${location.origin}/radio`; if (navigator.share) { try { await navigator.share({ text: t }); } catch { /* ok */ } } else { await navigator.clipboard.writeText(t); toast('Copiado!'); } };
 
   return (
-    <div className="anim-entrar">
+    <div className="anim-entrar radio-pagina">
       <Cabecalho titulo={rc.nome || 'Rádio IBNM'} sub={rc.slogan || 'Louvor e palavra 24 horas'} voltar={false} grande direita={r.ouvintes > 0 ? <span className="chip h-8 px-3"><Users size={14} />{r.ouvintes} ouvindo</span> : undefined} />
 
-      <motion.div layout className="hero rounded-[28px] p-6 relative overflow-hidden shadow-alta">
+      <motion.div layout className="hero radio-player rounded-[28px] p-6 relative overflow-hidden shadow-alta">
         <div className="absolute inset-0 opacity-50" style={{ background: 'radial-gradient(90% 70% at 90% 10%, rgba(127,240,220,.35), transparent 60%)' }} />
         <div className="relative flex flex-col items-center text-center">
           <motion.div animate={r.tocando ? { scale: [1, 1.03, 1] } : { scale: 1 }} transition={{ repeat: Infinity, duration: 2.4 }} className="w-44 h-44 rounded-[32px] grad shadow-alta overflow-hidden flex items-center justify-center">
@@ -52,7 +52,7 @@ export default function PaginaRadio() {
           )}
           <div className="flex items-center gap-4 mt-5">
             <button className="btn vidro btn-icone text-white" onClick={() => setSonoAberto(true)} aria-label="Temporizador"><Moon size={18} /></button>
-            <button className="w-20 h-20 rounded-full bg-white text-[#0b2a35] flex items-center justify-center shadow-alta active:scale-95 transition" onClick={r.alternar} aria-label={r.tocando ? 'Pausar' : 'Tocar'}>
+            <button className="radio-player-play w-20 h-20 rounded-full bg-white text-[#0b2a35] flex items-center justify-center shadow-alta active:scale-95 transition" onClick={r.alternar} aria-label={r.tocando ? 'Pausar' : 'Tocar'}>
               {r.carregando && r.iniciada && !r.erro ? <span className="w-8 h-8 border-4 border-[#0b2a35]/30 border-t-[#0b2a35] rounded-full animate-spin" /> : r.tocando ? <Pause size={32} fill="currentColor" /> : <Play size={32} fill="currentColor" className="ml-1" />}
             </button>
             <button className="btn vidro btn-icone text-white" onClick={compartilhar} aria-label="Compartilhar"><Share2 size={18} /></button>
@@ -62,6 +62,7 @@ export default function PaginaRadio() {
         </div>
       </motion.div>
 
+      <div className="radio-detalhes">
       {!r.modoStream && r.seguinte && (
         <div className="cartao-plano p-4 mt-4 flex items-center gap-3"><Music2 className="text-acento flex-none" size={20} /><div className="min-w-0"><small className="rotulo">A seguir</small><b className="block font-semibold truncate">{r.seguinte.faixa.titulo}</b><small className="suave text-xs">{r.seguinte.faixa.artista}</small></div></div>
       )}
@@ -82,6 +83,8 @@ export default function PaginaRadio() {
       {!r.modoStream && r.anteriores.length > 0 && (
         <section className="mt-7"><h3 className="titulo text-[20px] mb-3">Tocou há pouco</h3><div className="cartao overflow-hidden divide-y divide-borda">{r.anteriores.map((a, i) => <div key={a.faixa.id + i} className="flex items-center gap-3 px-4 py-3"><div className="w-10 h-10 rounded-lg grad flex items-center justify-center flex-none overflow-hidden">{a.faixa.capa ? <img src={a.faixa.capa} alt="" className="w-full h-full object-cover" /> : <Music2 size={16} />}</div><div className="min-w-0 flex-1"><b className="block text-sm font-semibold truncate">{a.faixa.titulo}</b><small className="suave text-xs truncate block">{a.faixa.artista}</small></div><small className="suave text-xs tabular-nums">{new Date(a.inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</small></div>)}</div></section>
       )}
+
+      </div>
 
       <Folha aberta={sonoAberto} aoFechar={() => setSonoAberto(false)} titulo="Desligar sozinha em">
         <div className="grid grid-cols-3 gap-2">{[15, 30, 45, 60, 90, 120].map((m) => <button key={m} onClick={() => { r.definirSono(m); setSonoAberto(false); toast(`A rádio desliga em ${m} minutos 🌙`); }} className={`btn btn-sec ${r.sono === m ? '!border-acento text-acento' : ''}`}>{m} min</button>)}</div>

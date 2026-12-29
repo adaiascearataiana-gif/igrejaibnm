@@ -383,3 +383,78 @@ html[data-tema="escuro"][data-leitura="papel"] .area-leitura .texto-leitura { co
 @media(max-width:420px) {
   .radio-admin-hero { flex-wrap:wrap; }
 }
+
+/* Telas de computador */
+.app-admin-atalho { display: none; }
+@media (min-width: 900px) {
+  .app-topo-inner { max-width: 1320px; gap: 9px; }
+  .app-topo-marca { flex: none; }
+  .app-nav-desktop { min-width: 0; }
+  .app-nav-desktop a { white-space: nowrap; }
+  .app-admin-atalho { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; padding: 10px; border: 1px solid var(--borda-forte); border-radius: 12px; color: var(--acento); font-size: 14px; font-weight: 700; }
+  .app-admin-atalho[aria-current="page"], .app-admin-atalho:hover { background: var(--acento-suave); }
+  .app-main-amplo, .app-main-admin { max-width: 1320px !important; padding: 26px clamp(22px, 3vw, 44px) 52px !important; }
+  .app-main-leitura { max-width: 800px !important; padding-top: 24px !important; }
+  .app-main-amplo > *, .app-main-admin > * { min-width: 0; }
+  .admin-grade { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .admin-acoes { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .admin-recurso, .admin-acao { min-width: 0; overflow-wrap: anywhere; }
+  .admin-central { gap: 28px; }
+  .explorar-grade { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .app-rota-comunidade .grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .app-rota-biblia .biblia-livros { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .biblia-livros > a { border-bottom: 1px solid var(--borda); border-right: 1px solid var(--borda); }
+  .app-rota-biblia .entrada { max-width: 100%; }
+  .app-rota-biblia > div > label { display: block; }
+  .agenda-semana { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+  .agenda-semana > * { margin: 0 !important; }
+  .agenda-dia { background: var(--cartao); border: 1px solid var(--borda); border-radius: 18px; padding: 16px; min-width: 0; }
+  .agenda-dia .cartao-plano { padding: 10px; }
+  .agenda-calendario { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px,1fr); gap: 0 22px; align-items: start; }
+  .agenda-mes-titulo { grid-column: 1; }
+  .agenda-mes { grid-column: 1; }
+  .agenda-mes button { aspect-ratio: auto; min-height: 64px; }
+  .agenda-dia-detalhe { grid-column: 2; grid-row: 1 / span 2; padding: 0 16px 16px; border: 1px solid var(--borda); border-radius: 18px; background: var(--cartao); }
+  .radio-pagina { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: 18px 24px; align-items: start; }
+  .radio-pagina > :first-child { grid-column: 1 / -1; margin-bottom: 0; }
+  .radio-player { min-height: 470px; display: flex; align-items: center; justify-content: center; }
+  .radio-player > .relative { width: min(100%,560px); }
+  .radio-player-play { color: #0b2a35 !important; }
+  .radio-detalhes { min-width: 0; }
+  .radio-detalhes > :first-child { margin-top: 0; }
+  .login-pagina { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; background: var(--fundo); }
+  .login-hero { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: clamp(36px,6vw,100px) !important; }
+  .login-hero h1 { font-size: clamp(36px,4vw,64px) !important; max-width: 560px; line-height: 1.08; }
+  .login-hero > a { position: absolute; top: 32px; left: clamp(36px,6vw,100px); }
+  .login-form { width: min(100%,520px) !important; margin: 32px auto !important; border-radius: 24px !important; padding: 30px !important; }
+}
+@media (min-width: 1100px) {
+  .app-main-inicio .versiculo-link h2 { font-size: clamp(26px,2.25vw,34px); }
+  .app-main-inicio .versiculo-conteudo { width: 58%; padding: 28px 34px; }
+  .app-main-inicio .versiculo-destaque { min-height: 250px; }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .app-topo-inner { padding: 0 14px; gap: 4px; }
+  .app-topo-marca small, .app-admin-atalho span { display: none; }
+  .app-nav-desktop a { padding: 8px 6px; gap: 4px; font-size: 13px; }
+  .app-topo-inner > .btn-icone { width: 38px; height: 38px; }
+  .admin-grade { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .admin-acoes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+.agenda-vazia-calendario { display: none; }
+@media (min-width: 900px) {
+  .agenda-vazia { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
+  .agenda-vazia-mensagem, .agenda-vazia-calendario { padding: 22px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 22px; min-width: 0; }
+  .agenda-vazia-calendario { display: block; }
+  .agenda-vazia-calendario .agenda-calendario { display: block; }
+  .agenda-vazia-calendario .agenda-mes button { min-height: 42px; }
+  .agenda-vazia-calendario .agenda-dia-detalhe { border: 0; padding: 0; background: transparent; }
+  .login-hero::after { content: ''; position: absolute; right: -3%; bottom: 0; width: 68%; height: 35%; pointer-events: none; background: url('/arquitetura-luz.svg') right bottom / contain no-repeat; opacity: .16; }
+}
+@media (min-width: 1100px) {
+  .app-topo-inner { padding-left: clamp(22px,3vw,44px); padding-right: clamp(22px,3vw,44px); }
+  .admin-acoes { grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); }
+}
+.agenda-mes button[aria-pressed="true"] { background: var(--acento) !important; color: var(--sobre-acento) !important; }
+.login-hero > * { z-index: 1; }

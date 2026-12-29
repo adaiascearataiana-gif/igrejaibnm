@@ -31,18 +31,28 @@ export default function PaginaAgenda() {
       <div className="flex gap-2 mb-4">
         {(['semana', 'mes'] as const).map((t) => <button key={t} onClick={() => setAba(t)} className={`btn btn-sm !rounded-full ${aba === t ? 'btn-prim' : 'btn-sec'}`}>{t === 'semana' ? 'Próximos 7 dias' : 'Mês'}</button>)}
       </div>
-      {carregando && !dados ? <Esqueleto n={4} /> : aba === 'semana' ? (
-        <div className="space-y-5">
-          {semana.map((d, i) => {
+      {carregando && !dados ? <Esqueleto n={4} /> : aba === 'semana' && !evs.length ? (
+        <div className="agenda-vazia">
+          <div className="agenda-vazia-mensagem">
+            <Vazio icone="🗓️" titulo="Agenda em breve" texto="As programações da igreja aparecerão aqui." />
+            <button className="btn btn-sec btn-bloco mt-3" onClick={() => setAba('mes')}>Ver calendário mensal</button>
+          </div>
+          <div className="agenda-vazia-calendario">
+            <h2 className="titulo text-xl mb-3">Calendário do mês</h2>
+            <Calendario evs={evs} mes={mes} setMes={setMes} diaSel={diaSel} setDiaSel={setDiaSel} />
+          </div>
+        </div>
+      ) : aba === 'semana' ? (
+        <div className="agenda-semana space-y-5">
+          {!!evs.length && semana.map((d, i) => {
             const lista = ocorrenciasNoDia(evs, d);
             return (
-              <div key={i}>
+              <div key={i} className="agenda-dia">
                 <p className="rotulo mb-2">{i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : DIAS[d.getDay()]} · {d.getDate()} {MESES[d.getMonth()].slice(0, 3)}</p>
                 {lista.length ? <div className="space-y-2">{lista.map((e) => <CartaoEvento key={e.id + i} e={e} />)}</div> : <p className="suave text-sm pl-1">Sem programação.</p>}
               </div>
             );
           })}
-          {!evs.length && <Vazio icone="🗓️" titulo="Agenda em breve" texto="As programações da igreja aparecerão aqui." />}
         </div>
       ) : (
         <Calendario evs={evs} mes={mes} setMes={setMes} diaSel={diaSel} setDiaSel={setDiaSel} />
@@ -71,13 +81,13 @@ function Calendario({ evs, mes, setMes, diaSel, setDiaSel }: { evs: Evento[]; me
   const celulas = [...Array(primeiro).fill(null), ...Array.from({ length: dias }, (_, i) => new Date(mes.getFullYear(), mes.getMonth(), i + 1))];
   const lista = ocorrenciasNoDia(evs, diaSel);
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
+    <div className="agenda-calendario">
+      <div className="agenda-mes-titulo flex items-center justify-between mb-3">
         <button className="btn btn-fantasma btn-icone" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))} aria-label="Mês anterior"><ChevronLeft /></button>
         <b className="titulo text-lg capitalize">{MESES[mes.getMonth()]} {mes.getFullYear()}</b>
         <button className="btn btn-fantasma btn-icone" onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1))} aria-label="Próximo mês"><ChevronRight /></button>
       </div>
-      <div className="cartao p-3">
+      <div className="agenda-mes cartao p-3">
         <div className="grid grid-cols-7 text-center rotulo !text-[10px] mb-1">{DIAS_CURTOS.map((d) => <span key={d}>{d}</span>)}</div>
         <div className="grid grid-cols-7 gap-1">
           {celulas.map((d, i) => {
@@ -85,7 +95,7 @@ function Calendario({ evs, mes, setMes, diaSel, setDiaSel }: { evs: Evento[]; me
             const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
             const tem = ocorrenciasNoDia(evs, d); const sel = hojeISO(diaSel) === iso;
             return (
-              <button key={i} onClick={() => setDiaSel(d)} className={`aspect-square rounded-xl flex flex-col items-center justify-center text-sm font-semibold ${sel ? 'bg-texto text-fundo' : iso === hoje ? 'bg-acento-suave text-acento' : ''}`}>
+              <button key={i} aria-pressed={sel} aria-label={d.toLocaleDateString('pt-BR', { dateStyle: 'full' })} onClick={() => setDiaSel(d)} className={`aspect-square rounded-xl flex flex-col items-center justify-center text-sm font-semibold ${sel ? 'bg-texto text-fundo' : iso === hoje ? 'bg-acento-suave text-acento' : ''}`}>
                 {d.getDate()}
                 <span className="flex gap-0.5 h-1.5 mt-0.5">{tem.slice(0, 3).map((e) => <span key={e.id} className={`w-1.5 h-1.5 rounded-full ${sel ? 'bg-fundo' : CORES[e.categoria] || 'bg-acento'}`} />)}</span>
               </button>
@@ -93,9 +103,11 @@ function Calendario({ evs, mes, setMes, diaSel, setDiaSel }: { evs: Evento[]; me
           })}
         </div>
       </div>
+      <div className="agenda-dia-detalhe">
       <p className="rotulo mt-5 mb-2">{DIAS[diaSel.getDay()]}, {diaSel.getDate()} de {MESES[diaSel.getMonth()]}</p>
       {lista.length ? <div className="space-y-2">{lista.map((e) => <CartaoEvento key={e.id} e={e} />)}</div> : <p className="suave text-sm">Sem programação neste dia.</p>}
       {deISO(hoje) && null}
+      </div>
     </div>
   );
 }
