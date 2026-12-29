@@ -13,10 +13,24 @@ const AREA_POR_SECAO: Record<string, string> = {
   infantil: 'infantil',
 };
 
+const AREA_POR_RECURSO: Record<string, string> = {
+  assembleias: 'atas',
+  atas: 'atas',
+  'presencas-assembleia': 'atas',
+  'deliberacoes-assembleia': 'atas',
+  'documentos-oficiais': 'documentos-oficiais',
+  protocolo: 'protocolo',
+  'processos-eclesiasticos': 'processos-eclesiasticos',
+  familias: 'familias',
+  'familia-membros': 'familias',
+  revistas: 'revistas',
+  'revistas-movimentacoes': 'revistas',
+};
+
 export function usePodeRecurso() {
   const { pode, ehAdm } = useAuth();
   return (chave: string, secao: string) => {
-    const area = AREA_POR_SECAO[secao];
+    const area = AREA_POR_SECAO[secao] || AREA_POR_RECURSO[chave];
     if (ehAdm || pode('area:' + chave) || (!!area && pode('area:' + area))) return true;
     if (secao === 'radio') return false;
     if (chave === 'grupos') return pode('ministerios');
