@@ -78,6 +78,13 @@ create table if not exists public.ibnm_secretaria_deliberacoes (
 create or replace function public.ibnm_secretaria_ata_proteger_aprovada()
 returns trigger language plpgsql set search_path=public,pg_temp as $$
 begin
+ if tg_op='INSERT' then
+   if new.status='aprovada' then
+     new.aprovada_em:=coalesce(new.aprovada_em,now());
+     new.aprovada_por:=coalesce(new.aprovada_por,auth.uid());
+   end if;
+   return new;
+ end if;
  if tg_op='DELETE' then
    if old.status='aprovada' then
      raise exception 'Ata aprovada é imutável; registre uma retificação em documento complementar';
@@ -95,7 +102,7 @@ begin
 end $$;
 revoke all on function public.ibnm_secretaria_ata_proteger_aprovada() from public,anon,authenticated;
 drop trigger if exists ibnm_secretaria_ata_proteger on public.ibnm_secretaria_atas;
-create trigger ibnm_secretaria_ata_proteger before update or delete on public.ibnm_secretaria_atas
+create trigger ibnm_secretaria_ata_proteger before insert or update or delete on public.ibnm_secretaria_atas
 for each row execute function public.ibnm_secretaria_ata_proteger_aprovada();
 
 -- Emissão de documentos oficiais com número automático e trilha de estado.
