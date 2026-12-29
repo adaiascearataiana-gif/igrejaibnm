@@ -34,12 +34,6 @@ export default function PaginaRecurso() {
   const { dados: revistas } = useDados<Opcao[]>(chave === 'revistas-movimentacoes' ? 'adm.ebd.revistas-op' : null,
     async () => (await supabase().from('ibnm_ebd_revistas').select('id,titulo').eq('ativa', true).order('titulo')).data?.map((x) => ({ id: x.id, nome: x.titulo })) || []);
 
-  const { dados: assembleias } = useDados<Opcao[]>(['atas','presencas-assembleia','deliberacoes-assembleia'].includes(chave) ? 'adm.secretaria.assembleias-op' : null,
-    async () => (await supabase().from('ibnm_secretaria_assembleias').select('id,titulo').order('data', { ascending: false })).data || []);
-  const { dados: familias } = useDados<Opcao[]>(chave === 'familia-membros' ? 'adm.secretaria.familias-op' : null,
-    async () => (await supabase().from('ibnm_secretaria_familias').select('id,nome').eq('ativa', true).order('nome')).data || []);
-  const { dados: revistas } = useDados<Opcao[]>(chave === 'revistas-movimentacoes' ? 'adm.ebd.revistas-op' : null,
-    async () => (await supabase().from('ibnm_ebd_revistas').select('id,titulo').eq('ativa', true).order('titulo')).data?.map((x) => ({ id: x.id, nome: x.titulo })) || []);
 
   const R = useMemo(() => {
     if (!base) return null;
@@ -49,9 +43,6 @@ export default function PaginaRecurso() {
       crianca_id: (criancas || []).map((p) => ({ v: p.id, t: p.nome })),
       bem_id: (bens || []).map((p) => ({ v: p.id, t: `${p.codigo || ''} · ${p.nome}` })),
       projeto_id: [{ v: '', t: 'Sem projeto' }, ...(projetos || []).map((p) => ({ v: p.id, t: p.nome }))],
-      assembleia_id: (assembleias || []).map((p) => ({ v: p.id, t: p.nome })),
-      familia_id: (familias || []).map((p) => ({ v: p.id, t: p.nome })),
-      revista_id: (revistas || []).map((p) => ({ v: p.id, t: p.nome })),
       assembleia_id: (assembleias || []).map((p) => ({ v: p.id, t: p.nome })),
       familia_id: (familias || []).map((p) => ({ v: p.id, t: p.nome })),
       revista_id: (revistas || []).map((p) => ({ v: p.id, t: p.nome })),
