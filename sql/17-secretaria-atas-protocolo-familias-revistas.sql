@@ -121,22 +121,41 @@ create table if not exists public.ibnm_secretaria_documentos_emitidos (
  criado_em timestamptz not null default now()
 );
 
--- Cancelamento de documento exige justificativa e registra o momento.
+-- Documento emitido é imutável; correções exigem cancelamento e nova emissão.
+-- O cancelamento preserva os dados originais e exige justificativa.
 create or replace function public.ibnm_secretaria_documento_cancelar()
-returns trigger language plpgsql set search_path=public,pg_temp as $$
+returns trigger language plpgsql set search_path=public,pg_temp as $
 begin
- if new.status='cancelado' then
-   if coalesce(trim(new.motivo_cancelamento),'')='' then
-     raise exception 'Informe o motivo do cancelamento do documento';
-   end if;
-   new.cancelado_em:=coalesce(new.cancelado_em,now());
- end if;
  if tg_op='DELETE' then
-   raise exception 'Documento oficial emitido não pode ser excluído; registre o cancelamento com justificativa';
+   raise exception 'Documento oficial não pode ser excluído; registre o cancelamento com justificativa';
+ end if;
+ if tg_op='INSERT' then
+   if new.status <> 'emitido' then
+     raise exception 'O documento deve ser criado como emitido; cancele-o com justificativa se necessário';
+   end if;
+   return new;
  end if;
  if tg_op='UPDATE' then
-   if old.status='cancelado' and new.status<>'cancelado' then
-     raise exception 'Documento cancelado não pode ser reativado; emita uma nova via';
+   if old.status='cancelado' then
+     raise exception 'Documento cancelado é imutável; emita uma nova via';
+   end if;
+   if old.status='emitido' then
+     if row(new.numero,new.tipo,new.destinatario,new.emitido_em,new.validade,new.conteudo,new.arquivo_url,new.criado_por,new.criado_em)
+        is distinct from
+        row(old.numero,old.tipo,old.destinatario,old.emitido_em,old.validade,old.conteudo,old.arquivo_url,old.criado_por,old.criado_em) then
+       raise exception 'Documento oficial emitido é imutável; cancele com justificativa e emita uma nova via';
+     end if;
+     if new.status='cancelado' then
+       if coalesce(trim(new.motivo_cancelamento),'')='' then
+         raise exception 'Informe o motivo do cancelamento do documento';
+       end if;
+       new.cancelado_em:=coalesce(new.cancelado_em,now());
+       return new;
+     end if;
+     if new.status <> old.status or new.motivo_cancelamento is distinct from old.motivo_cancelamento
+        or new.cancelado_em is distinct from old.cancelado_em then
+       raise exception 'Use o fluxo de cancelamento para alterar a situação do documento';
+     end if;
    end if;
  end if;
  return new;
