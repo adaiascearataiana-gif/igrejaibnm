@@ -42,10 +42,24 @@ export default function RelatoriosPorArea() {
     return (data || {}) as Record<string, number>;
   });
 
+  const exportarCsv = () => {
+    const linhas = [['Indicador', 'Valor'], ...visiveis.map((i) => [i.titulo, String(Number(dados?.[i.chave] || 0))])];
+    const csv = '\\uFEFF' + linhas.map((linha) => linha.map((v) => '"' + v.replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
+    const arquivo = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(arquivo);
+    const link = document.createElement('a');
+    link.href = url; link.download = 'relatorios-ibnm.csv'; link.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (!visiveis.length) return <Vazio titulo="Relatórios sem acesso" texto="O administrador principal ainda não liberou uma área com relatórios para sua conta." />;
   return <div className="space-y-4">
     <Cabecalho titulo="Relatórios por área" sub="Indicadores agregados, limitados às permissões liberadas para sua conta." voltar={false} grande />
-    <button className="btn btn-sec btn-sm" onClick={() => recarregar()}>Atualizar números</button>
+    <div className="nao-imprimir flex flex-wrap gap-2">
+      <button className="btn btn-sec btn-sm" onClick={() => recarregar()}>Atualizar números</button>
+      <button className="btn btn-sec btn-sm" onClick={() => window.print()}>Imprimir / Salvar PDF</button>
+      <button className="btn btn-sec btn-sm" onClick={exportarCsv} disabled={carregando || !!erro}>Exportar CSV</button>
+    </div>
     {carregando ? <Esqueleto n={4} /> : erro ? <div className="cartao p-4"><p>{erro}</p><button className="btn btn-sec btn-sm mt-2" onClick={() => recarregar()}>Tentar novamente</button></div> : (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {visiveis.map((i) => { const acesso = i.recursos.find((r) => pode(r.chave, r.secao)); const href = acesso ? `/admin/${acesso.chave}` : i.href; return <Link key={i.chave} href={href} className="cartao p-4">
