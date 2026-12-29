@@ -1,0 +1,76 @@
+# Auditoria inicial — Secretaria IBNM
+
+Data da verificação: 29/12/2026  
+Repositório: `adaiascearataiana-gif/igrejaibnm`  
+Branch-base verificada: `main`  
+SHA de `main`: `d8a0e7b8a701ba4d30ea59bc243b30d6ab3f967e`  
+Branch desta evolução: `feat/secretaria-igreja-completa`  
+SHA verificado da branch: `45f6a4e9ac3c4f6235b434afa8ca4a25eed69c75`  
+PR: [#10 — Planejamento: Central completa da Secretaria IBNM](https://github.com/adaiascearataiana-gif/igrejaibnm/pull/10)
+
+## 1. Escopo e limites
+
+Esta é uma leitura estática do código e dos arquivos versionados. Ela não comprova o estado real do banco Supabase, quais migrações já foram aplicadas, a configuração efetiva de RLS/Storage em produção nem o comportamento em execução. Nenhum SQL foi executado e nenhum dado de produção foi alterado.
+
+## 2. Fundação técnica encontrada
+
+- Aplicação web em `web/`, com Next.js `16.5.3`, React `19.3.1`, TypeScript e Tailwind CSS `4.3.3`.
+- Supabase JS `2.121.0`.
+- Scripts declarados: `dev`, `build`, `start` e `lint`. Não há script de testes automatizados declarado no `package.json` verificado.
+- O README informa Vercel com Root Directory `web` e Supabase do projeto compartilhado `mmibnm`.
+- As regras em `web/AGENTS.md` determinam que o IBNM e o MM IBNM permaneçam separados e que somente objetos com prefixo `ibnm_` sejam criados/alterados por este app. Tabelas sem prefixo, Auth compartilhado e recursos do outro app não devem ser modificados.
+- A configuração do cliente está em `web/src/lib/config.ts`; o cliente Supabase usa a chave pública e sessão persistida no navegador. Segredos administrativos não devem ser colocados no frontend.
+
+## 3. Módulos já identificados no código
+
+Rotas encontradas em `web/src/app` incluem administração, agenda, aniversariantes, avisos, caixa, campanhas, carteirinha, certificado, check-in, comunidade, cuidado, cursos, diretório, EBD, escalas, grupos, inscrições, louvor, mídia, ofertas, oração, pastor, perfil, rádio, servir, testemunhos, transparência, visitante e voluntariado, entre outras.
+
+A central administrativa usa `RECURSOS` em `web/src/lib/admin-recursos.ts` e permissões por recurso. O cadastro de visitantes usa `ibnm_pessoas`; o cadastro de contas/perfis de membros usa `ibnm_perfis`. O recurso de membros está marcado como sem criação e sem exclusão no CRUD genérico, o que é coerente com o vínculo às contas de autenticação, mas limita o fluxo de secretaria a partir dessa tela.
+
+O módulo EBD já tem telas de salas e gestão, e as migrações versionadas incluem estruturas para EBD. Há também cursos, certificados, inscrições, escalas, auditoria e prestação de contas.
+
+## 4. Migrações versionadas
+
+Foram encontrados 15 arquivos SQL numerados de `01-base.sql` a `15-avisos-escalas.sql`, cobrindo base, rádio, discipulado/cuidado, permissões, auditoria/sincronização, EBD, voluntariado, recepção/consentimento, estudos, escalas e avisos.
+
+**Importante:** a presença de um arquivo SQL no GitHub não prova que ele foi aplicado no Supabase. A última migração efetivamente aplicada permanece não confirmada e deve ser verificada antes de qualquer nova migração.
+
+## 5. Lacunas funcionais identificadas para a Secretaria
+
+Na leitura das rotas e do catálogo administrativo atuais, não foram localizados módulos próprios e completos para:
+
+1. Livro de atas e assembleias: convocação, pauta, quórum, presença, deliberações, aprovação, assinatura, numeração e retificação.
+2. Protocolo de correspondências/documentos recebidos e enviados, com responsável, prazo, encaminhamento e histórico.
+3. Emissão e registro de cartas, declarações e certidões, com numeração, segunda via, cancelamento e PDF.
+4. Processos eclesiásticos de batismo, transferência, reconciliação, desligamento e falecimento, com histórico e documentos.
+5. Cadastro de famílias e vínculos familiares, com permissões adequadas para dados pessoais.
+6. Catálogo e estoque de revistas EBD, distribuição por classe/aluno, devoluções e inventário.
+7. Relatórios completos da secretaria: rol por situação, movimentações, visitantes acompanhados, batismos, transferências, documentos emitidos e atas.
+8. Fluxo de aprovação e guarda de documentos oficiais, com versões e trilha de auditoria específica.
+
+Os recursos atuais de pessoas e perfis cobrem parte do cadastro, mas não substituem esses fluxos. Os cursos e certificados existentes também não equivalem a um registro eclesiástico de batismo ou transferência.
+
+## 6. Riscos e verificações pendentes
+
+- Confirmar no Supabase, em modo somente leitura, quais tabelas, políticas RLS, buckets e funções `ibnm_*` realmente existem e quais migrações foram aplicadas.
+- Revisar as políticas de cada tabela de dados pessoais, principalmente perfis, pessoas/visitantes, inscrições, cuidado e registros administrativos.
+- Verificar as regras de acesso por recurso e o comportamento com contas de secretário, auxiliar, pastor, professor e administrador.
+- Criar testes automatizados para permissões/RLS e fluxos críticos; o `package.json` verificado não declara suíte de testes.
+- Validar backups e restauração antes de qualquer mudança de esquema.
+- Confirmar os requisitos estatutários da igreja para quórum, aprovação e assinatura de atas antes de codificar regras imutáveis.
+
+## 7. Próxima sequência técnica recomendada
+
+1. Fechar o inventário de tabelas, políticas, funções, buckets, permissões e telas já existentes.
+2. Criar uma matriz de acesso por perfil e por ação (consultar, criar, editar, aprovar, exportar).
+3. Projetar a fundação aditiva da secretaria: navegação, trilha de auditoria e armazenamento privado de documentos.
+4. Implementar primeiro o fluxo de membros e processos eclesiásticos sem substituir `ibnm_perfis` nem converter visitantes automaticamente.
+5. Em seguida, atas/assembleias e documentos oficiais; depois revistas/estoque EBD e relatórios.
+6. Validar tudo em ambiente de homologação, com testes de RLS, backup e rollback.
+
+## 8. CI e estado da PR
+
+A PR #10 foi verificada aberta, em rascunho e marcada como mergeável no momento da consulta. Não foi encontrado run de GitHub Actions associado ao SHA da branch consultado nesta verificação. Isso não deve ser interpretado como CI aprovado. A PR continua sendo documentação e auditoria; não contém implementação funcional dos módulos listados acima.
+
+---
+Este relatório registra evidências do repositório no SHA informado. Deve ser atualizado quando novos commits, migrações ou validações de ambiente forem realizados.
