@@ -37,7 +37,6 @@ export default function PaginaRecurso() {
       projeto_id: [{ v: '', t: 'Sem projeto' }, ...(projetos || []).map((p) => ({ v: p.id, t: p.nome }))],
     };
     const campos = base.campos.map((c) => opcoes[c.k] ? { ...c, op: opcoes[c.k] } : c);
-    if (base.chave === 'radio-grade' && !campos.some((c) => c.k === 'playlist_id' && c.op?.length)) return { ...base, campos };
     return { ...base, campos };
   }, [base, playlists, turmas, criancas, bens, projetos]);
 
