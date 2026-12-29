@@ -51,6 +51,7 @@ export default function ImprimirDocumentoOficial() {
         <b>Documento nº {String(dados.numero).padStart(4,'0')}</b>
         <span>Emitido em {dataBR(dados.emitido_em)}</span>
       </div>
+      {dados.status === 'cancelado' && <div className="border-2 border-red-700 text-red-700 font-bold text-center tracking-[0.2em] py-3 mb-6">DOCUMENTO CANCELADO · {dados.motivo_cancelamento}</div>}
       <h2 className="text-center text-xl font-bold uppercase tracking-wide mb-8">{dados.tipo}</h2>
       <p className="text-base leading-8 mb-5">Destinatário: <b>{dados.destinatario}</b></p>
       <div className="whitespace-pre-wrap text-base leading-8 min-h-[360px]">{dados.conteudo}</div>
