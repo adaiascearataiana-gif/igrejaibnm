@@ -90,3 +90,15 @@ Projeto confirmado pelo conector: `mmibnm` (`whtbzermbyuxicswyvsy`), PostgreSQL 
 - Os Advisors também reportaram funções `SECURITY DEFINER` executáveis por `anon`, funções com `search_path` mutável e extensões no schema `public`. São achados preexistentes que exigem triagem individual antes de qualquer correção.
 
 A verificação confirmou que a migração 16 ainda não foi aplicada e que o banco permanece sem as novas tabelas. Nenhum dado ou configuração foi alterado durante esta inspeção.
+
+
+## 10. Triagem adicional de segurança Supabase (somente leitura, 29/12/2026)
+
+- Foram encontrados 10 objetos com RLS habilitada e sem política direta. Em 7 deles, `anon` e `authenticated` também não têm privilégios de tabela; são estruturas internas/fechadas e não devem receber políticas genéricas.
+- Três tabelas sem política ainda possuem privilégios SQL para `anon`/`authenticated`: `ibnm_radio_ouvintes`, `ibnm_radio_tocadas` e `respostas_disponibilidade`. Como não há política RLS, o acesso direto continua bloqueado por padrão. A última tabela não tem prefixo `ibnm_` e é compartilhada: não alterar. As duas tabelas de rádio devem ser revisadas junto aos RPCs que atualizam/consultam contagens antes de qualquer revogação.
+- Há 65 funções `SECURITY DEFINER` com EXECUTE herdado por `anon`: 26 estão associadas a triggers e não são RPCs chamáveis diretamente; 39 são funções invocáveis e precisam de classificação individual. Não revogar em lote, pois algumas são usadas pelo app público.
+- As três funções sem `search_path` fixo são `is_adm()`, `set_first_adm()` e `tem_papel(text)`. `set_first_adm()` é função de trigger; as outras duas consultam a identidade autenticada. O schema `public` não concede CREATE a `anon` nem a `authenticated`, reduzindo o risco de substituição de objetos no caminho de busca. Ainda assim, é recomendável definir `search_path` explicitamente e revisar privilégios de execução.
+- Funções públicas observadas incluem verificações que retornam falso para sessão anônima, agregados públicos e rotinas de check-in que exigem `auth.uid()`. Isso não substitui revisão funcional de cada RPC, especialmente relatórios agregados, EBD e enquetes.
+- A função nova `ibnm_secretaria_indicadores()` foi desenhada como `SECURITY INVOKER`, com execução apenas para `authenticated`, para herdar a RLS das tabelas e não ampliar acesso.
+
+**Próxima ação de segurança:** mapear as 39 RPCs invocáveis aos pontos de chamada do app, confirmar quais precisam de acesso anônimo e criar migrações corretivas pontuais somente após teste de regressão. Nenhuma política, privilégio ou função do Supabase foi alterada nesta auditoria.
