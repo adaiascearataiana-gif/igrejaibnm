@@ -124,7 +124,7 @@ create table if not exists public.ibnm_secretaria_documentos_emitidos (
 -- Documento emitido é imutável; correções exigem cancelamento e nova emissão.
 -- O cancelamento preserva os dados originais e exige justificativa.
 create or replace function public.ibnm_secretaria_documento_cancelar()
-returns trigger language plpgsql set search_path=public,pg_temp as $
+returns trigger language plpgsql set search_path=public,pg_temp as $$
 begin
  if tg_op='DELETE' then
    raise exception 'Documento oficial não pode ser excluído; registre o cancelamento com justificativa';
@@ -159,7 +159,7 @@ begin
    end if;
  end if;
  return new;
-end $;
+end $$;
 revoke all on function public.ibnm_secretaria_documento_cancelar() from public,anon,authenticated;
 drop trigger if exists ibnm_secretaria_documento_cancelar on public.ibnm_secretaria_documentos_emitidos;
 create trigger ibnm_secretaria_documento_cancelar before insert or update or delete on public.ibnm_secretaria_documentos_emitidos
