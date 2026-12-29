@@ -131,16 +131,19 @@ begin
    end if;
    new.cancelado_em:=coalesce(new.cancelado_em,now());
  end if;
+ if tg_op='DELETE' then
+   raise exception 'Documento oficial emitido não pode ser excluído; registre o cancelamento com justificativa';
+ end if;
  if tg_op='UPDATE' then
    if old.status='cancelado' and new.status<>'cancelado' then
      raise exception 'Documento cancelado não pode ser reativado; emita uma nova via';
    end if;
  end if;
  return new;
-end $$;
+end $;
 revoke all on function public.ibnm_secretaria_documento_cancelar() from public,anon,authenticated;
 drop trigger if exists ibnm_secretaria_documento_cancelar on public.ibnm_secretaria_documentos_emitidos;
-create trigger ibnm_secretaria_documento_cancelar before insert or update on public.ibnm_secretaria_documentos_emitidos
+create trigger ibnm_secretaria_documento_cancelar before insert or update or delete on public.ibnm_secretaria_documentos_emitidos
 for each row execute function public.ibnm_secretaria_documento_cancelar();
 
 -- Protocolo de entrada e saída de documentos/correspondências.
