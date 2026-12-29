@@ -44,7 +44,7 @@ export default function RelatoriosPorArea() {
 
   const exportarCsv = () => {
     const linhas = [['Indicador', 'Valor'], ...visiveis.map((i) => [i.titulo, String(Number(dados?.[i.chave] || 0))])];
-    const csv = '\\uFEFF' + linhas.map((linha) => linha.map((v) => '"' + v.replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
+    const csv = '\uFEFF' + linhas.map((linha) => linha.map((v) => '"' + v.replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const arquivo = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(arquivo);
     const link = document.createElement('a');
