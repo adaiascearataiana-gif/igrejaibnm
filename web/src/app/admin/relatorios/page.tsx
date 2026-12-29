@@ -48,11 +48,11 @@ export default function RelatoriosPorArea() {
     <button className="btn btn-sec btn-sm" onClick={() => recarregar()}>Atualizar números</button>
     {carregando ? <Esqueleto n={4} /> : erro ? <div className="cartao p-4"><p>{erro}</p><button className="btn btn-sec btn-sm mt-2" onClick={() => recarregar()}>Tentar novamente</button></div> : (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-        {visiveis.map((i) => <Link key={i.chave} href={i.href} className="cartao p-4">
+        {visiveis.map((i) => { const acesso = i.recursos.find((r) => pode(r.chave, r.secao)); const href = acesso ? `/admin/${acesso.chave}` : i.href; return <Link key={i.chave} href={href} className="cartao p-4">
           <b className="display text-3xl block">{Number(dados?.[i.chave] || 0).toLocaleString('pt-BR')}</b>
           <span className="font-semibold block mt-2">{i.titulo}</span>
           <small className="suave">{i.descricao}</small>
-        </Link>)}
+        </Link>; })}
       </div>
     )}
   </div>;
