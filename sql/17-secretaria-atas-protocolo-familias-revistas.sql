@@ -131,8 +131,10 @@ begin
    end if;
    new.cancelado_em:=coalesce(new.cancelado_em,now());
  end if;
- if tg_op='UPDATE' and old.status='cancelado' and new.status<>'cancelado' then
-   raise exception 'Documento cancelado não pode ser reativado; emita uma nova via';
+ if tg_op='UPDATE' then
+   if old.status='cancelado' and new.status<>'cancelado' then
+     raise exception 'Documento cancelado não pode ser reativado; emita uma nova via';
+   end if;
  end if;
  return new;
 end $;
