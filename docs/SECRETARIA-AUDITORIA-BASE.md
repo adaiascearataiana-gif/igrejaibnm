@@ -80,7 +80,7 @@ Este relatório registra evidências do repositório no SHA informado. Deve ser 
 
 Projeto confirmado pelo conector: `mmibnm` (`whtbzermbyuxicswyvsy`), PostgreSQL 17.11, estado `ACTIVE_HEALTHY`. O projeto é compartilhado com o MM IBNM; as consultas abaixo foram somente leitura.
 
-- A última migração registrada no banco é `20261229094933` / `ibnm_avisos_escalas`, correspondente à sequência versionada até a migração 15. A migração 16 desta branch ainda não está aplicada.
+- A última migração registrada no banco é `20261229094933` / `ibnm_avisos_escalas`, correspondente à sequência versionada até a migração 15. As migrações 16 e 17 desta branch ainda não estão aplicadas.
 - O catálogo tem 48 seções ativas e 30 recursos delegáveis neste momento; as novas chaves ainda não existem no banco.
 - Há 9 perfis, 1 conta com `is_adm=true`, 1 administrador principal configurado e nenhuma pessoa com acesso delegado. Nenhum nome, e-mail ou identificador pessoal foi copiado para este relatório.
 - As tabelas novas de Ação Social, Patrimônio, Ministério Infantil e atividades ministeriais ainda não existem no banco.
