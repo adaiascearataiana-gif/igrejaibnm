@@ -22,7 +22,7 @@ export default function PaginaRecurso() {
     async () => (await supabase().from('ibnm_infantil_turmas').select('id,nome').eq('ativa', true).order('nome')).data || []);
   const { dados: criancas } = useDados<Opcao[]>(['infantil-frequencia','infantil-autorizacoes'].includes(chave) ? 'adm.infantil.criancas-op' : null,
     async () => (await supabase().from('ibnm_infantil_criancas').select('id,nome').eq('ativo', true).order('nome')).data || []);
-  const { dados: bens } = useDados<Opcao[]>(chave === 'patrimonio-movimentacoes' ? 'adm.patrimonio.bens-op' : null,
+  const { dados: bens } = useDados<Opcao[]>(['patrimonio-movimentacoes','patrimonio-conferencias'].includes(chave) ? 'adm.patrimonio.bens-op' : null,
     async () => (await supabase().from('ibnm_patrimonio_bens').select('id,nome,codigo').eq('ativo', true).order('nome')).data || []);
   const { dados: projetos } = useDados<Opcao[]>(chave === 'social-atendimentos' ? 'adm.social.projetos-op' : null,
     async () => (await supabase().from('ibnm_social_projetos').select('id,titulo').order('titulo')).data?.map((p) => ({ id: p.id, nome: p.titulo })) || []);
