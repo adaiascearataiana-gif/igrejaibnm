@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, MessageCircle, Activity, History, GraduationCap, Bell, CalendarDays, Film, HeartHandshake, Users, Settings, Search, ShieldCheck, LayoutGrid, BookOpen, Radio, Wallet, Music, HandHeart, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, MessageCircle, Activity, History, GraduationCap, Bell, CalendarDays, Film, HeartHandshake, Users, Settings, Search, ShieldCheck, LayoutGrid, BookOpen, Radio, Wallet, HandHeart, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useApp';
 import { useDados } from '@/hooks/useDados';
 import { supabase } from '@/lib/supabase';
@@ -9,7 +9,7 @@ import { RECURSOS, SECOES_INFO } from '@/lib/admin-recursos';
 import { usePodeRecurso } from '@/components/admin/permissao';
 
 const ICONES: Record<string, LucideIcon> = {
-  conteudo: BookOpen, cuidado: HeartHandshake, comunidade: Users, ministerios: Music,
+  conteudo: BookOpen, cuidado: HeartHandshake, comunidade: Users, ministerios: HandHeart,
   secretaria: CalendarDays, financeiro: Wallet, radio: Radio, push: Bell,
   social: HeartHandshake, patrimonio: ShieldCheck, infantil: GraduationCap,
   missoes: HandHeart, jovens: Users, mulheres: HeartHandshake, homens: Users,
@@ -30,6 +30,12 @@ const NOMES_RECURSOS: Record<string, string> = {
   missoes: 'Missões', jovens: 'Ministério de Jovens', mulheres: 'Ministério de Mulheres', homens: 'Ministério de Homens',
   familia: 'Famílias', evangelismo: 'Evangelismo', diaconia: 'Diaconia', recepcao: 'Recepção e Acolhimento',
   comunicacao: 'Comunicação', intercessao: 'Intercessão',
+  'recepcao-visitantes': 'Visitantes e integração', 'recepcao-escalas': 'Escalas de recepção', visitacoes: 'Agenda de visitação',
+  'diaconia-escalas': 'Escalas diaconais', 'diaconia-atendimentos': 'Solicitações de apoio diaconal',
+  'fiscal-prestacoes': 'Prestações para análise fiscal', 'fiscal-pareceres': 'Pareceres do conselho fiscal',
+  'homens-diretoria': 'Diretoria e mandatos', 'homens-gestao': 'Planejamento e atividades',
+  'mulheres-diretoria': 'Diretoria e mandatos', 'mulheres-gestao': 'Planejamento e atividades',
+  'patrimonio-conferencias': 'Conferências do inventário',
   notificacoes: 'Notificações enviadas',
 };
 const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -46,7 +52,7 @@ export default function PainelAdmin() {
   const pode = usePodeRecurso();
   const [busca, setBusca] = useState('');
   const permitidos = RECURSOS.filter((r) => pode(r.chave, r.secao));
-  const temRelatorios = permitidos.some((r) => ['social','patrimonio','infantil','secretaria','revistas','missoes','jovens','mulheres','homens','familia','evangelismo','diaconia','recepcao','comunicacao','intercessao'].includes(r.secao));
+  const temRelatorios = permitidos.some((r) => ['social','patrimonio','infantil','secretaria','revistas','missoes','jovens','mulheres','homens','familia','evangelismo','diaconia','recepcao','comunicacao','intercessao','visitacao','fiscal'].includes(r.secao));
   const chaves = permitidos.map((r) => r.chave).join(',');
   const { dados: pendencias } = useDados<{ chave: string; titulo: string; total: number }[]>(chaves ? 'adm.pendencias.' + chaves : null, async () => {
     const lista = PENDENCIAS.filter((p) => chaves.split(',').includes(p.chave));
