@@ -46,6 +46,7 @@ export default function PainelAdmin() {
   const pode = usePodeRecurso();
   const [busca, setBusca] = useState('');
   const permitidos = RECURSOS.filter((r) => pode(r.chave, r.secao));
+  const temRelatorios = permitidos.some((r) => ['social','patrimonio','infantil','secretaria','revistas','missoes','jovens','mulheres','homens','familia','evangelismo','diaconia','recepcao','comunicacao','intercessao'].includes(r.secao));
   const chaves = permitidos.map((r) => r.chave).join(',');
   const { dados: pendencias } = useDados<{ chave: string; titulo: string; total: number }[]>(chaves ? 'adm.pendencias.' + chaves : null, async () => {
     const lista = PENDENCIAS.filter((p) => chaves.split(',').includes(p.chave));
@@ -73,6 +74,7 @@ export default function PainelAdmin() {
       {ehPrincipal && <Link href="/admin/gestores" className="admin-acao destaque"><ShieldCheck size={21} /><span><b>Gerenciar acessos</b><small>Distribuir permissões</small></span><ArrowUpRight size={16} /></Link>}
       {(ehAdm || permitidos.some((r) => r.secao === 'radio') || tem('area:radio-config')) && <Link href="/admin/radio" className="admin-acao destaque"><Radio size={21} /><span><b>Central da Rádio</b><small>Programação e transmissão</small></span><ArrowUpRight size={16} /></Link>}
       {ehAdm && <Link href="/admin/indicadores" className="admin-acao"><Activity size={21} /><span><b>Indicadores</b><small>Visão geral da igreja</small></span><ArrowUpRight size={16} /></Link>}
+      {temRelatorios && <Link href="/admin/relatorios" className="admin-acao"><Activity size={21} /><span><b>Relatórios por área</b><small>Indicadores dos setores liberados</small></span><ArrowUpRight size={16} /></Link>}
       {ehAdm && <Link href="/admin/auditoria" className="admin-acao"><History size={21} /><span><b>Auditoria</b><small>Histórico administrativo</small></span><ArrowUpRight size={16} /></Link>}
       {(tem('area:voluntarios') || tem('cuidado')) && <Link href="/admin/voluntariado" className="admin-acao"><HandHeart size={21} /><span><b>Oportunidades</b><small>Inscrições de voluntários</small></span><ArrowUpRight size={16} /></Link>}
       {tem('area:perguntas') && <Link href="/admin/perguntas" className="admin-acao"><MessageCircle size={21} /><span><b>Perguntas</b><small>Revisar questões de estudos</small></span><ArrowUpRight size={16} /></Link>}
