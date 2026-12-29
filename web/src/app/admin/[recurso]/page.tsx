@@ -28,7 +28,7 @@ export default function PaginaRecurso() {
     async () => (await supabase().from('ibnm_social_projetos').select('id,titulo').order('titulo')).data?.map((p) => ({ id: p.id, nome: p.titulo })) || []);
 
   const { dados: assembleias } = useDados<Opcao[]>(['atas','presencas-assembleia','deliberacoes-assembleia'].includes(chave) ? 'adm.secretaria.assembleias-op' : null,
-    async () => (await supabase().from('ibnm_secretaria_assembleias').select('id,titulo').order('data', { ascending: false })).data || []);
+    async () => (await supabase().from('ibnm_secretaria_assembleias').select('id,titulo').order('data', { ascending: false })).data?.map((a) => ({ id: a.id, nome: a.titulo })) || []);
   const { dados: familias } = useDados<Opcao[]>(chave === 'familia-membros' ? 'adm.secretaria.familias-op' : null,
     async () => (await supabase().from('ibnm_secretaria_familias').select('id,nome').eq('ativa', true).order('nome')).data || []);
   const { dados: revistas } = useDados<Opcao[]>(chave === 'revistas-movimentacoes' ? 'adm.ebd.revistas-op' : null,
