@@ -26,6 +26,7 @@ export default function PaginaServir() {
   return (
     <div className="anim-entrar">
       <Cabecalho titulo="Quero servir" sub="Cada um exerça o dom que recebeu para servir os outros (1 Pedro 4:10)" />
+      <Link href="/voluntariado" className="btn btn-sec btn-bloco mb-4">Ver oportunidades de servir</Link>
       {feito ? <div className="cartao p-6 text-center"><div className="text-4xl">🙌</div><b className="display text-xl block mt-2">Que alegria!</b><p className="suave text-sm mt-1">Recebemos seu interesse. O líder da área vai falar com você em breve.</p><Link href="/" className="btn btn-sec mt-4">Voltar ao início</Link></div> : (
         <>
           <p className="rotulo mb-2 pl-1">Em que áreas você gostaria de servir?</p>

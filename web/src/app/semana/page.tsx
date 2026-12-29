@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/useApp';
 import { supabase } from '@/lib/supabase';
 import { dataCurta, deISO, hojeISO, horaCurta, proximaOcorrencia } from '@/lib/datas';
 import type { Evento } from '@/lib/tipos';
+import { Sync } from '@/components/semana/Sync';
 import { Cabecalho, Vazio } from '@/components/ui';
 
 const TAREFAS = [
@@ -51,7 +52,7 @@ export default function MinhaSemana() {
     <div className="semana-resumo">
       <div className="flex items-center gap-2"><CalendarDays size={20} /><span className="rotulo">Semana atual</span></div>
       <h2 className="display text-2xl mt-2">{semana && fim ? `${dataCurta(semana)} a ${dataCurta(hojeISO(fim))}` : 'Sua semana'}</h2>
-      <p className="suave text-sm mt-1">Suas escolhas ficam salvas neste aparelho.</p>
+      <p className="suave text-sm mt-1">Suas escolhas ficam salvas neste aparelho. Você pode ativar a sincronização abaixo.</p>
     </div>
     <section className="mt-6">
       <div className="flex items-center gap-2 mb-3"><ClipboardList size={20} className="text-acento" /><h2 className="titulo text-xl">Práticas da semana</h2><span className="chip ml-auto">{feitos}/{TAREFAS.length}</span></div>
@@ -76,6 +77,7 @@ export default function MinhaSemana() {
         </div>}
     </section>
     <Link href="/#atalhos" className="btn btn-sec btn-bloco mt-6"><BookOpen size={18} />Personalizar atalhos</Link>
+    <Sync />
     <span className="sr-only">{atalhos.length} atalhos selecionados</span>
   </div>;
 }

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, Bell, CalendarDays, Film, HeartHandshake, Users, Settings, Search, ShieldCheck, LayoutGrid, BookOpen, Radio, Wallet, Music, HandHeart, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, MessageCircle, Activity, History, GraduationCap, Bell, CalendarDays, Film, HeartHandshake, Users, Settings, Search, ShieldCheck, LayoutGrid, BookOpen, Radio, Wallet, Music, HandHeart, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useApp';
 import { useDados } from '@/hooks/useDados';
 import { supabase } from '@/lib/supabase';
@@ -59,6 +59,11 @@ export default function PainelAdmin() {
     <div className="admin-acoes">
       {ehPrincipal && <Link href="/admin/gestores" className="admin-acao destaque"><ShieldCheck size={21} /><span><b>Gerenciar acessos</b><small>Distribuir permissões</small></span><ArrowUpRight size={16} /></Link>}
       {(ehAdm || permitidos.some((r) => r.secao === 'radio') || tem('area:radio-config')) && <Link href="/admin/radio" className="admin-acao destaque"><Radio size={21} /><span><b>Central da Rádio</b><small>Programação e transmissão</small></span><ArrowUpRight size={16} /></Link>}
+      {ehAdm && <Link href="/admin/indicadores" className="admin-acao"><Activity size={21} /><span><b>Indicadores</b><small>Visão geral da igreja</small></span><ArrowUpRight size={16} /></Link>}
+      {ehAdm && <Link href="/admin/auditoria" className="admin-acao"><History size={21} /><span><b>Auditoria</b><small>Histórico administrativo</small></span><ArrowUpRight size={16} /></Link>}
+      {(tem('area:voluntarios') || tem('cuidado')) && <Link href="/admin/voluntariado" className="admin-acao"><HandHeart size={21} /><span><b>Oportunidades</b><small>Inscrições de voluntários</small></span><ArrowUpRight size={16} /></Link>}
+      {tem('area:perguntas') && <Link href="/admin/perguntas" className="admin-acao"><MessageCircle size={21} /><span><b>Perguntas</b><small>Revisar questões de estudos</small></span><ArrowUpRight size={16} /></Link>}
+      {tem('ebd') && <Link href="/admin/ebd" className="admin-acao"><GraduationCap size={21} /><span><b>Escola Bíblica</b><small>Salas e chamada</small></span><ArrowUpRight size={16} /></Link>}
       {ehAdm && <Link href="/admin/igreja" className="admin-acao"><Settings size={21} /><span><b>Dados da igreja</b><small>Configurações gerais</small></span><ArrowUpRight size={16} /></Link>}
       {(ehAdm || permitidos.some((r) => r.chave === 'notificacoes')) && <Link href="/admin/push" className="admin-acao"><Bell size={21} /><span><b>Notificações</b><small>Enviar comunicados</small></span><ArrowUpRight size={16} /></Link>}
       <Link href="/mais" className="admin-acao"><Film size={21} /><span><b>Explorar o app</b><small>Telas para membros</small></span><ArrowUpRight size={16} /></Link>

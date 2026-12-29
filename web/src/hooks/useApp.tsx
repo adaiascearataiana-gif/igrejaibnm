@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { CONFIG_PADRAO, type ConfigIgreja } from '@/lib/config';
 import { cacheGuardar, cachePegar, limparCacheAdministrativo, supabase } from '@/lib/supabase';
 import type { Perfil } from '@/lib/tipos';
+import { iniciarSync } from '@/lib/sincronizacao-espaco';
 
 /* ---------------- TEMA ---------------- */
 export type Tema = 'claro' | 'escuro' | 'auto';
@@ -125,6 +126,11 @@ export function Provedores({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [recarregarPerfil]);
+
+  useEffect(() => {
+    if (!pronto) return;
+    return iniciarSync(sessao?.user.id || null);
+  }, [pronto, sessao?.user.id]);
 
   const sair = useCallback(async () => { await supabase().auth.signOut(); setPerfil(null); setSecoes([]); setPrincipal(false); cacheGuardar('perfil', null); }, []);
 

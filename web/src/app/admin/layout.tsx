@@ -19,7 +19,10 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
   const parte = caminho.split('/')[2] || '';
   const permitido = parte === 'radio' ? ['radio-config','radio-musicas','radio-playlists','radio-grade','radio-pedidos'].some((r) => tem('area:' + r))
     : parte === 'gestores' ? ehPrincipal
-    : parte === 'igreja' ? ehAdm
+    : ['igreja','auditoria','indicadores'].includes(parte) ? ehAdm
+    : parte === 'perguntas' ? tem('area:perguntas')
+    : parte === 'ebd' ? tem('ebd')
+    : parte === 'voluntariado' ? tem('area:voluntarios') || tem('cuidado')
     : parte === 'push' ? secao('push')
     : parte === 'cuidado' ? secao('cuidado')
     : especial[parte] ? pode(...especial[parte])

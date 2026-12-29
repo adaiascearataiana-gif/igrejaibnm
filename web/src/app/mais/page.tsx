@@ -7,7 +7,7 @@ import { Avatar, ItemLista, Folha, Botao } from '@/components/ui';
 import { CFG } from '@/lib/config';
 
 const GRUPOS: { titulo: string; itens: [string, string, string, string?][] }[] = [
-  { titulo: 'Palavra e crescimento', itens: [['/devocional', '🌅', 'Devocional', 'Uma palavra para cada dia'], ['/biblia', '📖', 'Bíblia', 'ARA · leitura offline · ouvir'], ['/biblia/planos', '📚', 'Planos de leitura'], ['/notas', '📝', 'Notas do culto', 'Acompanhe a mensagem'], ['/cursos', '🎓', 'Cursos e trilhas', 'Com certificado'], ['/jornada', '🔥', 'Minha jornada', 'Sequência e conquistas'], ['/palavra', '✍️', 'Palavra pastoral', 'Para membros'], ['/midia', '🎙️', 'Mensagens e mídia']] },
+  { titulo: 'Palavra e crescimento', itens: [['/devocional', '🌅', 'Devocional', 'Uma palavra para cada dia'], ['/biblia', '📖', 'Bíblia', 'ARA · leitura offline · ouvir'], ['/biblia/planos', '📚', 'Planos de leitura'], ['/notas', '📝', 'Notas do culto', 'Acompanhe a mensagem'], ['/perguntas', '💬', 'Perguntas para estudos'], ['/ebd', '📘', 'Escola Bíblica', 'Salas e encontros'], ['/cursos', '🎓', 'Cursos e trilhas', 'Com certificado'], ['/jornada', '🔥', 'Minha jornada', 'Sequência e conquistas'], ['/palavra', '✍️', 'Palavra pastoral', 'Para membros'], ['/midia', '🎙️', 'Mensagens e mídia']] },
   { titulo: 'Comunidade e cuidado', itens: [['/oracao', '🙏', 'Oração', 'Mural e meus pedidos'], ['/pastor', '💬', 'Fale com o pastor', 'Mensagem sigilosa ou agendar conversa'], ['/cuidado', '💚', 'Como você está?', 'Cuidado pastoral'], ['/servir', '🙌', 'Quero servir', 'Voluntariado'], ['/diretorio', '📒', 'Diretório de membros'], ['/grupos', '👥', 'Grupos e ministérios', 'Com mural de recados'], ['/testemunhos', '✨', 'Testemunhos'], ['/galeria', '📸', 'Galeria de fotos'], ['/enquetes', '📊', 'Enquetes'], ['/aovivo', '🔴', 'Ao vivo']] },
   { titulo: 'Minha vida na igreja', itens: [['/escalas', '🗓️', 'Minhas escalas'], ['/louvor', '🎵', 'Repertório de louvor'], ['/inscricoes', '📝', 'Minhas inscrições'], ['/checkin', '✅', 'Registrar presença'], ['/carteirinha', '🪪', 'Carteirinha digital'], ['/minhasofertas', '💝', 'Minhas ofertas']] },
   { titulo: 'Igreja', itens: [['/agenda', '📅', 'Agenda'], ['/avisos', '📌', 'Avisos'], ['/campanhas', '🎯', 'Campanhas'], ['/transparencia', '📊', 'Transparência'], ['/igreja', '⛪', 'Nossa igreja', 'Horários, endereço e contato'], ['/visitante', '👋', 'Sou visitante']] },
@@ -16,7 +16,7 @@ const GRUPOS: { titulo: string; itens: [string, string, string, string?][] }[] =
 
 const ICONES: Record<string, LucideIcon> = {
   '/devocional': Sparkles, '/biblia': BookOpen, '/biblia/planos': BookOpen, '/notas': Type,
-  '/cursos': GraduationCap, '/jornada': Sparkles, '/palavra': BookOpen, '/midia': Mic,
+  '/ebd': BookOpen, '/cursos': GraduationCap, '/jornada': Sparkles, '/palavra': BookOpen, '/midia': Mic,
   '/oracao': HeartHandshake, '/pastor': HeartHandshake, '/cuidado': HeartHandshake, '/servir': HeartHandshake,
   '/diretorio': Users, '/grupos': Users, '/testemunhos': Sparkles, '/galeria': Compass, '/enquetes': Users,
   '/aovivo': Mic, '/escalas': CalendarDays, '/louvor': Mic, '/inscricoes': CalendarDays,

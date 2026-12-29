@@ -9,7 +9,7 @@ import { Avatar, Cabecalho, Esqueleto, Vazio } from '@/components/ui';
 type Secao = { id: string; chave: string; nome: string; descricao: string; tipo: string; ordem: number };
 type Pessoa = { id: string; nome: string; email: string; foto_url: string; is_adm: boolean };
 type Acesso = { secao_id: string; user_id: string };
-const grupo = (chave: string) => chave === 'push' ? 'push' : chave === 'area:radio-config' ? 'radio' : RECURSOS.find((r) => 'area:' + r.chave === chave)?.secao || 'outros';
+const grupo = (chave: string) => chave === 'area:perguntas' ? 'conteudo' : chave === 'ebd' ? 'conteudo' : chave === 'push' ? 'push' : chave === 'area:radio-config' ? 'radio' : RECURSOS.find((r) => 'area:' + r.chave === chave)?.secao || 'outros';
 
 export default function GestaoAcessos() {
   const { ehPrincipal } = useAuth(); const { toast } = useToast();
@@ -78,10 +78,10 @@ export default function GestaoAcessos() {
     finally { setSalvando(false); }
   };
   const grupos = useMemo(() => {
-    const itens = secoes.filter((s) => s.tipo === 'recurso' || s.chave === 'push');
+    const itens = secoes.filter((s) => s.tipo === 'recurso' || s.chave === 'push' || s.chave === 'ebd');
     return Object.entries(SECOES_INFO).map(([id, info]) => ({ id, nome: info.nome, itens: itens.filter((s) => grupo(s.chave) === id) })).filter((g) => g.itens.length);
   }, [secoes]);
-  const legadas = secoes.filter((s) => s.tipo !== 'recurso' && s.chave !== 'push' && atuais.includes(s.chave));
+  const legadas = secoes.filter((s) => s.tipo !== 'recurso' && s.chave !== 'push' && s.chave !== 'ebd' && atuais.includes(s.chave));
   const termo = consulta.trim();
   if (!ehPrincipal) return <Vazio titulo="Acesso reservado ao administrador principal" />;
   if (carregando) return <Esqueleto n={4} />;

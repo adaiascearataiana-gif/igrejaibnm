@@ -496,3 +496,17 @@ Depois das migrações 01 a 05, execute **06-permissoes-por-recurso.sql** e **07
 As telas públicas consultam a configuração e a programação a cada 60 segundos enquanto estão visíveis. A programação automática é carregada quando a pessoa abre a rádio ou começa a ouvir. O áudio precisa ter URL acessível e duração cadastrada. A transmissão externa requer uma URL HTTPS compatível com o navegador.
 
 O botão **Continuar com Google** é opcional e o login por e-mail continua disponível. Em Supabase Auth, habilite Google, configure o ID e o segredo do cliente Google e autorize o retorno `https://ibnm.vercel.app/entrar` em **URL Configuration → Redirect URLs**. No Google Cloud, o endereço de retorno autorizado é `https://whtbzermbyuxicswyvsy.supabase.co/auth/v1/callback` para este projeto. Configure também a origem do aplicativo no cliente Google. Consulte a [documentação do Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) para ambientes adicionais. Guarde o segredo somente na configuração do serviço de autenticação.
+
+## Versão 3.2 — gestão e participação
+
+A Central de gestão inclui indicadores agregados, auditoria de alterações, EBD, oportunidades de voluntariado e moderação de perguntas. O administrador principal pode conceder a área de perguntas e a EBD em Gerenciar acessos. O professor vinculado a uma matrícula ativa administra a chamada da própria sala. As perguntas são anônimas para leitores e moderadores.
+
+Em Minha semana, a sincronização de atalhos, eventos e práticas é opcional. Ao ativar em outro aparelho, a cópia da conta é carregada. Alterações concorrentes exigem escolher qual versão manter. Os lembretes opcionais aparecem na caixa do aplicativo até 24 horas antes de eventos salvos com horário definido. O agendamento verifica a cada 15 minutos no fuso da igreja.
+
+O voluntariado permite publicar oportunidades, receber inscrições e aprovar dentro do limite de vagas. A recepção solicita autorização antes de coletar contato. A biblioteca e a programação da rádio continuam configuráveis na Central da Rádio.
+
+### Banco e implantação
+
+Para uma instalação nova, execute os arquivos SQL em ordem numérica de 01 a 13. As migrações 08 e 11 usam a extensão pg_cron disponível no projeto Supabase. A estrutura EBD da migração 09 reaproveita tabelas existentes. As migrações usam apenas objetos IBNM e preservam o projeto compartilhado.
+
+A publicação nas lojas exige contas de desenvolvedor e configurações próprias de assinatura. A versão web continua instalável como aplicativo pelo navegador.

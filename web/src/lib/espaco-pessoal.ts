@@ -4,17 +4,21 @@ import { useSyncExternalStore } from 'react';
 import { hojeISO } from '@/lib/datas';
 
 const CHAVE = 'ibnm4.espaco-pessoal';
+const ATIVO = 'ibnm4.espaco.ativo';
 const EVENTO = 'ibnm4-espaco-atualizado';
 export const ATALHOS_PADRAO = ['biblia', 'devocional', 'agenda', 'oracao', 'midia', 'radio'];
 export type Espaco = { atalhos: string[]; eventos: string[]; tarefas: Record<string, boolean> };
 const INICIAL: Espaco = { atalhos: ATALHOS_PADRAO, eventos: [], tarefas: {} };
 const VAZIO = JSON.stringify(INICIAL);
 
+function chaveAtual() {
+  try { const id = localStorage.getItem(ATIVO); return id ? CHAVE + '.' + id : CHAVE; } catch { return CHAVE; }
+}
 function lerTexto() {
-  try { return localStorage.getItem(CHAVE) || VAZIO; } catch { return VAZIO; }
+  try { return localStorage.getItem(chaveAtual()) || VAZIO; } catch { return VAZIO; }
 }
 function assinar(callback: () => void) {
-  const externo = (e: StorageEvent) => { if (e.key === CHAVE || e.key === null) callback(); };
+  const externo = (e: StorageEvent) => { if (e.key?.startsWith(CHAVE) || e.key === ATIVO || e.key === null) callback(); };
   window.addEventListener('storage', externo);
   window.addEventListener(EVENTO, callback);
   return () => { window.removeEventListener('storage', externo); window.removeEventListener(EVENTO, callback); };
@@ -33,7 +37,7 @@ export function useEspacoPessoal() {
 }
 export function atualizarEspaco(alterar: (atual: Espaco) => Espaco) {
   const novo = alterar(decodificar(lerTexto()));
-  try { localStorage.setItem(CHAVE, JSON.stringify(novo)); window.dispatchEvent(new Event(EVENTO)); return true; }
+  try { localStorage.setItem(chaveAtual(), JSON.stringify(novo)); window.dispatchEvent(new Event(EVENTO)); return true; }
   catch { return false; }
 }
 export function alternarEvento(id: string) {
@@ -43,4 +47,21 @@ export function inicioSemana(hoje = new Date()) {
   const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return hojeISO(d);
+}
+
+export const lerEspaco = () => decodificar(lerTexto());
+export function selecionarEspaco(id: string | null) {
+  try { if (id) localStorage.setItem(ATIVO, id); else localStorage.removeItem(ATIVO); window.dispatchEvent(new Event(EVENTO)); } catch { /* armazenamento indisponível */ }
+}
+export function substituirEspaco(dados: Espaco) {
+  return atualizarEspaco(() => decodificar(JSON.stringify(dados)));
+}
+export const eventoEspaco = EVENTO;
+
+export function apagarEspacoLocal(id: string) {
+  try { localStorage.removeItem(CHAVE + '.' + id); } catch { /* armazenamento indisponível */ }
+}
+
+export function contaEspacoAtiva() {
+  try { return localStorage.getItem(ATIVO); } catch { return null; }
 }

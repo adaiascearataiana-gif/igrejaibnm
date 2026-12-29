@@ -2,7 +2,7 @@
    - Bíblia e ícones: cache primeiro (funcionam sem internet)
    - Páginas: rede primeiro, cai para o cache / tela offline
    - Push: mostra notificação e abre o link ao tocar */
-const VERSAO = 'ibnm4-v1';
+const VERSAO = 'ibnm4-v2';
 const ESTATICO = VERSAO + '-estatico';
 const PAGINAS = VERSAO + '-paginas';
 const PRE = ['/', '/offline', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/biblia/livros.json'];

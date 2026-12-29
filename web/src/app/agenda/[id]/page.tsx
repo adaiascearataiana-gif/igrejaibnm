@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MapPin, Clock, CalendarPlus, Share2, ExternalLink, Users } from 'lucide-react';
@@ -74,6 +75,7 @@ export default function PaginaEvento() {
           {e.inscricao_ate && !encerrado && <small className="suave text-xs block mt-2">Até {dataLonga(e.inscricao_ate)}</small>}
         </div>
       )}
+      <Link href={`/perguntas/${e.id}`} className="btn btn-sec btn-bloco mt-5">Perguntas sobre este evento</Link>
       <div className="flex flex-wrap gap-2 mt-6">
         <SalvarEvento id={e.id} />
         <button className="btn btn-sec flex-1" onClick={ics}><CalendarPlus size={18} />Lembrete</button>

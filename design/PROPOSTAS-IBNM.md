@@ -9,7 +9,7 @@
 - Catálogo pesquisável em Explorar, com recursos agrupados e ajustes de acessibilidade.
 - Estilos Tailwind processados pelo PostCSS e atualização da versão do cache do app.
 
-Os atalhos, eventos salvos e marcações da semana ficam no navegador ou aparelho. Eles não são sincronizados entre aparelhos e podem ser apagados ao limpar os dados do navegador. Os eventos são consultados no cadastro existente. Nenhuma tabela nova é necessária nesta etapa.
+Os atalhos, eventos salvos e marcações da semana ficam no aparelho por padrão. A versão 3.2 permite sincronização opcional com a conta e lembretes na caixa do aplicativo. Os eventos são consultados no cadastro existente.
 
 ## Referências consultadas
 
@@ -17,9 +17,11 @@ Os atalhos, eventos salvos e marcações da semana ficam no navegador ou aparelh
 - [Tithely](https://help.tithe.ly/hc/en-us/articles/41089298111383-Learn-More-About-Tithely-Custom-Church-App) descreve mural de oração, comunicação e transmissão.
 - [Pushpay](https://pushpay.com/product/mobile-app/) destaca inscrições, necessidades de voluntariado e gestão de grupos.
 
+A [ChMeetings](https://www.chmeetings.com/all-features/) também destaca inscrições, disponibilidade e prevenção de conflitos nas escalas.
+
 As referências serviram de inspiração para priorizar fluxos que já existem na IBNM.
 
-## Próximas propostas
+## Propostas e situação
 
 | Prioridade | Proposta | Dependências |
 | --- | --- | --- |
@@ -61,3 +63,5 @@ A Central de gestão usa a organização por recursos e permissões como referê
 ## Validação
 
 A compilação de produção e a verificação TypeScript foram concluídas. As regras da migração foram exercitadas em PostgreSQL local de teste com um esquema simulado, incluindo concessão, revogação, bloqueio de escrita em outro recurso e tentativa de autopromoção. A validação final com as políticas e dados reais deve ocorrer em homologação no Supabase.
+
+A versão 3.2 implementa sincronização opcional, lembretes, oportunidades de serviço, EBD, perguntas moderadas, auditoria e indicadores. A recepção solicita consentimento para contato. A grade da rádio tem prévia semanal e aviso de sobreposição.
