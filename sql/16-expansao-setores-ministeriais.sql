@@ -220,7 +220,7 @@ begin
 end $$;
 
 -- Atualiza automaticamente os campos de modificação.
-do $
+do $$
 declare t text;
 begin
  foreach t in array array[
@@ -231,7 +231,7 @@ begin
    execute format('drop trigger if exists ibnm_toque on public.%I',t);
    execute format('create trigger ibnm_toque before update on public.%I for each row execute function public.ibnm_toque()',t);
  end loop;
-end $;
+end $$;
 
 -- Auditoria: registra operações sem copiar conteúdo pessoal para os logs.
 do $$
