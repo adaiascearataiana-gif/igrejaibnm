@@ -179,10 +179,12 @@ create table if not exists public.ibnm_ministerios_atividades (
  atualizado_em timestamptz not null default now()
 );
 
+create index if not exists ibnm_social_atendimentos_projeto_idx on public.ibnm_social_atendimentos(projeto_id);
 create index if not exists ibnm_social_atendimentos_data_idx on public.ibnm_social_atendimentos(data_atendimento desc);
 create index if not exists ibnm_social_doacoes_item_idx on public.ibnm_social_doacoes(item);
 create index if not exists ibnm_patrimonio_bens_local_idx on public.ibnm_patrimonio_bens(localizacao);
 create index if not exists ibnm_patrimonio_mov_bem_idx on public.ibnm_patrimonio_movimentacoes(bem_id,data_movimentacao desc);
+create index if not exists ibnm_infantil_turmas_nome_idx on public.ibnm_infantil_turmas(nome);
 create index if not exists ibnm_infantil_criancas_turma_idx on public.ibnm_infantil_criancas(turma_id,ativo);
 create index if not exists ibnm_infantil_frequencia_data_idx on public.ibnm_infantil_frequencia(data_aula desc,turma_id);
 create index if not exists ibnm_ministerios_atividades_area_data_idx on public.ibnm_ministerios_atividades(area,data desc);
@@ -215,6 +217,20 @@ begin
    end if;
  end loop;
 end $$;
+
+-- Atualiza automaticamente os campos de modificação.
+do $
+declare t text;
+begin
+ foreach t in array array[
+  'ibnm_social_projetos','ibnm_social_atendimentos','ibnm_social_doacoes',
+  'ibnm_patrimonio_bens','ibnm_infantil_turmas','ibnm_infantil_criancas',
+  'ibnm_ministerios_atividades'
+ ] loop
+   execute format('drop trigger if exists ibnm_toque on public.%I',t);
+   execute format('create trigger ibnm_toque before update on public.%I for each row execute function public.ibnm_toque()',t);
+ end loop;
+end $;
 
 -- Auditoria: registra operações sem copiar conteúdo pessoal para os logs.
 do $$
