@@ -11,12 +11,22 @@ import { usePodeRecurso } from '@/components/admin/permissao';
 const ICONES: Record<string, LucideIcon> = {
   conteudo: BookOpen, cuidado: HeartHandshake, comunidade: Users, ministerios: Music,
   secretaria: CalendarDays, financeiro: Wallet, radio: Radio, push: Bell,
+  social: HeartHandshake, patrimonio: ShieldCheck, infantil: GraduationCap,
+  missoes: HandHeart, jovens: Users, mulheres: HeartHandshake, homens: Users,
+  familia: Users, evangelismo: MessageCircle, diaconia: HandHeart, recepcao: Users,
+  comunicacao: Film, intercessao: HeartHandshake,
 };
 const NOMES_RECURSOS: Record<string, string> = {
   devocionais: 'Devocionais', albuns: 'Álbuns', eventos: 'Eventos', avisos: 'Avisos',
   escalas: 'Escalas', pessoas: 'Visitantes', membros: 'Membros', inscricoes: 'Inscrições',
   ofertas: 'Ofertas', campanhas: 'Campanhas', transparencia: 'Prestações de contas',
   oracoes: 'Pedidos de oração', enquetes: 'Enquetes', grupos: 'Grupos',
+  'social-projetos': 'Projetos sociais', 'social-atendimentos': 'Atendimentos sociais', 'social-doacoes': 'Doações e distribuição',
+  'patrimonio-bens': 'Bens e equipamentos', 'patrimonio-movimentacoes': 'Movimentações patrimoniais',
+  'infantil-turmas': 'Turmas infantis', 'infantil-criancas': 'Cadastro infantil', 'infantil-frequencia': 'Frequência infantil', 'infantil-autorizacoes': 'Autorizações infantis',
+  missoes: 'Missões', jovens: 'Ministério de Jovens', mulheres: 'Ministério de Mulheres', homens: 'Ministério de Homens',
+  familia: 'Famílias', evangelismo: 'Evangelismo', diaconia: 'Diaconia', recepcao: 'Recepção e Acolhimento',
+  comunicacao: 'Comunicação', intercessao: 'Intercessão',
   notificacoes: 'Notificações enviadas',
 };
 const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
