@@ -264,3 +264,28 @@ Consulta ao catálogo PostgreSQL encontrou 104 tabelas com RLS habilitada. Em 92
 - Migrações 16–19 continuam pendentes no Supabase; não foram executadas.
 - Bloqueios prioritários: exposição de `ibnm_ebd_resumo()` para anônimo; GRANTs de TRUNCATE em tabelas com RLS; isolamento de `ibnm_louvor`/`ibnm_setlists`; escopo agregado de `ibnm_dashboard()`; decisão sobre `ibnm_documentos`; testes reais de autorização por perfil.
 - Nenhuma correção de banco foi aplicada. O avanço desta auditoria não autoriza merge, deploy ou alteração do MM IBNM.
+
+
+## 14. Verificação dos consumidores e políticas da EBD (30/12/2026)
+
+Revisão adicional do frontend e do catálogo Supabase, em modo somente leitura.
+
+### 14.1 RPCs e consumidores localizados
+
+- `ibnm_ebd_resumo()` é `SECURITY DEFINER`, aceita `EXECUTE` de `anon` e retorna sala ativa, quantidade de alunos ativos e nomes dos professores ativos. A consulta não faz verificação de autenticação; `ibnm_tem_secao('ebd')` apenas amplia a consulta para salas inativas de quem tem permissão.
+- Não foi encontrado consumidor de `ibnm_ebd_resumo()` no conjunto de páginas e bibliotecas frontend revisado. A tela pública da EBD consulta diretamente `ibnm_ebd_salas` com filtro `ativo=true` e matrículas do usuário autenticado; a tela de sala usa `ibnm_ebd_gestor` e `ibnm_ebd_buscar_perfis`. Portanto, não há justificativa identificada no frontend atual para a RPC de resumo permanecer pública. Confirmar consumidores externos/legados antes de alterar o GRANT.
+- `ibnm_ebd_gestor(p_sala)` e `ibnm_ebd_professor(p_sala)` também aceitam EXECUTE de `anon`, mas retornam booleano derivado de `auth.uid()`; sem identidade autenticada, a verificação de professor não encontra vínculo. Ainda assim, restringir RPCs a authenticated é a opção de menor exposição se não houver consumidor público.
+- `ibnm_ebd_buscar_perfis(p_busca)` não permite EXECUTE anônimo e exige `ibnm_tem_secao('ebd')`, limitando a busca a 15 resultados e a nomes de perfis.
+
+### 14.2 Políticas RLS da EBD
+
+- As quatro tabelas `ibnm_ebd_salas`, `ibnm_ebd_matriculas`, `ibnm_ebd_aulas` e `ibnm_ebd_presencas` têm RLS habilitada, mas FORCE RLS desabilitado.
+- Salas: leitura por `anon` e `authenticated` de salas ativas; gestão por `authenticated` com `ibnm_tem_secao('ebd')`.
+- Matrículas: leitura pelo próprio titular (`user_id = auth.uid()`) ou gestor; gestão por professor/gestor conforme `ibnm_ebd_gestor`.
+- Aulas: leitura por gestor ou membro da sala; escrita por gestor.
+- Presenças: leitura pelo titular da matrícula ou gestor; escrita por gestor de aula e vínculo na mesma sala.
+- A tela de administração de indicadores chama `ibnm_indicadores_gerais()`, que é `SECURITY DEFINER`, não aceita EXECUTE anônimo e exige `ibnm_is_adm()`. Não é o mesmo RPC amplo `ibnm_dashboard()`.
+
+### 14.3 Conclusão operacional
+
+O achado da RPC `ibnm_ebd_resumo()` permanece como exposição de dados de professores a anônimos, sem consumidor frontend identificado. Não alterei GRANTs ou policies; confirmar se existe consumidor legado externo e, em seguida, preparar correção pontual com teste de regressão. A leitura pública de salas ativas é uma política separada e deve ser avaliada conforme o conteúdo público que a igreja deseja divulgar.
