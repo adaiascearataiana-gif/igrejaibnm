@@ -149,3 +149,40 @@ Antes de habilitar anexos confidenciais da Secretaria, criar uma proposta isolad
 - [ ] Validar restauração de anexos e consistência entre metadados e objetos.
 
 **Limites mantidos:** nenhuma migration aplicada; nenhum bucket, objeto, política, dado, Auth ou recurso do MM IBNM alterado; nenhum merge ou deploy de produção.
+
+
+## Inventário complementar de consumidores de upload — 30/12/2026
+
+A revisão percorreu os componentes administrativos e páginas de detalhe identificados no tree da branch, além do catálogo de recursos.
+
+### Pontos de envio encontrados
+
+- `web/src/app/admin/album/[id]/page.tsx`: envia fotos de álbuns para `igreja-publico` no prefixo `albuns/<id>` e grava a URL em `ibnm_fotos`. É conteúdo de álbum/publicação; o bucket é público.
+- `web/src/app/admin/radio/page.tsx`: capa enviada por `Upload` com bucket `radio`, público e compartilhado com o MM IBNM.
+- `web/src/lib/admin-recursos.ts`: campos de imagem para conteúdo de publicação (palavras, avisos, eventos, sermões, cursos, testemunhos, grupos, álbuns e campanhas) usam o componente genérico; os campos de áudio de sermões usam o mesmo componente. Os destinos sem bucket explícito herdam `igreja-publico`.
+- O PDF de transparência e material de curso usam o tipo `arquivo` no componente genérico e permanecem em bucket público. São publicações, não documentos de acesso restrito.
+- Não foi encontrado uso do componente `Upload` para visitação, registros infantis, diaconia, documentos oficiais, protocolo ou Conselho Fiscal. Esses registros mantêm campos texto/URL.
+
+A varredura das páginas administrativas não encontrou outros consumidores diretos de `enviarArquivo()` ou `storage.from()` além do envio de fotos de álbuns; a capa da Rádio é o outro uso direto do componente `Upload` fora do catálogo CRUD. Esta conclusão é limitada ao código-fonte rastreado na branch e deve ser repetida se novos arquivos/consumidores forem adicionados.
+
+### Comparação de `ibnm_documentos` com o novo catálogo
+
+Consulta somente leitura ao banco compartilhado em 30/12/2026:
+
+- `ibnm_documentos` existe, RLS habilitada, uma política permissiva `ibnm_documentos_adm` para `authenticated` em todas as operações, condicionada por `ibnm_tem_secao('secretaria')`.
+- A tabela contém `id`, `tipo`, `nome`, `dados` (JSONB), `texto`, `criado_por` e `criado_em`; contagem atual observada: 0 linhas.
+- `ibnm_secretaria_documentos_emitidos` e `ibnm_secretaria_protocolos` ainda não existem no banco porque a migration 17 continua pendente.
+- O novo catálogo é semanticamente mais específico: emissão com numeração, destinatário, datas, conteúdo, URL de arquivo, estado e cancelamento; protocolo registra movimento, origem/destino, assunto, responsável, prazo e estado.
+- A semelhança de finalidade geral não prova equivalência estrutural nem ausência de consumidores legados. Como a tabela antiga está vazia, isso reduz o risco de migração de linhas, mas não substitui auditoria de consultas, RPCs, frontend legado, integrações e grants.
+
+**Decisão segura:** não renomear, apagar, migrar, reutilizar nem criar compatibilidade automática nesta etapa. Antes de escolher coexistência ou substituição, mapear todos os consumidores da tabela antiga e comparar os formulários/documentos legados com os novos requisitos de emissão e protocolo.
+
+### Próximas tarefas técnicas
+
+1. Rastrear referências de `ibnm_documentos` em todo o histórico e nas pastas `legado/`, `web/` e funções Supabase.
+2. Confirmar grants e comportamento da política antiga com perfis de teste; não inferir autorização completa só pela policy.
+3. Projetar uma migration futura para metadados de anexos privados e uma API/RPC autenticada para upload/download, sem gravar URL pública.
+4. Separar anexos de documentos emitidos: emissão imutável, versão/retificação e trilha de auditoria.
+5. Manter migrations 16–19 pendentes até aprovação, backup, testes e coordenação com MM IBNM.
+
+**Estado desta revisão:** apenas leitura do banco e do código. Nenhuma migration, tabela, policy, bucket, arquivo ou dado foi alterado.
