@@ -47,3 +47,14 @@ Foi localizado, no commit histórico `a7b424eacbba5c4fd905c371b36d7e93a34ac8ba`,
 Esse arquivo **não pode ser tratado como a migration 03 exigida pela migration 20 atual**: a migration 20 depende de `ibnm_e_principal()`, muda deliberadamente a regra de administrador global e precisa da migration 06 correspondente ao modelo atual. A migration 03-v2 histórica não define `ibnm_e_principal()` e tem contratos de segurança diferentes. Ela serve como evidência histórica, não como substituta.
 
 A busca no histórico e no conteúdo indexado não encontrou a migration 06 nem a migration 03 atual correspondente. O teste de banco permanece bloqueado até obter os arquivos exatos do conjunto atual.
+
+
+## Conferência direta na branch do PR — 30/12/2026
+
+A conferência foi repetida diretamente na branch `feat/secretaria-igreja-completa`:
+
+- O caminho `sql/03-v2.sql` existe nessa branch (blob `791c25220e58fe0b3e5edb7c5c0e4da55b8bee61`, 49.399 caracteres). O conteúdo cria `ibnm_tem_secao` e `ibnm_minhas_secoes`, mas **não define `ibnm_e_principal()`**. O cabeçalho ainda declara dependência de `01-base.sql` e o arquivo contém regras administrativas legadas. Portanto, sua presença na branch não resolve a dependência da migration 20 atual.
+- O caminho `sql/06-v2.sql` não existe nessa branch (consulta direta retornou 404).
+- A busca no código padrão do GitHub por `ibnm_e_principal` não retornou arquivo correspondente; essa busca não cobre branches, então não é prova de inexistência em todo o histórico.
+
+**Conclusão operacional:** não criar um arquivo 06 presumido, não adaptar o 03-v2 legado por aproximação e não executar a migration 20. O bloqueio é reproduzível e permanece até recuperar os scripts canônicos corretos.
