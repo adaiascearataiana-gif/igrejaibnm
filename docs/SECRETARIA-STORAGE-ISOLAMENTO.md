@@ -186,3 +186,20 @@ Consulta somente leitura ao banco compartilhado em 30/12/2026:
 5. Manter migrations 16–19 pendentes até aprovação, backup, testes e coordenação com MM IBNM.
 
 **Estado desta revisão:** apenas leitura do banco e do código. Nenhuma migration, tabela, policy, bucket, arquivo ou dado foi alterado.
+
+
+### Consumidor legado confirmado de `ibnm_documentos`
+
+Uma leitura adicional de `legado/js/admin-extra.js` encontrou a função `abaDocumentos(corpo)`, que mantém CRUD ativo sobre `ibnm_documentos` e emite certificados de batismo, apresentação de criança e declarações de membro. A função usa `DB.Tabela` para listar/salvar e `imprimirDocumento()` para gerar a impressão no navegador.
+
+Esse achado confirma que a tabela antiga não é apenas resíduo de banco: há uma tela administrativa legada que depende dela. A nova interface Next.js usa `ibnm_secretaria_documentos_emitidos` e `ibnm_secretaria_protocolos`, com finalidade e campos mais específicos. Mesmo com zero linhas na tabela antiga, não é seguro remover a tabela nem desativar o CRUD legado até determinar se o app legado continua acessível, como os usuários entram nele e se há links/deep links em uso.
+
+Plano adicional de compatibilidade:
+- Identificar o ponto de entrada/roteamento do painel legado e se a aba Documentos ainda é alcançável por usuários.
+- Comparar os três tipos documentais legados com os tipos e modelos da nova Secretaria, incluindo os dados JSONB `dados`.
+- Definir estratégia de transição: manter leitura histórica, migrar apenas após mapeamento e validação, ou manter coexistência documentada.
+- Não sincronizar automaticamente as tabelas nem fazer dual-write: isso poderia gerar duplicidade, numeração divergente ou perda de integridade.
+
+### Cobertura de testes automatizados existente
+
+O workflow `.github/workflows/ibnm-ci.yml` executa `npm ci`, `npm run lint` e `npm run build`. O `web/package.json` não declara script de testes nem framework de testes. Portanto, CI verde confirma lint/build, mas não executa testes automatizados de regras de acesso, CRUD, formulários, upload/Storage ou fluxos documentais. Essa cobertura precisa ser construída antes da homologação final.
