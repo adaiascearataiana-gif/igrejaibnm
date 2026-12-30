@@ -235,7 +235,7 @@ begin
 end $$;
 
 -- Atualiza automaticamente o timestamp em todas as tabelas que o possuem.
-do $
+do $$
 declare t text;
 begin
  foreach t in array array[
@@ -247,7 +247,7 @@ begin
   execute format('drop trigger if exists ibnm_toque on public.%I',t);
   execute format('create trigger ibnm_toque before update on public.%I for each row execute function public.ibnm_toque()',t);
  end loop;
-end $;
+end $$;
 
 -- Auditoria sem replicar o conteúdo dos registros no log.
 do $$
