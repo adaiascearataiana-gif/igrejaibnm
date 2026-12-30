@@ -234,6 +234,21 @@ begin
   with check (public.ibnm_tem_secao('area:'||area));
 end $$;
 
+-- Atualiza automaticamente o timestamp em todas as tabelas que o possuem.
+do $
+declare t text;
+begin
+ foreach t in array array[
+  'ibnm_recepcao_visitantes','ibnm_recepcao_escalas','ibnm_visitacoes',
+  'ibnm_diaconia_escalas','ibnm_diaconia_atendimentos',
+  'ibnm_fiscal_prestacoes','ibnm_fiscal_pareceres',
+  'ibnm_ministerios_gestao','ibnm_ministerios_diretoria_membros'
+ ] loop
+  execute format('drop trigger if exists ibnm_toque on public.%I',t);
+  execute format('create trigger ibnm_toque before update on public.%I for each row execute function public.ibnm_toque()',t);
+ end loop;
+end $;
+
 -- Auditoria sem replicar o conteúdo dos registros no log.
 do $$
 declare t text;
