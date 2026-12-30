@@ -125,7 +125,7 @@ export function Formulario({ campos, valor, aoMudar, chave }: { campos: CampoDef
     const carregar = async () => {
       const resultados = await Promise.all(fontes.map(async (c) => {
         const fonte = c.fonte!;
-        let consulta = supabase().from(fonte.tabela).select(`${fonte.valor},${fonte.rotulo}`);
+        let consulta = supabase().from(fonte.tabela).select('*');
         for (const [campo, filtro] of Object.entries(fonte.filtros || {})) consulta = consulta.eq(campo, filtro);
         const { data, error } = await consulta.order(fonte.ordem || fonte.rotulo, { ascending: true }).limit(500);
         if (error) return [c.k, []] as const;
