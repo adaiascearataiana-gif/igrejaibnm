@@ -102,3 +102,63 @@ A verificação inicial confirmou que a migração 16 ainda não havia sido apli
 - A função nova `ibnm_secretaria_indicadores()` foi desenhada como `SECURITY INVOKER`, com execução apenas para `authenticated`, para herdar a RLS das tabelas e não ampliar acesso.
 
 **Próxima ação de segurança:** mapear as 39 RPCs invocáveis aos pontos de chamada do app, confirmar quais precisam de acesso anônimo e criar migrações corretivas pontuais somente após teste de regressão. Nenhuma política, privilégio ou função do Supabase foi alterada nesta auditoria.
+
+
+
+## 11. Auditoria de autorização por área e dados sensíveis (30/12/2026)
+
+Esta atualização foi feita por leitura estática da branch `feat/secretaria-igreja-completa` e consultas Supabase somente leitura. As migrations 16–19 continuam pendentes no banco compartilhado; portanto, as políticas abaixo foram avaliadas no SQL versionado, não exercitadas em tabelas implantadas.
+
+### 11.1 O que o SQL efetivamente protege
+
+- Migration 16 habilita RLS, revoga privilégios de `anon` e `authenticated`, concede CRUD a `authenticated` e cria políticas por chave de área para Ação Social, Patrimônio, Infantil e atividades ministeriais.
+- Migration 19 aplica o mesmo padrão a Recepção, Visitação, Diaconia, Fiscal e conferências patrimoniais. As tabelas de diretoria/gestão filtram a área registrada na própria linha.
+- As políticas de escrita usam `USING` e `WITH CHECK`, impedindo que o usuário autorizado em uma área altere a linha para outra área sem autorização.
+- `ibnm_secretaria_indicadores()` é `SECURITY INVOKER`, sem execução concedida a `anon`; sua leitura depende das permissões/RLS do chamador.
+
+### 11.2 Limitação importante: delegação ainda é por área inteira
+
+O catálogo administrativo e as policies concedem o mesmo escopo de CRUD a todos os delegados de uma área. Exemplos confirmados:
+
+- Infantil: uma única chave cobre turmas, cadastro de crianças, frequência, responsáveis/telefones e autorizações.
+- Ação Social: uma única chave cobre projetos, doações e atendimentos com nome, telefone e descrição do apoio.
+- Diaconia: uma única chave cobre escalas e atendimentos com necessidade, prioridade e observações restritas.
+- Visitação: a chave própria cobre agenda, responsável, resumo e observações restritas.
+- Fiscal: a chave própria cobre prestações, valores, links de documentos e pareceres.
+
+Isso é isolamento entre áreas, mas ainda não é autorização granular por função nem por operação. Não se deve considerar os dados infantis ou os atendimentos como compartimentados entre coordenadores, professores, auxiliares e equipes até existir uma matriz explícita e policies/RPCs que a imponham no banco.
+
+### 11.3 Documentos fiscais e armazenamento
+
+Os formulários fiscais versionados recebem `documentos_url` e `documento_url` como texto/link. Não há, nesses recursos, comprovação de upload para bucket privado nem de autorização por documento. Links externos ou públicos podem contornar a proteção da linha RLS. Antes de homologar, definir armazenamento privado, metadados, política de leitura por área/registro e URLs assinadas de curta duração. Não alterar buckets compartilhados do MM IBNM nesta etapa.
+
+### 11.4 Divergência de autorização em RPC preexistente
+
+A função `ibnm_sem_atividade(integer)` retorna nome, telefone, foto e última atividade quando o chamador possui `cuidado` **ou** `secretaria`. A rota administrativa `/admin/cuidado` é protegida por `cuidado`. Portanto, a RPC oferece um caminho de leitura mais amplo que a tela para quem possui apenas Secretaria. O comportamento foi identificado no SQL existente; não foi modificado porque é função histórica do banco compartilhado e a decisão de negócio (se Secretaria pode consultar esses dados) precisa ser confirmada.
+
+### 11.5 Matriz mínima exigida antes de homologação
+
+Definir por área e perfil as operações independentes:
+
+| Área | Perfis que precisam ser definidos | Operações a separar |
+|---|---|---|
+| Infantil | Coordenação, professor, auxiliar, recepção/retirada | Ver turma, ver dados de responsáveis, registrar frequência, consultar autorizações, registrar entrega/retirada |
+| Ação Social | Coordenação, triagem, atendimento, estoque | Ver projetos, registrar atendimento, ver contatos, registrar doações, consultar histórico |
+| Diaconia | Coordenação, escala, equipe de atendimento | Ver escala, assumir atendimento, ver necessidade, atualizar encaminhamento, consultar observação restrita |
+| Visitação | Coordenação, visitante/equipe designada | Criar solicitação, ver agenda própria/equipe, atribuir responsável, registrar retorno, consultar observação restrita |
+| Fiscal | Conselho, relator, secretário de apoio | Ver prestação, anexar documento, elaborar parecer, aprovar/assinar, exportar |
+
+Critérios técnicos para fechar a matriz:
+1. Cada ação sensível deve ser validada no banco (RLS ou RPC), não somente escondida na interface.
+2. Separar leitura de dados pessoais/observações, criação, edição, exclusão, aprovação e exportação.
+3. Quando aplicável, limitar registros à turma, equipe, visita ou atendimento atribuído ao usuário.
+4. Auditar mudanças de autorização, leitura/exportação de documentos sensíveis e decisões de aprovação.
+5. Testar acesso permitido e negado com sessões reais de ADM principal, delegado por área, delegado por função e usuário sem delegação, incluindo chamadas PostgREST/RPC diretas.
+6. Não adicionar papéis presumidos nem executar migrations até a matriz ser aprovada e o ambiente de homologação autorizado.
+
+### 11.6 Estado e limites desta atualização
+
+- Nenhuma alteração foi feita no Supabase, Storage, Auth ou MM IBNM.
+- Nenhuma migration foi aplicada.
+- Nenhum merge ou deploy de produção foi realizado.
+- A PR continua draft; lint/build/CI anteriores não substituem testes de RLS ou testes de autorização por perfil.
