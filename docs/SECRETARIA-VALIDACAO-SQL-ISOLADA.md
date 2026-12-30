@@ -38,3 +38,12 @@ A leitura direta das migrations 16, 17 e 20 confirma que o bootstrap isolado nã
 ## Evidência adicional de CI
 
 O CI web mais recente consultado para o HEAD desta branch concluiu com sucesso (instalação, lint e build). Ele não executa migrations nem o teste SQL; portanto, o status de homologação SQL continua **não validado**.
+
+
+## Recuperação de histórico — arquivo legado não equivalente
+
+Foi localizado, no commit histórico `a7b424eacbba5c4fd905c371b36d7e93a34ac8ba`, o arquivo `sql/03-v2.sql` (blob `68bc412b336b1ce28d41f6f0814aa9e1e9dcd521`). Ele cria `ibnm_secoes`, `ibnm_secao_adms`, `ibnm_tem_secao` e `ibnm_minhas_secoes`, mas declara depender de `sql/01-base.sql` e usa o modelo administrativo legado `ibnm_is_adm()`.
+
+Esse arquivo **não pode ser tratado como a migration 03 exigida pela migration 20 atual**: a migration 20 depende de `ibnm_e_principal()`, muda deliberadamente a regra de administrador global e precisa da migration 06 correspondente ao modelo atual. A migration 03-v2 histórica não define `ibnm_e_principal()` e tem contratos de segurança diferentes. Ela serve como evidência histórica, não como substituta.
+
+A busca no histórico e no conteúdo indexado não encontrou a migration 06 nem a migration 03 atual correspondente. O teste de banco permanece bloqueado até obter os arquivos exatos do conjunto atual.
