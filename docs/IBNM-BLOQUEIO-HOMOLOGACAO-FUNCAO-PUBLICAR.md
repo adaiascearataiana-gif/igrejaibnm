@@ -44,3 +44,19 @@ Depois disso, criar a função com `SECURITY DEFINER` ou `INVOKER` conforme a ne
 - Nenhuma tabela, policy, bucket ou objeto foi alterado.
 - Nenhum recurso do MM IBNM foi alterado.
 - A homologação permanece bloqueada até a regra ser recuperada ou aprovada.
+
+
+## Investigação histórica adicional — 30/12/2026
+
+Foram consultados o histórico Git e a migration no commit da versão 2.0 (a7b424eacbba5c4fd905c371b36d7e93a34ac8ba, de 14/12/2026), além da branch atual e da branch main.
+
+Resultado reproduzível:
+
+- sql/03-v2.sql já continha as policies ibnm_storage_publico_enviar e ibnm_storage_publico_trocar chamando public.ibnm_pode_publicar() no commit da versão 2.0.
+- No mesmo arquivo histórico, não foi encontrada definição CREATE FUNCTION ou CREATE OR REPLACE FUNCTION para ibnm_pode_publicar.
+- A versão atual da branch de homologação e a versão consultada em main também não contêm a definição.
+- A busca no código versionado acessível dos repositórios igrejaibnm e mmibnmapp, e a busca no histórico de commits pelo nome exato, não retornaram a implementação.
+
+O SQL histórico define ibnm_tem_secao(p_chave) e ibnm_minhas_secoes(), e descreve o modelo de áreas administráveis (incluindo conteudo, comunidade, ministerios, secretaria, financeiro, push e ebd). Isso documenta o modelo de autorização por área, mas não prova quais dessas áreas, se alguma, deveriam receber autorização de publicação geral no Storage. Portanto, não é base suficiente para substituir ibnm_pode_publicar().
+
+Conclusão: a origem da chamada foi localizada no histórico da versão 2.0, mas a definição original permanece ausente dos históricos consultados. O bloqueio continua até recuperar uma fonte autoritativa ou aprovar uma matriz explícita de publicação. Nenhuma policy, função, bucket ou objeto foi alterado.
