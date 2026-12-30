@@ -22,8 +22,22 @@ begin
      or v_minhas_secoes like '%ibnm_is_adm%' then
     raise exception 'Falha: ibnm_minhas_secoes ainda usa o administrador legado';
   end if;
+  -- Confirma que a migração também está ligada à tabela real de atas,
+  -- e não apenas que a função isolada funciona no teste temporário.
+  if not exists (
+    select 1
+    from pg_catalog.pg_trigger as t
+    where t.tgrelid = 'public.ibnm_secretaria_atas'::regclass
+      and t.tgname = 'ibnm_secretaria_ata_proteger'
+      and not t.tgisinternal
+      and t.tgenabled <> 'D'
+      and (t.tgtype & 31) = 31 -- BEFORE ROW INSERT OR UPDATE OR DELETE
+      and t.tgfoid = 'public.ibnm_secretaria_ata_proteger_aprovada()'::regprocedure
+  ) then
+    raise exception 'Falha: trigger de proteção não está ativo na tabela real de atas';
+  end if;
 end;
-$$;
+$;
 
 -- Exercita a função real do trigger numa tabela temporária com os campos
 -- consultados pela rotina. Não cria nem altera atas reais.
