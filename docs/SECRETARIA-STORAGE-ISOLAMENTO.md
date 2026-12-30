@@ -79,3 +79,73 @@ Não houve revogação em lote de EXECUTE. Disponibilidade anônima, isoladament
 Consulta adicional em 30/12/2026: as roles `anon` e `authenticated` possuem privilégio SQL `TRUNCATE` em 92 de 104 tabelas do schema `public`. RLS está habilitada em todas as tabelas encontradas nessa verificação, mas **RLS não protege contra TRUNCATE**. As duas roles têm `rolcanlogin=false`; a API REST/PostgREST não oferece TRUNCATE como operação CRUD comum, e não foi encontrada função `SECURITY DEFINER` em `public` com comando TRUNCATE no corpo. Portanto, foi identificado excesso de privilégio para hardening, não uma exploração via API demonstrada.
 
 As migrations 16–19 novas revogam todos os privilégios de `anon` e `authenticated` em suas tabelas antes de conceder somente CRUD a `authenticated`, o que evita repetir esse padrão nas tabelas novas. Não revogar em lote os privilégios legados do banco compartilhado: primeiro mapear consumidores, funções e dependências do MM IBNM, depois planejar ajuste coordenado e homologado.
+
+
+## Revisão adicional — documentos oficiais, anexos e uploads (30/12/2026)
+
+Esta revisão confrontou o código de upload, as telas de impressão, as migrations 17 e 19 e o catálogo real do Storage. A consulta ao Supabase foi somente leitura.
+
+### 1. Comportamento atual do componente de upload
+
+O arquivo `web/src/components/admin/Upload.tsx`:
+
+- usa `igreja-publico` como bucket padrão;
+- envia com `upsert: true`;
+- retorna `getPublicUrl()`, portanto grava uma URL pública no registro;
+- não aplica uma lista própria de tipos MIME/extensões permitidos nem limite de tamanho no componente;
+- o atributo `accept` é apenas uma orientação do seletor do navegador e não substitui validação no servidor/Storage;
+- o nome é montado a partir da pasta/chave recebida, horário e sufixo aleatório.
+
+Conclusão: este componente é apropriado apenas para materiais destinados à publicação e para buckets cujas políticas foram desenhadas para isso. Não deve ser usado para documentos fiscais, atas restritas, processos eclesiásticos, dados infantis, visitação ou diaconia.
+
+### 2. Estado real dos buckets na nova consulta
+
+| Bucket | Público | Limite configurado | Observação |
+|---|---:|---:|---|
+| `anexos` | Sim | Não informado | Há objeto legado em pasta financeira; classificação continua pendente |
+| `audios` | Sim | 20 MiB | Conteúdo de áudio |
+| `comprovantes` | Não | Não informado | Políticas próprias de proprietário/Financeiro |
+| `fotos` | Sim | Não informado | Políticas compartilhadas e restritivas |
+| `igreja` | Não | Não informado | Políticas atuais cobrem ADM, EBD autorizado e prefixo de comprovantes; não há autorização específica da Secretaria |
+| `igreja-publico` | Sim | Não informado | Leitura pública; usado pelo componente genérico |
+| `partituras` | Sim | Não informado | Recurso compartilhado com MM IBNM |
+| `radio` | Sim | 50 MiB | Recurso compartilhado com MM IBNM |
+
+Não foram criados buckets, alterados limites ou modificadas políticas.
+
+### 3. Lacuna confirmada no modelo documental
+
+- Migration 17 cria `ibnm_secretaria_documentos_emitidos.arquivo_url` e `ibnm_secretaria_protocolos.arquivo_url` como texto, sem mecanismo de upload privado associado.
+- Migration 19 mantém `documentos_url` / `documento_url` como campos de link nos registros fiscais e patrimoniais; não define fluxo privado de anexos por registro.
+- A tela de documento oficial e a tela de ata constroem uma prévia HTML e chamam `window.print()` no navegador. Não há geração de PDF no servidor, assinatura digital verificável, QR de validação nem trilha de download/visualização comprovada no código analisado.
+- A tabela preexistente `ibnm_documentos` não foi considerada substituta automática: a consulta ao schema mostrou que a tabela existe, mas não demonstrou uma estrutura de anexos compatível com o novo fluxo. Não duplicar nem reutilizar até comparar finalidade, RLS e consumidores.
+
+### 4. Risco adicional: upsert em Storage
+
+O upload genérico usa `upsert: true`. No Supabase Storage, substituir um objeto requer permissões compatíveis de INSERT, SELECT e UPDATE, além das políticas aplicáveis. O bucket privado `igreja` não apresentou política permissiva de UPDATE na auditoria anterior. Portanto, não se deve prometer substituição de arquivo nesse bucket sem desenhar e testar as policies corretas. Para documentos oficiais, a regra de negócio deve preferir versionamento imutável e novo anexo/retificação, não sobrescrever silenciosamente um documento emitido.
+
+### 5. Desenho técnico recomendado — ainda não implementado
+
+Antes de habilitar anexos confidenciais da Secretaria, criar uma proposta isolada e aditiva, com aprovação e homologação próprias:
+
+1. Definir bucket privado dedicado da Secretaria (ou prefixo segregado formalmente aprovado), sem reutilizar os buckets públicos nem os recursos do MM IBNM.
+2. Guardar apenas metadados e caminho interno no banco; não persistir URL pública.
+3. Nomear objetos com identificador não previsível do registro e versão, sem nome de pessoa, telefone, CPF ou assunto no caminho.
+4. Validar MIME real, extensão, tamanho e autorização no servidor; rejeitar formatos executáveis e arquivos não permitidos.
+5. Usar políticas Storage com autorização por ação e registro, compatíveis com a matriz granular aprovada. A RLS da linha do banco, isoladamente, não protege o objeto no Storage.
+6. Para leitura, gerar URL assinada de curta duração somente após validar a sessão e a permissão do registro; não expor URL permanente.
+7. Tornar documentos emitidos imutáveis: anexos versionados, cancelamento/retificação com justificativa e trilha de auditoria.
+8. Registrar quem anexou, substituiu/versionou, visualizou, baixou, aprovou ou cancelou; evitar registrar conteúdo sensível nos logs.
+9. Testar upload, leitura, substituição, exclusão e acesso direto por URL com ADM principal, delegado autorizado, delegado sem função, usuário sem acesso e anônimo.
+10. Planejar retenção, backup, restauração e descarte conforme política documental da igreja.
+
+### 6. Critérios de homologação ainda pendentes
+
+- [ ] Definir a classificação documental e os prazos de retenção.
+- [ ] Aprovar os perfis e operações que podem consultar, anexar, baixar, aprovar e cancelar cada classe documental.
+- [ ] Comparar `ibnm_documentos` com o novo catálogo de documentos emitidos/protocolos antes de decidir integração ou coexistência.
+- [ ] Projetar migration futura e políticas privadas sem tocar no banco compartilhado nesta etapa.
+- [ ] Implementar testes automatizados de autorização e Storage.
+- [ ] Validar restauração de anexos e consistência entre metadados e objetos.
+
+**Limites mantidos:** nenhuma migration aplicada; nenhum bucket, objeto, política, dado, Auth ou recurso do MM IBNM alterado; nenhum merge ou deploy de produção.
