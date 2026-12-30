@@ -112,3 +112,8 @@ O código de aplicação fornece contexto, mas não a regra completa:
 **Conclusão:** a semântica observável é “pode publicar/enviar conteúdo geral no bucket público”, com exceção separada para upload próprio de perfil/testemunho. Não é possível afirmar se a função deveria liberar apenas ADM principal, qualquer gestor de Conteúdo, administradores de outras áreas, ou uma combinação. A função não será criada por aproximação.
 
 **Fontes ainda necessárias:** migration/backup anterior ao arquivo atual, dump do schema em homologação que contenha a função, histórico Git fora das branches acessíveis, ou decisão explícita do responsável funcional sobre a matriz de cargos/áreas. O workflow descartável permanece intencionalmente bloqueado na migration 03 até essa definição.
+
+
+### Busca cruzada no MM IBNM
+
+Também foram inspecionados os repositórios conectados `adaiascearataiana-gif/mmibnmapp` e `adaiascearataiana-gif/mmibnm-partituras`. No primeiro, foram consultados `MMIBNM-SQL-completo.sql`, `SQL-PARA-RODAR-AGORA.sql`, `SQL_ATUALIZACAO_04-11.sql` e os módulos `seguranca.js`/ `papeis.js`; nenhum contém `ibnm_pode_publicar()`. O segundo não expõe arquivos SQL/JS/TS na árvore principal consultada. A busca cruzada não recuperou uma definição original e não autoriza inferir a regra por semelhança com o MM IBNM.
