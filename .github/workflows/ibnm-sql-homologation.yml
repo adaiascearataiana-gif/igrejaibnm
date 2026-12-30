@@ -50,7 +50,7 @@ jobs:
       - name: Bootstrap isolated Auth and Storage compatibility objects
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/homologation-bootstrap.sql
 
-      - name: Apply canonical migrations in order
+      - name: Apply base migrations 01–05
         shell: bash
         run: |
           set -euo pipefail
@@ -59,7 +59,30 @@ jobs:
             sql/02-radio.sql \
             sql/03-v2.sql \
             sql/04-v3-1-discipulado-cuidado.sql \
-            sql/05-v3-1-ajustes.sql \
+            sql/05-v3-1-ajustes.sql
+          do
+            echo "::group::Applying ${migration}"
+            psql -v ON_ERROR_STOP=1 -f "${migration}"
+            echo "::endgroup::"
+          done
+
+      - name: Seed first principal account before migration 06
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.ibnm_perfis (id, nome, email)
+          VALUES (
+            '00000000-0000-4000-8000-000000000123',
+            'Homologação SQL',
+            'homologation@example.invalid'
+          )
+          ON CONFLICT (id) DO NOTHING;
+          SQL
+
+      - name: Apply migrations 06–20
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in \
             sql/06-permissoes-por-recurso.sql \
             sql/07-radio-central.sql \
             sql/08-auditoria-sincronizacao.sql \
@@ -80,18 +103,6 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "${migration}"
             echo "::endgroup::"
           done
-
-      - name: Seed first principal account in disposable database
-        run: |
-          psql -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO public.ibnm_perfis (id, nome, email)
-          VALUES (
-            '00000000-0000-4000-8000-000000000123',
-            'Homologação SQL',
-            'homologation@example.invalid'
-          )
-          ON CONFLICT (id) DO NOTHING;
-          SQL
 
       - name: Run migration 20 authorization and approval regression test
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/20-hardening-autorizacao-e-aprovacao-atas.test.sql
