@@ -96,3 +96,19 @@ STATEMENT: create policy ibnm_storage_publico_enviar ...
 ### Verificação do histórico canônico de 03
 
 A leitura de `main` confirmou que `sql/03-v2.sql` tem o mesmo blob SHA `791c25220e58fe0b3e5edb7c5c0e4da55b8bee61` da branch do PR. O histórico do caminho retorna somente os commits de 14/12 e 25/12/2026; a versão atual contém a chamada a `ibnm_pode_publicar()` sem definição no próprio arquivo, em `01-base.sql` ou nos scripts 02–05 executados antes dela. Portanto, não há uma versão canônica alternativa recuperada no histórico atual desse caminho. A regra de autorização precisa ser reconstruída a partir de uma fonte de negócio/documentação confiável, não inferida pelo nome.
+
+
+### Investigação complementar de `ibnm_pode_publicar()` — 30/12/2026
+
+A busca foi ampliada para as branches `main`, `codex/ibnm-experiencia-comunidade` e branches históricas `arena/*`. Os arquivos disponíveis `sql/03-v2.sql` são iguais pelo blob SHA `791c25220e58fe0b3e5edb7c5c0e4da55b8bee61` na maioria das branches verificadas; uma versão histórica anterior tem SHA `68bc412b336b1ce28d41f6f0814aa9e1e9dcd521`, mas também contém a chamada sem definição. A busca do símbolo e a inspeção de `sql/01-base.sql` e `sql/02-radio.sql` a `sql/05-v3-1-ajustes.sql` não localizaram a implementação da função.
+
+O código de aplicação fornece contexto, mas não a regra completa:
+
+- `web/src/components/admin/Upload.tsx` usa o bucket público `igreja-publico` como padrão e aceita uma pasta informada pelo chamador.
+- `web/src/components/admin/permissao.ts` delega a autorização de telas por área/recurso, mas é código de interface e não pode substituir RLS.
+- `web/src/lib/admin-recursos.ts` associa uploads a recursos/áreas de conteúdo, porém não define uma regra única de publicação equivalente à função SQL ausente.
+- A policy da migration 03 combina a função com uma exceção de propriedade para caminhos `perfis/<uid>/` e `testemunhos/<uid>/`. Isso demonstra a intenção de permitir uploads próprios nesses prefixos e uma capacidade adicional de publicação geral, mas não identifica com segurança quais áreas/cargos recebem essa capacidade.
+
+**Conclusão:** a semântica observável é “pode publicar/enviar conteúdo geral no bucket público”, com exceção separada para upload próprio de perfil/testemunho. Não é possível afirmar se a função deveria liberar apenas ADM principal, qualquer gestor de Conteúdo, administradores de outras áreas, ou uma combinação. A função não será criada por aproximação.
+
+**Fontes ainda necessárias:** migration/backup anterior ao arquivo atual, dump do schema em homologação que contenha a função, histórico Git fora das branches acessíveis, ou decisão explícita do responsável funcional sobre a matriz de cargos/áreas. O workflow descartável permanece intencionalmente bloqueado na migration 03 até essa definição.
