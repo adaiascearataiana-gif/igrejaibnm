@@ -75,3 +75,19 @@ A hipótese de que a migration 06 estava ausente foi, portanto, corrigida: o arq
 O cabeçalho de 06 exige 01–05. A 03-v2 declara dependência de 01-base. A 20 requer as estruturas/funções de seção da 03, a função `ibnm_e_principal()` da 06 e a tabela/trigger de atas da 17. Logo, o conjunto de validação deve usar os scripts canônicos 01 a 20, em ordem, ou um fixture isolado comprovadamente equivalente; não basta executar somente 03, 06, 17 e 20.
 
 **Ainda não executado:** não há ambiente PostgreSQL/Supabase local disponível nesta sessão (psql, Docker e Supabase CLI não encontrados na inspeção anterior). O workflow atual também não executa SQL. A próxima etapa é provisionar um banco descartável com extensão e schema Auth simulados de forma fiel, aplicar a sequência completa e rodar o teste da 20. Nenhum script foi aplicado em Supabase real.
+
+
+## Primeira execução automatizada em PostgreSQL descartável — 30/12/2026
+
+Foi adicionado o workflow `.github/workflows/ibnm-sql-homologation.yml` e o fixture `sql/tests/homologation-bootstrap.sql`. O job usa um serviço PostgreSQL 16 efêmero no GitHub Actions, com schemas mínimos de compatibilidade `auth` e `storage`; não acessa Supabase real nem produção. A conta de homologação é criada antes da migration 01 e seu perfil principal é semeado entre as migrations 05 e 06.
+
+**Evidência da execução 52829787705:** bootstrap concluído; migrations 01 e 02 foram aplicadas; a migration 03 parou na criação da policy `ibnm_storage_publico_enviar`, pois referencia `public.ibnm_pode_publicar()`, função inexistente naquele ponto do encadeamento. A migration 03 não declara essa função entre suas definições e a migration 01 também não a define. O PostgreSQL retornou:
+
+```
+ERROR: function public.ibnm_pode_publicar() does not exist
+STATEMENT: create policy ibnm_storage_publico_enviar ...
+```
+
+**Correção de fixture confirmada:** a primeira tentativa havia parado antes, na coluna `storage.buckets.file_size_limit`; o fixture foi atualizado para refletir a coluna utilizada pela migration 02. Na execução seguinte, esse obstáculo foi superado e o bloqueio real da migration 03 foi exposto.
+
+**Bloqueio atual:** não inventar `ibnm_pode_publicar()` nem substituir por `ibnm_is_adm()`/outra permissão sem recuperar a regra de negócio pretendida. É necessário localizar sua definição canônica em histórico/artefato anterior ou obter decisão explícita sobre a semântica correta. Até isso ocorrer, migrations 03–20 e o teste da 20 permanecem não homologados. O workflow está preparado para repetir a sequência assim que o contrato for corrigido.
