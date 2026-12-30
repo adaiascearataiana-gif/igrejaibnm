@@ -27,7 +27,7 @@ create table if not exists public.ibnm_recepcao_visitantes (
  criado_por uuid references auth.users(id) on delete set null default auth.uid(),
  criado_em timestamptz not null default now(),
  atualizado_em timestamptz not null default now(),
- check (consentimento_contato or (telefone='' and email=''))
+ check (consentimento_contato or (btrim(telefone)='' and btrim(email)=''))
 );
 create table if not exists public.ibnm_recepcao_escalas (
  id uuid primary key default gen_random_uuid(),
