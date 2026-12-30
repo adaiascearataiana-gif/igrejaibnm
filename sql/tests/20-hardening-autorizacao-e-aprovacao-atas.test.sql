@@ -43,7 +43,10 @@ declare
   v_rejeitou boolean := false;
   v_id integer;
   v_aprovada_em timestamptz;
+  v_aprovada_por uuid;
+  v_actor uuid := '00000000-0000-4000-8000-000000000123';
 begin
+  perform pg_catalog.set_config('request.jwt.claim.sub', v_actor::text, true);
   begin
     insert into pg_temp.ibnm_ata_trigger_test(status) values ('aprovada');
   exception when insufficient_privilege then
@@ -59,10 +62,13 @@ begin
   update pg_temp.ibnm_ata_trigger_test
     set status = 'aprovada'
     where id = v_id
-    returning aprovada_em into v_aprovada_em;
+    returning aprovada_em, aprovada_por into v_aprovada_em, v_aprovada_por;
 
   if v_aprovada_em is null then
     raise exception 'Falha: transição autorizada para aprovada não registrou aprovada_em';
+  end if;
+  if v_aprovada_por is distinct from v_actor then
+    raise exception 'Falha: aprovada_por não corresponde à identidade autenticada';
   end if;
 
   begin
