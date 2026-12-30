@@ -289,3 +289,13 @@ Revisão adicional do frontend e do catálogo Supabase, em modo somente leitura.
 ### 14.3 Conclusão operacional
 
 O achado da RPC `ibnm_ebd_resumo()` permanece como exposição de dados de professores a anônimos, sem consumidor frontend identificado. Não alterei GRANTs ou policies; confirmar se existe consumidor legado externo e, em seguida, preparar correção pontual com teste de regressão. A leitura pública de salas ativas é uma política separada e deve ser avaliada conforme o conteúdo público que a igreja deseja divulgar.
+
+
+## 15. Lacuna de homologação automatizada (30/12/2026)
+
+- O workflow `.github/workflows/ibnm-ci.yml` executa Node 22, `npm ci`, `npm run lint` e `npm run build`.
+- O `web/package.json` declara somente scripts `dev`, `build`, `start` e `lint`; não há script de teste automatizado.
+- A árvore do branch não contém arquivos reconhecíveis de testes unitários, integração ou E2E (Playwright/Cypress/Jest/Vitest).
+- Logo, CI verde comprova lint e compilação de produção, mas não comprova autorização real, isolamento entre áreas, fluxos de cadastro/edição, retenção de documentos, integridade das atas ou comportamento mobile.
+- Antes de homologação, criar uma suíte mínima com usuários/fixtures de teste isolados: ADM principal, ADM delegado por área, membro sem delegação, visitante/anon e professor EBD; testar acesso permitido/negado no frontend e diretamente no Supabase (RLS/RPC), além de regressões dos fluxos principais. Não executar estes testes contra dados reais de produção.
+- Execuções recentes: SHA `a1688988247985491465542765aa4e96856e5981` concluiu duas verificações CI com sucesso; no SHA atual `4c5837ac22d69ed90cf2c1aa5479482928c9f9c3`, a execução `52747043434` estava em andamento no momento da consulta.
