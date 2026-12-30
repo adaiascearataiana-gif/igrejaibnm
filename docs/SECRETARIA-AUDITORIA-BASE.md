@@ -162,3 +162,60 @@ Critérios técnicos para fechar a matriz:
 - Nenhuma migration foi aplicada.
 - Nenhum merge ou deploy de produção foi realizado.
 - A PR continua draft; lint/build/CI anteriores não substituem testes de RLS ou testes de autorização por perfil.
+
+## 12. Auditoria de upload, documentos e Storage (30/12/2026)
+
+Verificação da branch atual `feat/secretaria-igreja-completa` (HEAD observado: `1473f3359caaabf6107d4897cb5d5deef26159df`) e consultas somente leitura ao projeto Supabase compartilhado. Nenhuma política, bucket, arquivo ou dado foi alterado.
+
+### 12.1 Fluxo de upload no frontend
+
+- `web/src/components/admin/Upload.tsx` usa `igreja-publico` como bucket padrão.
+- A função `enviarArquivo()` chama `upload(..., { upsert: true })` e retorna `getPublicUrl()`; portanto, o valor persistido no formulário é uma URL pública, não uma referência privada com autorização por registro.
+- `Crud.tsx` aceita campos `imagem`, `audio` e `arquivo` e encaminha `bucket`/pasta quando definidos. A ausência de `bucket` mantém o padrão público.
+- Os campos fiscais `documentos_url` e `documento_url` são atualmente texto/link; não há fluxo de upload privado configurado para eles.
+
+**Conclusão:** o componente atual não deve ser usado para documentos oficiais, atas assinadas, documentos fiscais, autorizações infantis, visitação ou atendimentos diaconais. A proteção RLS da linha no banco não protege o conteúdo apontado por uma URL pública.
+
+### 12.2 Estado real dos buckets consultados
+
+| Bucket | Público | Objetos | Observação |
+|---|---:|---:|---|
+| `igreja-publico` | Sim | 0 | A leitura de objetos é pública; não guardar conteúdo restrito. |
+| `igreja` | Não | 0 | Bucket privado existente; policies atuais cobrem ADM, comprovantes do próprio usuário e arquivos EBD, não todas as novas áreas administrativas. |
+| `comprovantes` | Não | 0 | Privado; não presumir que seja bucket genérico da Secretaria. |
+| `anexos` | Sim | 1 | Bucket público com objeto existente; não classificar nem mover sem identificar finalidade e autorização. |
+| `fotos` | Sim | 8 | Público; adequado somente para conteúdo que possa ser divulgado. |
+| `audios`, `partituras`, `radio` | Sim | 0, 0, 16 | Buckets públicos ligados a mídia; não reutilizar para documentos administrativos. |
+
+### 12.3 Políticas Storage relevantes
+
+- `igreja-publico` possui policy de SELECT para `public`; qualquer objeto colocado ali deve ser tratado como publicável.
+- `igreja` é privado e tem policies de SELECT/INSERT/UPDATE/DELETE com condições específicas. A leitura cobre proprietário, ADM, comprovantes em escopo próprio/Ofertas e arquivos EBD; não há autorização específica para Secretaria, Fiscal, Infantil, Visitação ou Diaconia.
+- A policy `ibnm_pode_arquivo(name, bucket_id)` condiciona operações de arquivo por área, mas não foi presumida como autorização para os novos documentos; as regras precisam ser testadas e ampliadas em migration futura, após aprovação.
+- Policies restritivas do MM IBNM permanecem instaladas. Não foram modificadas nem contornadas.
+
+### 12.4 Desenho obrigatório antes de habilitar documentos privados
+
+1. Usar bucket privado dedicado ou extensão cuidadosamente delimitada do bucket privado existente, após revisão conjunta com o MM IBNM.
+2. Persistir no banco apenas bucket, caminho do objeto, tipo documental, registro relacionado, autor, data, tamanho, MIME e estado; nunca persistir URL assinada como identificador permanente.
+3. Emitir URL assinada curta somente após verificar no servidor/RPC a permissão do usuário para aquele registro e documento.
+4. Restringir caminho por área e identificador do registro; impedir que um usuário troque o ID/caminho para obter documento de outro atendimento.
+5. Separar upload, leitura, substituição e exclusão; exigir autorização específica para cada operação e auditar metadados da ação sem copiar conteúdo sensível para logs.
+6. Validar MIME real, extensão, tamanho, nomes aleatórios e proteção contra arquivos executáveis; definir limites por tipo documental.
+7. Proibir exclusão física de documentos oficiais emitidos; usar cancelamento/retificação e preservar histórico.
+8. Testar acesso negado por URL direta, usuário sem seção, delegado de outra área, delegado da mesma área sem atribuição, ADM principal e usuário anônimo.
+
+### 12.5 Próximas correções planejadas (não aplicadas)
+
+- Criar contrato de upload privado separado do componente de mídia pública, sem alterar o comportamento de fotos/áudio já utilizado pelo app.
+- Criar metadados e RPC/endpoint autorizado para emissão de URL assinada com validade curta.
+- Definir políticas por área, registro e papel para Fiscal, Secretaria, Infantil, Visitação e Diaconia.
+- Migrar campos fiscais de texto livre para referência documental estruturada, preservando compatibilidade e dados legados.
+- Só então conectar os formulários de documentos oficiais e anexos fiscais ao fluxo privado.
+
+### 12.6 Estado da auditoria
+
+- Consultas ao Supabase foram somente leitura.
+- Nenhum arquivo existente foi aberto, copiado, movido ou exposto.
+- Nenhuma policy, bucket, migration, tabela, Auth ou recurso do MM IBNM foi alterado.
+- A solução privada ainda não está implementada; esta seção registra o risco e o desenho necessário, não certifica armazenamento seguro para documentos novos.
