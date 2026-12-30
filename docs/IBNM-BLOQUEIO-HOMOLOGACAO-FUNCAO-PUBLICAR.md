@@ -54,7 +54,7 @@ Resultado reproduzível:
 - `sql/03-v2.sql` já continha as policies `ibnm_storage_publico_enviar` e `ibnm_storage_publico_trocar` chamando `public.ibnm_pode_publicar()` no commit da versão 2.0.
 - No mesmo arquivo histórico, não foi encontrada definição `CREATE FUNCTION` ou `CREATE OR REPLACE FUNCTION` para `ibnm_pode_publicar`.
 - A versão atual da branch de homologação e a versão consultada em `main` também não contêm a definição.
-- A busca no código versionado acessível dos repositórios `igrejaibnm` e `mmibnmapp), e a busca no histórico de commits pelo nome exato, não retornaram a implementação.
+- A busca no código versionado acessível dos repositórios `igrejaibnm` e `mmibnmapp`, e a busca no histórico de commits pelo nome exato, não retornaram a implementação.
 
 ### Varredura adicional de branches e migrations
 
@@ -65,3 +65,12 @@ Também foram inspecionados `sql/01-base.sql`, `sql/02-radio.sql`, `sql/04-v3-1-
 O SQL histórico define `ibnm_tem_secao(p_chave)` e `ibnm_minhas_secoes()`, e descreve o modelo de áreas administráveis (incluindo `conteudo`, `comunidade`, `ministerios`, `secretaria`, `financeiro`, `push` e `ebd`). Isso documenta o modelo de autorização por área, mas não prova quais dessas áreas, se alguma, deveriam receber autorização de publicação geral no Storage. Portanto, não é base suficiente para substituir `ibnm_pode_publicar()`.
 
 **Conclusão:** a origem da chamada foi localizada no histórico da versão 2.0, mas a definição original permanece ausente dos históricos e branches consultados. O bloqueio continua até recuperar uma fonte autoritativa ou aprovar uma matriz explícita de publicação. Nenhuma policy, função, bucket ou objeto foi alterado.
+
+
+### Busca ampliada no escopo do proprietário — 30/12/2026
+
+Foi repetida a busca pelo identificador exato `ibnm_pode_publicar` no índice de código e no histórico de commits, agora também no escopo de todos os repositórios acessíveis do proprietário `adaiascearataiana-gif`. Ambos retornaram zero resultados. A busca específica em `igrejaibnm` e `mmibnmapp` também retornou zero resultados.
+
+A listagem de branches acessíveis do repositório IBNM retornou 12 referências, incluindo `main`, `feat/secretaria-igreja-completa`, `docs/ibnm-historico-pode-publicar-20261230`, `codex/ibnm-experiencia-comunidade` e oito branches temporárias `arena/*`. Não foi localizada, nas pesquisas por código e commits, qualquer referência à definição original. As branches temporárias não são prova de ausência em todo o histórico Git; o resultado deve ser entendido como ausência nas referências e índices consultados, não como prova absoluta de que a função nunca existiu.
+
+**Conclusão atualizada:** a busca ampliada não recuperou a implementação. A definição original segue não localizada; não há base segura para recriar a regra sem documentação de autorização ou aprovação explícita da matriz de publicação.
