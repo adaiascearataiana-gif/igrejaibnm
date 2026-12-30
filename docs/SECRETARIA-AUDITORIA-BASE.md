@@ -219,3 +219,48 @@ Verificação da branch atual `feat/secretaria-igreja-completa` (HEAD observado:
 - Nenhum arquivo existente foi aberto, copiado, movido ou exposto.
 - Nenhuma policy, bucket, migration, tabela, Auth ou recurso do MM IBNM foi alterado.
 - A solução privada ainda não está implementada; esta seção registra o risco e o desenho necessário, não certifica armazenamento seguro para documentos novos.
+
+
+## 13. Auditoria complementar de RPCs, privilégios SQL e compatibilidade (30/12/2026)
+
+Verificação somente leitura do projeto Supabase compartilhado `mmibnm`, após o commit `47eff91e5af1fc43a39bda41799ce637883573db`. Nenhuma função, tabela, permissão, política, dado ou recurso do MM IBNM foi alterado.
+
+### 13.1 RPCs SECURITY DEFINER
+
+- O catálogo atual retorna 119 funções `SECURITY DEFINER`; 65 têm privilégio `EXECUTE` para `anon`.
+- Parte dessas funções são funções de trigger ou verificadores públicos que retornam falso sem sessão. A contagem bruta não deve ser tratada como 65 vulnerabilidades.
+- Foi confirmada, porém, uma exposição concreta na função `ibnm_ebd_resumo()`: ela é `SECURITY DEFINER`, aceita execução por `anon` e devolve IDs das salas ativas, contagem de alunos e nomes dos professores ativos. A consulta não exige `auth.uid()`; portanto, a política RLS das tabelas subjacentes não protege esse retorno. Antes da homologação, confirmar se a divulgação pública dos nomes de professores foi intencional e, se não for, corrigir por revogação de EXECUTE para anon ou por validação de sessão/permissão, após teste dos consumidores.
+- `ibnm_dashboard()` também aceita EXECUTE por `anon`, mas a condição atual retorna objeto vazio quando não há identidade autenticada. Para usuários autenticados com a seção legada `secretaria` ou `financeiro`, a função entrega um único agregado que inclui ofertas/valores financeiros e métricas de outras áreas. Isso cria escopo mais amplo do que uma matriz de acesso por setor; dividir os indicadores por permissão antes de liberar delegações de secretaria.
+- `ibnm_salvar_acessos()` não aceita EXECUTE por `anon` e valida `ibnm_e_principal()` antes de alterar delegações. A função `ibnm_e_principal()` também não aceita EXECUTE por `anon`.
+
+### 13.2 Privilégios de tabela que RLS não neutraliza
+
+Consulta ao catálogo PostgreSQL encontrou 104 tabelas com RLS habilitada. Em 92 delas, `anon` e `authenticated` têm privilégio de `TRUNCATE`; em 92, `anon` também tem `DELETE`, e em 93 `authenticated` tem `DELETE`. RLS não filtra `TRUNCATE`; por isso, esse privilégio não deve ser considerado protegido pelas policies de linha. A API REST comum não expõe uma operação TRUNCATE, mas os GRANTs são excessivos e devem ser saneados em uma migração controlada, após inventário dos consumidores e validação de dependências. Não executar revogação em lote no banco compartilhado.
+
+### 13.3 Isolamento do MM IBNM
+
+- `ibnm_louvor` e `ibnm_setlists` continuam com RLS habilitada, mas sem FORCE RLS e com GRANTs amplos para `anon` e `authenticated`, inclusive `TRUNCATE`.
+- A policy de leitura de `ibnm_louvor` permite registros ativos a usuários autenticados; a policy de leitura de `ibnm_setlists` usa condição `true` para autenticados. Assim, o bloqueio de menu/rota no frontend não representa isolamento de dados no banco.
+- Estes objetos pertencem ao escopo compartilhado com o MM IBNM. Não alterar sem identificação formal de propriedade e autorização específica.
+
+### 13.4 Estruturas existentes que podem ser duplicadas
+
+- A tabela `ibnm_documentos` já existe, está vazia na leitura anterior, tem campos `tipo`, `nome`, `dados`, `texto`, autor e data, RLS habilitada e policy para `secretaria`. A migração 17 cria `ibnm_secretaria_documentos_emitidos`, com numeração, cancelamento e validade. Antes de aplicar, decidir formalmente entre estender a estrutura existente ou manter dois catálogos com finalidades claramente distintas.
+- `ibnm_ebd_relatorios` também já existe, com RLS e policy para EBD/professor. A migração 18/19 acrescenta indicadores que consultam outras tabelas, sem incorporar explicitamente esses relatórios. Mapear o uso atual para evitar um segundo fluxo de relatórios desconectado.
+
+### 13.5 Revisão estática das migrações 16–19
+
+- As quatro migrações estão delimitadas por `BEGIN`/`COMMIT`; as tabelas novas usam prefixo `ibnm_`; não foi identificado `DROP TABLE` nem comando de exclusão em massa no conteúdo revisado.
+- Migrações 16, 17 e 19 habilitam RLS, revogam privilégios de tabela de `anon`/ `authenticated` e concedem CRUD apenas a `authenticated`; migração 18 usa `SECURITY INVOKER` e não concede execução a `anon`.
+- `CREATE TABLE IF NOT EXISTS` e `CREATE INDEX IF NOT EXISTS` tornam partes do script repetíveis, mas não validam se uma tabela preexistente tem todas as colunas, constraints e tipos esperados. A idempotência é parcial, não substitui teste de schema limpo e de reexecução.
+- A migração 17 usa `ON DELETE CASCADE` para presenças/deliberações de assembleias e integrantes de famílias. Se a assembleia/família for excluída, os filhos são apagados; a regra de retenção de registros oficiais deve ser decidida antes da homologação. Atas ligadas à assembleia usam `ON DELETE RESTRICT`.
+- As novas tabelas de documentos oficiais, atas, atendimento, infantil, visitação e fiscal ainda precisam de desenho de Storage privado. Campos de URL/texto não garantem privacidade do arquivo.
+
+### 13.6 Estado de entrega e bloqueios
+
+- Branch de trabalho verificada: `feat/secretaria-igreja-completa`, SHA `47eff91e5af1fc43a39bda41799ce637883573db`; PR #10 aberta, draft, base `main`.
+- GitHub Actions: duas execuções do CI concluídas com sucesso no SHA `47eff91e5af1fc43a39bda41799ce637883573db`.
+- A consulta de Vercel não encontrou projeto vinculado ao repositório/commit; a URL Preview anteriormente comentada pelo bot não foi confirmada como deployment atual.
+- Migrações 16–19 continuam pendentes no Supabase; não foram executadas.
+- Bloqueios prioritários: exposição de `ibnm_ebd_resumo()` para anônimo; GRANTs de TRUNCATE em tabelas com RLS; isolamento de `ibnm_louvor`/`ibnm_setlists`; escopo agregado de `ibnm_dashboard()`; decisão sobre `ibnm_documentos`; testes reais de autorização por perfil.
+- Nenhuma correção de banco foi aplicada. O avanço desta auditoria não autoriza merge, deploy ou alteração do MM IBNM.
