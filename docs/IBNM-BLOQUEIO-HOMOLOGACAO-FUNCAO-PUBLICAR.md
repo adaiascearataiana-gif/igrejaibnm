@@ -58,7 +58,7 @@ Resultado reproduzível:
 
 ### Varredura adicional de branches e migrations
 
-Foram listadas as branches do repositório IBNM. Nas branches `arena/b28cdfe6-igrejaibnm`, `arena/f74b1af8-igrejaibnm`, `arena/2df7577a-igrejaibnm`, `arena/5ee4eeb9-igrejaibnm`, `arena/9a3d705c-igrejaibnm`, `arena/193853f2-igrejaibnm` e `codex/ibnm-experiencia-comunidade`, o arquivo `sql/03-v2.sql` foi encontrado com o mesmo blob SHA `791c25220e58fe0b3e5edb7c5c0e4da55b8bee61` e contém apenas as chamadas à função nas duas policies, sem a implementação. Duas outras branches listadas não continham esse caminho SQL.
+Foram listadas as branches do repositório IBNM. Nas branches `arena/b28cdfe6-igrejaibnm`, `arena/f74b1af8-igrejaibnm`, `arena/2df7577a-igrejaibnm`, `arena/5ee4eeb9-igrejaibnm`, `arena/193853f2-igrejaibnm` e `codex/ibnm-experiencia-comunidade`, o arquivo `sql/03-v2.sql` foi encontrado com o mesmo blob SHA `791c25220e58fe0b3e5edb7c5c0e4da55b8bee61` e contém apenas as chamadas à função nas duas policies, sem a implementação. Na branch `arena/9a3d705c-igrejaibnm`, o arquivo tem blob SHA diferente (`68bc412b336b1ce28d41f6f0814aa9e1e9dcd521`), mas também contém a chamada e não contém definição. Duas outras branches listadas (`arena/d3f2cd0f-igrejaibnm` e `arena/e9c30830-igrejaibnm`) não expuseram esse caminho SQL.
 
 Também foram inspecionados `sql/01-base.sql`, `sql/02-radio.sql`, `sql/04-v3-1-discipulado-cuidado.sql` e `sql/05-v3-1-ajustes.sql` da branch consultada: nenhum contém `ibnm_pode_publicar` ou `pode_publicar`. O repositório MMIBNM expôs apenas a branch `main`; a busca de código e de commits acessível não localizou a função.
 
