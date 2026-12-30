@@ -203,3 +203,12 @@ Plano adicional de compatibilidade:
 ### Cobertura de testes automatizados existente
 
 O workflow `.github/workflows/ibnm-ci.yml` executa `npm ci`, `npm run lint` e `npm run build`. O `web/package.json` não declara script de testes nem framework de testes. Portanto, CI verde confirma lint/build, mas não executa testes automatizados de regras de acesso, CRUD, formulários, upload/Storage ou fluxos documentais. Essa cobertura precisa ser construída antes da homologação final.
+
+
+### Privilégios SQL da tabela legada `ibnm_documentos`
+
+Consulta adicional a `information_schema.role_table_grants` em 30/12/2026 encontrou privilégios de `TRUNCATE` para `anon` e `authenticated` nessa tabela, além dos privilégios CRUD. A política RLS da tabela não protege a operação TRUNCATE. As roles não podem login diretamente e a API PostgREST não expõe TRUNCATE como operação CRUD comum; não foi demonstrado caminho de exploração por API nesta revisão. Ainda assim, é excesso de privilégio que deve ser incluído no hardening coordenado do banco compartilhado. Nenhuma revogação foi executada.
+
+### Estado da validação do commit de documentação
+
+O commit `14bf2e300bcf0d3e832c16092c83f2884c288916` foi relido e a presença das novas seções foi confirmada. Na consulta de 30/12/2026, as execuções GitHub Actions #109 (push) e #110 (pull request) estavam em andamento; a etapa de lint havia começado na execução push. O check Vercel permanecia `pending` e não havia deployment correspondente listado pela consulta de deployments naquele momento. Não declarar validação final até concluir os checks.
