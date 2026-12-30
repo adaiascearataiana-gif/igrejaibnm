@@ -91,3 +91,8 @@ STATEMENT: create policy ibnm_storage_publico_enviar ...
 **Correção de fixture confirmada:** a primeira tentativa havia parado antes, na coluna `storage.buckets.file_size_limit`; o fixture foi atualizado para refletir a coluna utilizada pela migration 02. Na execução seguinte, esse obstáculo foi superado e o bloqueio real da migration 03 foi exposto.
 
 **Bloqueio atual:** não inventar `ibnm_pode_publicar()` nem substituir por `ibnm_is_adm()`/outra permissão sem recuperar a regra de negócio pretendida. É necessário localizar sua definição canônica em histórico/artefato anterior ou obter decisão explícita sobre a semântica correta. Até isso ocorrer, migrations 03–20 e o teste da 20 permanecem não homologados. O workflow está preparado para repetir a sequência assim que o contrato for corrigido.
+
+
+### Verificação do histórico canônico de 03
+
+A leitura de `main` confirmou que `sql/03-v2.sql` tem o mesmo blob SHA `791c25220e58fe0b3e5edb7c5c0e4da55b8bee61` da branch do PR. O histórico do caminho retorna somente os commits de 14/12 e 25/12/2026; a versão atual contém a chamada a `ibnm_pode_publicar()` sem definição no próprio arquivo, em `01-base.sql` ou nos scripts 02–05 executados antes dela. Portanto, não há uma versão canônica alternativa recuperada no histórico atual desse caminho. A regra de autorização precisa ser reconstruída a partir de uma fonte de negócio/documentação confiável, não inferida pelo nome.
