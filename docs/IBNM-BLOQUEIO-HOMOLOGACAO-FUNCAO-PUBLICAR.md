@@ -47,7 +47,7 @@ Depois disso, criar a função com `SECURITY DEFINER` ou `INVOKER` conforme a ne
 
 ## Investigação histórica adicional — 30/12/2026
 
-Foram consultados o histórico Git e a migration no commit da versão 2.0 (`a7b424eacb5a5c4fd905c371b36d7e93a34ac8ba`, de 14/12/2026), além da branch atual e da branch `main`.
+Foram consultados o histórico Git e a migration no commit da versão 2.0 (`a7b424eacbba5c4fd905c371b36d7e93a34ac8ba`, de 14/12/2026), além da branch atual e da branch `main`.
 
 Resultado reproduzível:
 
