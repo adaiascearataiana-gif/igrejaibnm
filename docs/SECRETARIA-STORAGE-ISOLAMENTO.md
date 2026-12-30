@@ -118,7 +118,7 @@ Não foram criados buckets, alterados limites ou modificadas políticas.
 - Migration 17 cria `ibnm_secretaria_documentos_emitidos.arquivo_url` e `ibnm_secretaria_protocolos.arquivo_url` como texto, sem mecanismo de upload privado associado.
 - Migration 19 mantém `documentos_url` / `documento_url` como campos de link nos registros fiscais e patrimoniais; não define fluxo privado de anexos por registro.
 - A tela de documento oficial e a tela de ata constroem uma prévia HTML e chamam `window.print()` no navegador. Não há geração de PDF no servidor, assinatura digital verificável, QR de validação nem trilha de download/visualização comprovada no código analisado.
-- A tabela preexistente `ibnm_documentos` não foi considerada substituta automática: a consulta ao schema mostrou que a tabela existe, mas não demonstrou uma estrutura de anexos compatível com o novo fluxo. Não duplicar nem reutilizar até comparar finalidade, RLS e consumidores.
+- A tabela preexistente `ibnm_documentos` tem `id`, `tipo`, `nome`, `dados` (JSONB), `texto`, `criado_por` e `criado_em`. Não possui coluna dedicada de caminho/objeto nem os estados de emissão/cancelamento e numeração sequencial da nova tabela. Pode haver conteúdo documental em `dados`/`texto`, mas a compatibilidade não foi comprovada. Não duplicar nem reutilizar até comparar finalidade, RLS e consumidores.
 
 ### 4. Risco adicional: upsert em Storage
 
