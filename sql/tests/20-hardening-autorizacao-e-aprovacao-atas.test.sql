@@ -79,6 +79,9 @@ begin
   if v_aprovada_em is null then
     raise exception 'Falha: transição autorizada para aprovada não registrou aprovada_em';
   end if;
+  if v_aprovada_em = '2000-01-01 00:00:00+00'::timestamptz then
+    raise exception 'Falha: aprovada_em aceitou timestamp falsificado pelo cliente';
+  end if;
   if v_aprovada_por is distinct from v_actor then
     raise exception 'Falha: aprovada_por não corresponde à identidade autenticada';
   end if;
