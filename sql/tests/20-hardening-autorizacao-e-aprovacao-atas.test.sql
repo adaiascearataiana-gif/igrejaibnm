@@ -1,0 +1,88 @@
+-- Testes de regressão da migração 20.
+-- Executar em ambiente de teste Supabase após as migrações 03, 06, 17 e 20.
+-- Todas as operações ficam em transação e são revertidas.
+
+begin;
+
+do $$
+declare
+  v_tem_secao text;
+  v_minhas_secoes text;
+begin
+  select pg_catalog.pg_get_functiondef('public.ibnm_tem_secao(text)'::regprocedure)
+    into v_tem_secao;
+  if v_tem_secao not like '%ibnm_e_principal%'
+     or v_tem_secao like '%ibnm_is_adm%' then
+    raise exception 'Falha: ibnm_tem_secao ainda não está restrita à administração principal e concessões explícitas';
+  end if;
+
+  select pg_catalog.pg_get_functiondef('public.ibnm_minhas_secoes()'::regprocedure)
+    into v_minhas_secoes;
+  if v_minhas_secoes not like '%ibnm_e_principal%'
+     or v_minhas_secoes like '%ibnm_is_adm%' then
+    raise exception 'Falha: ibnm_minhas_secoes ainda usa o administrador legado';
+  end if;
+end;
+$$;
+
+-- Exercita a função real do trigger numa tabela temporária com os campos
+-- consultados pela rotina. Não cria nem altera atas reais.
+create temporary table ibnm_ata_trigger_test (
+  id integer generated always as identity,
+  status text not null,
+  aprovada_em timestamptz,
+  aprovada_por uuid
+) on commit drop;
+
+create trigger ibnm_ata_trigger_test_trg
+before insert or update or delete on ibnm_ata_trigger_test
+for each row execute function public.ibnm_secretaria_ata_proteger_aprovada();
+
+do $$
+declare
+  v_rejeitou boolean := false;
+  v_id integer;
+  v_aprovada_em timestamptz;
+begin
+  begin
+    insert into pg_temp.ibnm_ata_trigger_test(status) values ('aprovada');
+  exception when insufficient_privilege then
+    v_rejeitou := true;
+  end;
+  if not v_rejeitou then
+    raise exception 'Falha: INSERT de ata aprovada foi aceito';
+  end if;
+
+  insert into pg_temp.ibnm_ata_trigger_test(status) values ('rascunho')
+  returning id into v_id;
+
+  update pg_temp.ibnm_ata_trigger_test
+    set status = 'aprovada'
+    where id = v_id
+    returning aprovada_em into v_aprovada_em;
+
+  if v_aprovada_em is null then
+    raise exception 'Falha: transição autorizada para aprovada não registrou aprovada_em';
+  end if;
+
+  begin
+    update pg_temp.ibnm_ata_trigger_test set status = 'revisao' where id = v_id;
+    raise exception 'Falha: UPDATE de ata aprovada foi aceito';
+  exception when raise_exception then
+    if sqlerrm = 'Falha: UPDATE de ata aprovada foi aceito' then
+      raise;
+    end if;
+  end;
+
+  begin
+    delete from pg_temp.ibnm_ata_trigger_test where id = v_id;
+    raise exception 'Falha: DELETE de ata aprovada foi aceito';
+  exception when raise_exception then
+    if sqlerrm = 'Falha: DELETE de ata aprovada foi aceito' then
+      raise;
+    end if;
+  end;
+end;
+$$;
+
+rollback;
