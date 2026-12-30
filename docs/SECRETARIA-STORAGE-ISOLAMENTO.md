@@ -1,6 +1,6 @@
 # Auditoria de Storage e isolamento — Secretaria IBNM
 
-Data: 29/12/2026. Consultas Supabase somente leitura; branch inspecionada: `feat/secretaria-igreja-completa`.
+Data inicial: 29/12/2026. Revisão adicional: 30/12/2026. Consultas Supabase somente leitura; branch inspecionada: `feat/secretaria-igreja-completa`.
 
 ## Limites
 
@@ -21,17 +21,23 @@ O Supabase e o Storage são compartilhados com o MM IBNM. Nenhuma política, buc
 
 O único objeto de `anexos` está sob a pasta raiz `financeiro`. Nome, URL e conteúdo foram omitidos. Como o bucket é público, uma URL pública pode permitir leitura sem passar pelas políticas RLS de SELECT. O responsável deve classificar esse arquivo antes de qualquer mudança.
 
-## Políticas compartilhadas que ampliam acesso
+## Políticas compartilhadas — revisão dos modos RLS
 
-Foram encontradas no schema `storage` as políticas legadas `mm_arq_trava_ler`, `mm_arq_trava_enviar`, `mm_arq_trava_trocar` e `mm_arq_trava_apagar`. Para buckets fora da lista de exceções (`audios`, `fotos`, `anexos`, `partituras`, `comprovantes`), as condições permitem operações de membros autenticados. Assim, no bucket privado `igreja`, podem ampliar o acesso além das regras IBNM `ibnm_storage_privado_ler`, `ibnm_storage_privado_enviar` e `ibnm_storage_privado_apagar`.
+Revisão em 30/12/2026, consultando `pg_policy.polpermissive`. As políticas `mm_arq_trava_ler`, `mm_arq_trava_enviar`, `mm_arq_trava_trocar`, `mm_arq_trava_apagar` e `mm_arq_trava_sem_login` são **RESTRICTIVE**, não PERMISSIVE. Elas não concedem acesso por si mesmas: acrescentam condições às operações que já tenham uma política permissiva autorizadora. A redação anterior deste documento, que sugeria ampliação de acesso por essas políticas, fica substituída por esta revisão.
 
-Políticas permissivas aplicáveis podem se combinar; uma regra restritiva isolada não neutraliza outra política permissiva. **O isolamento dos arquivos privados da Secretaria no bucket `igreja` não está comprovado.** Nenhuma regra foi alterada porque isso poderia afetar o MM IBNM.
+No bucket privado `igreja`:
+- O bucket está vazio na consulta (0 objetos).
+- Para `anon`, `mm_arq_trava_sem_login` é restritiva e não foi encontrada política permissiva anônima que autorize operações nesse bucket. Privilégios SQL concedidos à role, isoladamente, não superam RLS.
+- Para `authenticated`, as políticas permissivas específicas observadas são `ibnm_storage_privado_ler`, `ibnm_storage_privado_enviar` e `ibnm_storage_privado_apagar`. Seus predicados limitam leitura/envio/remoção a ADM, arquivos EBD autorizados e, no prefixo de comprovantes, ao proprietário ou à seção autorizada. Não foi encontrada política permissiva de UPDATE para esse bucket.
+- A leitura estática das políticas não substitui testes com contas reais e objetos de homologação. Como o bucket está vazio e não há delegações secundárias cadastradas, o isolamento completo por perfil ainda precisa ser homologado.
+
+As políticas permissivas de leitura pública encontradas para `igreja-publico` e `radio` correspondem aos buckets configurados como públicos. Não foi identificada política de escrita anônima nesses buckets. Nenhuma política compartilhada foi alterada.
 
 ## Outros pontos
 
 - `anexos` é público e contém um objeto em `financeiro/`; revisar classificação e necessidade de exposição pública.
-- `fotos` é público e possui políticas autenticadas de INSERT, UPDATE e DELETE condicionadas essencialmente ao bucket. Testar alcance efetivo antes de qualquer alteração.
-- `comprovantes` é privado, mas `comprov_ins` permite INSERT autenticado condicionado ao bucket, sem verificação de owner/prefixo. SELECT é mais restrito por owner ou seção financeira.
+- `fotos` é público. Embora existam políticas permissivas autenticadas de INSERT, UPDATE e DELETE com condição de bucket, as políticas restritivas `mm_arq_trava_*` também se aplicam e acrescentam condições de membro, propriedade/prefixo ou seção. Validar com contas de teste antes de qualquer alteração.
+- `comprovantes` é privado. `comprov_ins` é permissiva para INSERT autenticado no bucket, mas `mm_arq_trava_enviar` é restritiva e acrescenta condição de membro e propriedade/owner ou seção financeira. SELECT também é condicionado por owner ou seção financeira; DELETE tem política própria de administrador.
 - `igreja-publico` e `radio` são públicos por configuração e têm políticas próprias.
 - Tabelas `ibnm_louvor` e `ibnm_setlists` continuam no banco compartilhado. A consulta encontrou `ibnm_setlists_ler` com condição `true` para SELECT autenticado e `ibnm_louvor_ler` permitindo registros ativos ou usuários com seção ministerial. Ocultar menus/rotas não comprova isolamento PostgREST. Não alterar tabelas/policies musicais sem autorização conjunta.
 
