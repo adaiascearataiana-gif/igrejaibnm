@@ -73,3 +73,9 @@ Não houve revogação em lote de EXECUTE. Disponibilidade anônima, isoladament
 - Nenhuma migração aplicada.
 - Nenhum objeto do MM IBNM modificado.
 - Isolamento completo de Storage e PostgREST permanece não comprovado.
+
+## Privilégios SQL amplos — hardening pendente
+
+Consulta adicional em 30/12/2026: as roles `anon` e `authenticated` possuem privilégio SQL `TRUNCATE` em 92 de 104 tabelas do schema `public`. RLS está habilitada em todas as tabelas encontradas nessa verificação, mas **RLS não protege contra TRUNCATE**. As duas roles têm `rolcanlogin=false`; a API REST/PostgREST não oferece TRUNCATE como operação CRUD comum, e não foi encontrada função `SECURITY DEFINER` em `public` com comando TRUNCATE no corpo. Portanto, foi identificado excesso de privilégio para hardening, não uma exploração via API demonstrada.
+
+As migrations 16–19 novas revogam todos os privilégios de `anon` e `authenticated` em suas tabelas antes de conceder somente CRUD a `authenticated`, o que evita repetir esse padrão nas tabelas novas. Não revogar em lote os privilégios legados do banco compartilhado: primeiro mapear consumidores, funções e dependências do MM IBNM, depois planejar ajuste coordenado e homologado.
