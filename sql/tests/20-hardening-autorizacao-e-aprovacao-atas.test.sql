@@ -56,11 +56,23 @@ begin
     raise exception 'Falha: INSERT de ata aprovada foi aceito';
   end if;
 
-  insert into pg_temp.ibnm_ata_trigger_test(status) values ('rascunho')
+  -- Metadados enviados pelo cliente não podem antecipar aprovação.
+  insert into pg_temp.ibnm_ata_trigger_test(status, aprovada_em, aprovada_por)
+  values ('rascunho', '2000-01-01 00:00:00+00', '00000000-0000-4000-8000-000000000999')
   returning id into v_id;
 
+  select aprovada_em, aprovada_por
+    into v_aprovada_em, v_aprovada_por
+    from pg_temp.ibnm_ata_trigger_test where id = v_id;
+  if v_aprovada_em is not null or v_aprovada_por is not null then
+    raise exception 'Falha: metadados de aprovação enviados no INSERT não foram removidos';
+  end if;
+
+  -- Nem mesmo na transição o cliente pode escolher data ou identidade do aprovador.
   update pg_temp.ibnm_ata_trigger_test
-    set status = 'aprovada'
+    set status = 'aprovada',
+        aprovada_em = '2000-01-01 00:00:00+00',
+        aprovada_por = '00000000-0000-4000-8000-000000000999'
     where id = v_id
     returning aprovada_em, aprovada_por into v_aprovada_em, v_aprovada_por;
 
