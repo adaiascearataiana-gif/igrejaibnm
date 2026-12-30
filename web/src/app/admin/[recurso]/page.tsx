@@ -15,23 +15,26 @@ export default function PaginaRecurso() {
   const base = recursoPorChave(recurso);
   const podeRecurso = usePodeRecurso();
   const chave = base?.chave || '';
+  // Não consultar tabelas de apoio antes de confirmar a autorização do recurso.
+  // A RLS continua sendo a proteção definitiva no Supabase.
+  const autorizado = !!base && podeRecurso(base.chave, base.secao);
 
-  const { dados: playlists } = useDados<Opcao[]>(chave === 'radio-grade' ? 'adm.playlists-op' : null,
+  const { dados: playlists } = useDados<Opcao[]>(autorizado && chave === 'radio-grade' ? 'adm.playlists-op' : null,
     async () => (await supabase().from('ibnm_radio_playlists').select('id,nome').order('nome')).data || []);
-  const { dados: turmas } = useDados<Opcao[]>(['infantil-criancas','infantil-frequencia'].includes(chave) ? 'adm.infantil.turmas-op' : null,
+  const { dados: turmas } = useDados<Opcao[]>(autorizado && ['infantil-criancas','infantil-frequencia'].includes(chave) ? 'adm.infantil.turmas-op' : null,
     async () => (await supabase().from('ibnm_infantil_turmas').select('id,nome').eq('ativa', true).order('nome')).data || []);
-  const { dados: criancas } = useDados<Opcao[]>(['infantil-frequencia','infantil-autorizacoes'].includes(chave) ? 'adm.infantil.criancas-op' : null,
+  const { dados: criancas } = useDados<Opcao[]>(autorizado && ['infantil-frequencia','infantil-autorizacoes'].includes(chave) ? 'adm.infantil.criancas-op' : null,
     async () => (await supabase().from('ibnm_infantil_criancas').select('id,nome').eq('ativo', true).order('nome')).data || []);
-  const { dados: bens } = useDados<Opcao[]>(['patrimonio-movimentacoes','patrimonio-conferencias'].includes(chave) ? 'adm.patrimonio.bens-op' : null,
+  const { dados: bens } = useDados<Opcao[]>(autorizado && ['patrimonio-movimentacoes','patrimonio-conferencias'].includes(chave) ? 'adm.patrimonio.bens-op' : null,
     async () => (await supabase().from('ibnm_patrimonio_bens').select('id,nome,codigo').eq('ativo', true).order('nome')).data || []);
-  const { dados: projetos } = useDados<Opcao[]>(chave === 'social-atendimentos' ? 'adm.social.projetos-op' : null,
+  const { dados: projetos } = useDados<Opcao[]>(autorizado && chave === 'social-atendimentos' ? 'adm.social.projetos-op' : null,
     async () => (await supabase().from('ibnm_social_projetos').select('id,titulo').order('titulo')).data?.map((p) => ({ id: p.id, nome: p.titulo })) || []);
 
-  const { dados: assembleias } = useDados<Opcao[]>(['atas','presencas-assembleia','deliberacoes-assembleia'].includes(chave) ? 'adm.secretaria.assembleias-op' : null,
+  const { dados: assembleias } = useDados<Opcao[]>(autorizado && ['atas','presencas-assembleia','deliberacoes-assembleia'].includes(chave) ? 'adm.secretaria.assembleias-op' : null,
     async () => (await supabase().from('ibnm_secretaria_assembleias').select('id,titulo').order('data', { ascending: false })).data?.map((a) => ({ id: a.id, nome: a.titulo })) || []);
-  const { dados: familias } = useDados<Opcao[]>(chave === 'familia-membros' ? 'adm.secretaria.familias-op' : null,
+  const { dados: familias } = useDados<Opcao[]>(autorizado && chave === 'familia-membros' ? 'adm.secretaria.familias-op' : null,
     async () => (await supabase().from('ibnm_secretaria_familias').select('id,nome').eq('ativa', true).order('nome')).data || []);
-  const { dados: revistas } = useDados<Opcao[]>(chave === 'revistas-movimentacoes' ? 'adm.ebd.revistas-op' : null,
+  const { dados: revistas } = useDados<Opcao[]>(autorizado && chave === 'revistas-movimentacoes' ? 'adm.ebd.revistas-op' : null,
     async () => (await supabase().from('ibnm_ebd_revistas').select('id,titulo').eq('ativa', true).order('titulo')).data?.map((x) => ({ id: x.id, nome: x.titulo })) || []);
 
 
@@ -52,6 +55,6 @@ export default function PaginaRecurso() {
   }, [base, playlists, turmas, criancas, bens, projetos, assembleias, familias, revistas]);
 
   if (!R) return <Vazio icone="🤔" titulo="Área não encontrada" />;
-  if (!podeRecurso(R.chave, R.secao)) return <Vazio icone="🔒" titulo="Sem permissão" texto="Você não administra esta área." />;
+  if (!autorizado) return <Vazio icone="🔒" titulo="Sem permissão" texto="Você não administra esta área." />;
   return <div><Cabecalho titulo={`${R.icone} ${R.plural || R.titulo + 's'}`} sub={R.descricao} voltar={false} /><Crud key={R.chave} recurso={R} /></div>;
 }
