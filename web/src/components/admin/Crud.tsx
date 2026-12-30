@@ -9,7 +9,7 @@ import { Upload } from './Upload';
 
 export type Linha = Record<string, unknown>;
 export type TipoCampo = 'texto' | 'textarea' | 'numero' | 'dinheiro' | 'data' | 'hora' | 'bool' | 'select' | 'imagem' | 'audio' | 'arquivo' | 'lista' | 'cor';
-export type CampoDef = { k: string; r: string; t?: TipoCampo; op?: { v: string | number; t: string }[]; dica?: string; meio?: boolean; padrao?: unknown; pasta?: string; bucket?: string; linhas?: number; obrig?: boolean; placeholder?: string };
+export type CampoDef = { k: string; r: string; t?: TipoCampo; op?: { v: string | number; t: string }[]; fonte?: { tabela: string; valor: string; rotulo: string; ordem?: string; filtros?: Record<string, string | number | boolean> }; dica?: string; meio?: boolean; padrao?: unknown; pasta?: string; bucket?: string; linhas?: number; obrig?: boolean; placeholder?: string };
 export type Acao = { t: string; icone?: ReactNode; cor?: 'prim' | 'sec' | 'perigo' | 'acento'; quando?: (i: Linha) => boolean; fn: (i: Linha) => Promise<void> | void };
 export type Recurso = {
   chave: string; tabela: string; titulo: string; plural?: string; icone: string; secao: string; descricao?: string;
@@ -116,7 +116,30 @@ export function Crud({ recurso: R, extra }: { recurso: Recurso; extra?: ReactNod
 }
 
 export function Formulario({ campos, valor, aoMudar, chave }: { campos: CampoDef[]; valor: Linha; aoMudar: (v: Linha) => void; chave: string }) {
+  const [opcoesRelacionadas, setOpcoesRelacionadas] = useState<Record<string, { v: string; t: string }[]>>({});
   const set = (k: string, v: unknown) => aoMudar({ ...valor, [k]: v });
+  useEffect(() => {
+    let ativo = true;
+    const fontes = campos.filter((c) => c.fonte);
+    if (!fontes.length) { setOpcoesRelacionadas({}); return () => { ativo = false; }; }
+    const carregar = async () => {
+      const resultados = await Promise.all(fontes.map(async (c) => {
+        const fonte = c.fonte!;
+        let consulta = supabase().from(fonte.tabela).select(`${fonte.valor},${fonte.rotulo}`);
+        for (const [campo, filtro] of Object.entries(fonte.filtros || {})) consulta = consulta.eq(campo, filtro);
+        const { data, error } = await consulta.order(fonte.ordem || fonte.rotulo, { ascending: true }).limit(500);
+        if (error) return [c.k, []] as const;
+        const opcoes = (data || []).flatMap((linha: Record<string, unknown>) => {
+          const v = linha[fonte.valor];
+          return v === null || v === undefined ? [] : [{ v: String(v), t: String(linha[fonte.rotulo] ?? v) }];
+        });
+        return [c.k, opcoes] as const;
+      }));
+      if (ativo) setOpcoesRelacionadas(Object.fromEntries(resultados));
+    };
+    void carregar();
+    return () => { ativo = false; };
+  }, [campos]);
   return (
     <div className="grid grid-cols-2 gap-x-3">{campos.map((c) => {
       const v = valor[c.k]; const cls = c.meio ? '' : 'col-span-2';
@@ -129,9 +152,17 @@ export function Formulario({ campos, valor, aoMudar, chave }: { campos: CampoDef
         case 'data': campo = <Entrada type="date" value={s(v).slice(0, 10)} onChange={(e) => set(c.k, e.target.value)} />; break;
         case 'hora': campo = <Entrada type="time" value={s(v).slice(0, 5)} onChange={(e) => set(c.k, e.target.value)} />; break;
         case 'cor': campo = <Entrada type="color" value={s(v) || '#018f7f'} onChange={(e) => set(c.k, e.target.value)} />; break;
-        case 'select': campo = <Selecao value={s(v)} onChange={(e) => { const o = c.op?.find((x) => String(x.v) === e.target.value); set(c.k, o ? o.v : e.target.value); }}>{c.op?.map((o) => <option key={String(o.v)} value={String(o.v)}>{o.t}</option>)}</Selecao>; break;
+        case 'select': {
+          const opcoes = [...(c.op || []), ...(opcoesRelacionadas[c.k] || [])];
+          const temVazio = opcoes.some((o) => String(o.v) === '');
+          campo = <Selecao value={s(v)} onChange={(e) => { const o = opcoes.find((x) => String(x.v) === e.target.value); set(c.k, o ? o.v : e.target.value); }}>
+            {!temVazio && <option value="">{opcoes.length ? 'Selecione...' : 'Nenhum registro disponível'}</option>}
+            {opcoes.map((o) => <option key={String(o.v)} value={String(o.v)}>{o.t}</option>)}
+          </Selecao>;
+          break;
+        }
         case 'imagem': case 'audio': case 'arquivo': campo = <Upload tipo={c.t} valor={s(v)} bucket={c.bucket} pasta={`${c.pasta || 'geral'}/${chave}`} aoMudar={(url, ex) => { const n: Linha = { ...valor, [c.k]: url }; if (c.t === 'audio' && ex) { if (ex.duracao) n.duracao_seg = ex.duracao; n.arquivo = ex.caminho; } aoMudar(n); }} />; break;
-        case 'lista': campo = <AreaTexto rows={c.linhas || 4} value={Array.isArray(v) ? (v as unknown[]).map(listaTexto).join('\n') : s(v)} onChange={(e) => set(c.k, e.target.value.split('\n'))} onBlur={(e) => set(c.k, e.target.value.split('\n').map((x) => x.trim()).filter(Boolean))} placeholder="Uma por linha" />; break;
+        case 'lista': campo = <AreaTexto rows={c.linhas || 4} value={Array.isArray(v) ? (v as unknown[]).map(listaTexto).join('\\n') : s(v)} onChange={(e) => set(c.k, e.target.value.split('\\n'))} onBlur={(e) => set(c.k, e.target.value.split('\\n').map((x) => x.trim()).filter(Boolean))} placeholder="Uma por linha" />; break;
         default: campo = <Entrada value={s(v)} onChange={(e) => set(c.k, e.target.value)} placeholder={c.placeholder} />;
       }
       return <div key={c.k} className={cls}><Campo rotulo={c.r} dica={c.dica}>{campo}</Campo></div>;
