@@ -22,3 +22,19 @@ A migration 20 e seu teste SQL ainda não estão homologados em banco isolado. N
 
 ## Proteção de escopo
 Este registro é documental. Nenhuma migration foi aplicada, nenhum dado foi lido ou alterado em Supabase, e não houve merge ou deploy.
+
+
+## Mapeamento adicional de pré-requisitos — inspeção 30/12/2026
+
+A leitura direta das migrations 16, 17 e 20 confirma que o bootstrap isolado não pode ser criado apenas com tabelas vazias:
+
+- Migration 16 pressupõe `public.ibnm_secoes`, `public.ibnm_tem_secao(text)`, `public.ibnm_toque()` e `public.ibnm_auditar_alteracao()`. Também usa os roles `anon` e `authenticated`.
+- Migration 17 referencia `auth.users(id)`, `auth.uid()`, `gen_random_uuid()`, `public.ibnm_secoes` e triggers/funções anteriores.
+- Migration 20 depende de `public.ibnm_e_principal()`, `public.ibnm_secao_adms`, `public.ibnm_secoes`, `auth.uid()` e da tabela `public.ibnm_secretaria_atas` criada na migration 17.
+- O teste SQL da migration 20 precisa de um contexto Auth simulado que permita exercitar `auth.uid()` e o papel `authenticated`, sem usar usuários ou credenciais de produção.
+
+**Bloqueio mantido:** os nomes e conteúdos exatos das migrations 03 e 06 ainda não foram localizados na branch nem no índice de busca do GitHub. Não substituir esses arquivos por stubs inventados: isso poderia mascarar dependências e produzir um falso resultado positivo. A preparação de PostgreSQL isolado fica suspensa até recuperar os arquivos reais ou uma fonte canônica equivalente.
+
+## Evidência adicional de CI
+
+O CI web mais recente consultado para o HEAD desta branch concluiu com sucesso (instalação, lint e build). Ele não executa migrations nem o teste SQL; portanto, o status de homologação SQL continua **não validado**.
