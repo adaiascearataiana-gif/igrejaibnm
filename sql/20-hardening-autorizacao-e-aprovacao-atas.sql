@@ -87,7 +87,7 @@ begin
     if auth.uid() is null then
       raise exception 'Aprovação exige identidade autenticada' using errcode = '42501';
     end if;
-    new.aprovada_em := coalesce(new.aprovada_em, pg_catalog.now());
+    new.aprovada_em := pg_catalog.now();
     new.aprovada_por := auth.uid();
   elsif new.status <> 'aprovada' then
     new.aprovada_em := null;
