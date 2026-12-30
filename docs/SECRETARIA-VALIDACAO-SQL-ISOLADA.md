@@ -58,3 +58,20 @@ A conferência foi repetida diretamente na branch `feat/secretaria-igreja-comple
 - A busca no código padrão do GitHub por `ibnm_e_principal` não retornou arquivo correspondente; essa busca não cobre branches, então não é prova de inexistência em todo o histórico.
 
 **Conclusão operacional:** não criar um arquivo 06 presumido, não adaptar o 03-v2 legado por aproximação e não executar a migration 20. O bloqueio é reproduzível e permanece até recuperar os scripts canônicos corretos.
+
+
+## Correção do mapeamento: migration 06 canônica localizada — 30/12/2026
+
+A listagem direta de `sql/` na branch mostrou que o nome canônico da migration 06 **não** é `06-v2.sql`, mas `06-permissoes-por-recurso.sql`. O arquivo foi recuperado e inspecionado:
+
+- `sql/03-v2.sql`, blob `791c25220e58fe0b3e5edb7c5c0e4da55b8bee61`: cria `ibnm_tem_secao`, `ibnm_minhas_secoes` e funções relacionadas; declara depender de `01-base.sql`. Não define `ibnm_e_principal()`.
+- `sql/06-permissoes-por-recurso.sql`, blob `7e47fc30041a8ab596cb30c2d0bbdd39e0aab71d`: migration de administração principal e permissões por recurso; define `public.ibnm_e_principal()`, além de funções de proteção e gestão de permissões. O cabeçalho exige execução depois das migrations 01 a 05.
+- `sql/17-secretaria-atas-protocolo-familias-revistas.sql`, blob `b24220a79129cfa3ca933d6c3feaa677af0b071d`: cria a estrutura de atas usada pela migration 20.
+
+A hipótese de que a migration 06 estava ausente foi, portanto, corrigida: o arquivo existia com nome diferente. A migration 03 atual da branch também foi localizada; ela é a `03-v2.sql`, mas deve ser executada em seu encadeamento declarado, não isoladamente.
+
+### Sequência de dependências para homologação
+
+O cabeçalho de 06 exige 01–05. A 03-v2 declara dependência de 01-base. A 20 requer as estruturas/funções de seção da 03, a função `ibnm_e_principal()` da 06 e a tabela/trigger de atas da 17. Logo, o conjunto de validação deve usar os scripts canônicos 01 a 20, em ordem, ou um fixture isolado comprovadamente equivalente; não basta executar somente 03, 06, 17 e 20.
+
+**Ainda não executado:** não há ambiente PostgreSQL/Supabase local disponível nesta sessão (psql, Docker e Supabase CLI não encontrados na inspeção anterior). O workflow atual também não executa SQL. A próxima etapa é provisionar um banco descartável com extensão e schema Auth simulados de forma fiel, aplicar a sequência completa e rodar o teste da 20. Nenhum script foi aplicado em Supabase real.
