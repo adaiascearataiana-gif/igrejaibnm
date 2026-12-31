@@ -66,7 +66,6 @@ O SQL histórico define `ibnm_tem_secao(p_chave)` e `ibnm_minhas_secoes()`, e de
 
 **Conclusão:** a origem da chamada foi localizada no histórico da versão 2.0, mas a definição original permanece ausente dos históricos e branches consultados. O bloqueio continua até recuperar uma fonte autoritativa ou aprovar uma matriz explícita de publicação. Nenhuma policy, função, bucket ou objeto foi alterado.
 
-
 ### Busca ampliada no escopo do proprietário — 30/12/2026
 
 Foi repetida a busca pelo identificador exato `ibnm_pode_publicar` no índice de código e no histórico de commits, agora também no escopo de todos os repositórios acessíveis do proprietário `adaiascearataiana-gif`. Ambos retornaram zero resultados. A busca específica em `igrejaibnm` e `mmibnmapp` também retornou zero resultados.
@@ -74,7 +73,6 @@ Foi repetida a busca pelo identificador exato `ibnm_pode_publicar` no índice de
 A listagem de branches acessíveis do repositório IBNM retornou 12 referências, incluindo `main`, `feat/secretaria-igreja-completa`, `docs/ibnm-historico-pode-publicar-20261230`, `codex/ibnm-experiencia-comunidade` e oito branches temporárias `arena/*`. Não foi localizada, nas pesquisas por código e commits, qualquer referência à definição original. As branches temporárias não são prova de ausência em todo o histórico Git; o resultado deve ser entendido como ausência nas referências e índices consultados, não como prova absoluta de que a função nunca existiu.
 
 **Conclusão atualizada:** a busca ampliada não recuperou a implementação. A definição original segue não localizada; não há base segura para recriar a regra sem documentação de autorização ou aprovação explícita da matriz de publicação.
-
 
 ### Conferência complementar de referências temporárias — 31/12/2026
 
@@ -85,7 +83,6 @@ Foram consultadas diretamente as branches temporárias `arena/d3f2cd0f-igrejaibn
 - Nenhum dos dois arquivos consultados contém `ibnm_pode_publicar` nem uma declaração `CREATE FUNCTION public.ibnm_pode_publicar`.
 
 Isso amplia a conferência de arquivos disponíveis nessas duas referências, mas não permite concluir que não existam outros arquivos, commits inacessíveis ou cópias externas com a definição. A implementação original continua não localizada; a regra de autorização permanece sem fonte autoritativa.
-
 
 ### Nova rodada de busca textual e de commits — 31/12/2026
 
@@ -100,3 +97,16 @@ A investigação foi repetida a partir da branch documental atual, sem alterar m
 **Resultado:** nenhuma nova definição ou fonte autoritativa foi encontrada. A ausência permanece limitada ao código indexado, aos commits retornados e às referências já inspecionadas; não se afirma que a função nunca existiu em cópia externa, backup, banco antigo ou referência Git inacessível.
 
 **Limites mantidos:** nenhuma função foi criada, nenhuma policy/migration foi modificada, nenhuma alteração foi aplicada ao Supabase e nenhum arquivo ou recurso do MMIBNM foi consultado ou alterado nesta rodada.
+
+### Inspeção do diff do commit de publicação — 31/12/2026
+
+O diff completo do commit `5b8e36308c095111204a862a6ff025f40cdf16e7` foi inspecionado, e não apenas seu título ou mensagem.
+
+- O commit acrescenta a migration `sql/06-permissoes-por-recurso.sql` e documentação de implantação das migrations 06 e 07.
+- No diff, aparecem definições como `ibnm_e_principal()`, `ibnm_pode_arquivo(p_nome, p_bucket)`, `ibnm_salvar_acessos(...)` e funções da Central da Rádio.
+- A função de Storage adicionada nesse commit é `ibnm_pode_arquivo(text, text)`; ela verifica permissões de recursos e prefixos de arquivos.
+- Não aparece declaração `CREATE FUNCTION` nem `CREATE OR REPLACE FUNCTION` para `ibnm_pode_publicar()` nesse diff.
+
+**Conclusão desta rodada:** o commit histórico de publicação acrescenta uma função de autorização de arquivos com nome e parâmetros diferentes, mas não recupera a definição da função chamada pelas policies legadas de `sql/03-v2.sql`. Não há equivalência demonstrada entre as duas funções; `ibnm_pode_arquivo` não será usada como substituta sem comprovação da regra de negócio.
+
+**Limites:** apenas o diff versionado foi inspecionado. Nenhuma migration foi executada, nenhuma policy/função foi modificada e nenhuma base de dados foi acessada.
