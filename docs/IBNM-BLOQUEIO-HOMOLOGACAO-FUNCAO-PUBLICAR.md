@@ -85,3 +85,18 @@ Foram consultadas diretamente as branches temporárias `arena/d3f2cd0f-igrejaibn
 - Nenhum dos dois arquivos consultados contém `ibnm_pode_publicar` nem uma declaração `CREATE FUNCTION public.ibnm_pode_publicar`.
 
 Isso amplia a conferência de arquivos disponíveis nessas duas referências, mas não permite concluir que não existam outros arquivos, commits inacessíveis ou cópias externas com a definição. A implementação original continua não localizada; a regra de autorização permanece sem fonte autoritativa.
+
+
+### Nova rodada de busca textual e de commits — 31/12/2026
+
+A investigação foi repetida a partir da branch documental atual, sem alterar migrations ou executar SQL:
+
+- Busca de código pelo identificador exato `ibnm_pode_publicar` no repositório `igrejaibnm`: zero resultados.
+- Busca de código por `pode publicar`: zero resultados.
+- Busca de código por `storage policy publicar`: zero resultados.
+- Busca no histórico de commits pelo identificador exato `ibnm_pode_publicar`: zero resultados.
+- Busca mais ampla de commits por `publicar`: retornou o commit `5b8e36308c095111204a862a6ff025f40cdf16e7`, intitulado “Publicar central de gestão e rádio IBNM” (28/12/2026). O resultado de busca não contém diff nem evidência de declaração da função; portanto, o título do commit não constitui evidência da implementação procurada.
+
+**Resultado:** nenhuma nova definição ou fonte autoritativa foi encontrada. A ausência permanece limitada ao código indexado, aos commits retornados e às referências já inspecionadas; não se afirma que a função nunca existiu em cópia externa, backup, banco antigo ou referência Git inacessível.
+
+**Limites mantidos:** nenhuma função foi criada, nenhuma policy/migration foi modificada, nenhuma alteração foi aplicada ao Supabase e nenhum arquivo ou recurso do MMIBNM foi consultado ou alterado nesta rodada.
