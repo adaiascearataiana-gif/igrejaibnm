@@ -74,3 +74,14 @@ Foi repetida a busca pelo identificador exato `ibnm_pode_publicar` no índice de
 A listagem de branches acessíveis do repositório IBNM retornou 12 referências, incluindo `main`, `feat/secretaria-igreja-completa`, `docs/ibnm-historico-pode-publicar-20261230`, `codex/ibnm-experiencia-comunidade` e oito branches temporárias `arena/*`. Não foi localizada, nas pesquisas por código e commits, qualquer referência à definição original. As branches temporárias não são prova de ausência em todo o histórico Git; o resultado deve ser entendido como ausência nas referências e índices consultados, não como prova absoluta de que a função nunca existiu.
 
 **Conclusão atualizada:** a busca ampliada não recuperou a implementação. A definição original segue não localizada; não há base segura para recriar a regra sem documentação de autorização ou aprovação explícita da matriz de publicação.
+
+
+### Conferência complementar de referências temporárias — 31/12/2026
+
+Foram consultadas diretamente as branches temporárias `arena/d3f2cd0f-igrejaibnm` e `arena/e9c30830-igrejaibnm` pelos caminhos SQL conhecidos:
+
+- Ambas não expõem `sql/03-v2.sql` (GitHub retornou 404 para esse caminho).
+- Ambas expõem `sql/01-base.sql` com blob SHA `3e52ea68f4f10744661c56a3205ce55dcf936469` e `sql/02-radio.sql` com blob SHA `c0a2eee78233334b1d53de070bf542ed8151e9fe`.
+- Nenhum dos dois arquivos consultados contém `ibnm_pode_publicar` nem uma declaração `CREATE FUNCTION public.ibnm_pode_publicar`.
+
+Isso amplia a conferência de arquivos disponíveis nessas duas referências, mas não permite concluir que não existam outros arquivos, commits inacessíveis ou cópias externas com a definição. A implementação original continua não localizada; a regra de autorização permanece sem fonte autoritativa.
