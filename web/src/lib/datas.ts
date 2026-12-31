@@ -12,9 +12,15 @@ export function hojeISO(d = new Date()) {
 
 export function deISO(iso?: string | null): Date | null {
   if (!iso) return null;
-  const [a, m, d] = String(iso).slice(0, 10).split('-').map(Number);
-  if (!a || !m || !d) return null;
-  return new Date(a, m - 1, d);
+  const valor = String(iso).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
+  const [a, m, dia] = valor.split('-').map(Number);
+  if (!a || m < 1 || m > 12 || dia < 1 || dia > 31) return null;
+  const data = new Date(a, m - 1, dia);
+  if (data.getFullYear() !== a || data.getMonth() !== m - 1 || data.getDate() !== dia) {
+    return null;
+  }
+  return data;
 }
 
 export function dataLonga(iso?: string | null) {
