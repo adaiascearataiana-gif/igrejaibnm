@@ -40,4 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-\n# isolated test compilation\n.test-dist/\n
+
+# isolated test compilation
+.test-dist/
