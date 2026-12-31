@@ -110,3 +110,19 @@ O diff completo do commit `5b8e36308c095111204a862a6ff025f40cdf16e7` foi inspeci
 **Conclusão desta rodada:** o commit histórico de publicação acrescenta uma função de autorização de arquivos com nome e parâmetros diferentes, mas não recupera a definição da função chamada pelas policies legadas de `sql/03-v2.sql`. Não há equivalência demonstrada entre as duas funções; `ibnm_pode_arquivo` não será usada como substituta sem comprovação da regra de negócio.
 
 **Limites:** apenas o diff versionado foi inspecionado. Nenhuma migration foi executada, nenhuma policy/função foi modificada e nenhuma base de dados foi acessada.
+
+
+### Conferência da árvore imediatamente anterior à versão 2.0 — 31/12/2026
+
+Para verificar se a implementação poderia ter sido criada antes da migration `sql/03-v2.sql`, foi consultada a árvore Git do commit-pai `1c075243ad5d070cdf9312bcd582de16399c708e`, imediatamente anterior ao commit da versão 2.0 `a7b424eacbba5c4fd905c371b36d7e93a34ac8ba`.
+
+A árvore recursiva desse commit retornou apenas duas migrations SQL versionadas: `sql/01-base.sql` e `sql/02-radio.sql`. Os dois arquivos foram lidos integralmente:
+
+- `sql/01-base.sql` (blob `3e52ea68f4f10744661c56a3205ce55dcf936469`): contém as funções `ibnm_is_adm`, `ibnm_perfil_bootstrap`, `ibnm_protege_adm`, `ibnm_novo_usuario`, `ibnm_toque` e `ibnm_aniversariantes`; não contém `ibnm_pode_publicar`.
+- `sql/02-radio.sql` (blob `c0a2eee78233334b1d53de070bf542ed8151e9fe`): contém funções da rádio; não contém `ibnm_pode_publicar`.
+
+Isso demonstra que a implementação não estava nos dois arquivos SQL que compunham a árvore imediatamente anterior à versão 2.0. Combinado à inspeção do diff do commit da versão 2.0, a evidência indica que a chamada à função foi introduzida em `sql/03-v2.sql` sem uma definição correspondente nos scripts SQL anteriores do repositório.
+
+**Limite da conclusão:** esta conferência cobre a árvore Git versionada e acessível nesse commit, não um banco Supabase externo, backup SQL não versionado, branches inacessíveis ou cópias locais. Portanto, a origem externa ainda pode existir. A implementação não será presumida nem recriada sem fonte autoritativa.
+
+**Nenhuma alteração SQL foi feita e nenhuma consulta foi executada em banco de dados.**
