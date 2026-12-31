@@ -13,7 +13,7 @@ export function hojeISO(d = new Date()) {
 export function deISO(iso?: string | null): Date | null {
   if (!iso) return null;
   const valor = String(iso).slice(0, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(valor)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
   const [a, m, dia] = valor.split('-').map(Number);
   if (!a || m < 1 || m > 12 || dia < 1 || dia > 31) return null;
   const data = new Date(a, m - 1, dia);
