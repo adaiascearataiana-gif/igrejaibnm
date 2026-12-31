@@ -2,7 +2,7 @@ name: IBNM CI
 
 on:
   pull_request:
-    branches: [main, feat/secretaria-igreja-completa]
+    branches: [main, feat/secretaria-igreja-completa, ci/ibnm-typecheck-gate-20261231, ibnm-date-contract-tests-20261231]
   push:
     branches: [main, feat/secretaria-igreja-completa, ci/ibnm-typecheck-gate-20261231]
   workflow_dispatch:
