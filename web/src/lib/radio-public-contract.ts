@@ -1,0 +1,113 @@
+export type RadioConfigPublica = {
+  ativa?: boolean;
+  modo?: string;
+  nome?: string;
+  slogan?: string;
+  url?: string;
+  capa?: string;
+  mensagem?: string;
+  fuso?: string;
+};
+
+export function httpsUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function texto(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
+export function estadoDaRadio(config: RadioConfigPublica) {
+  const streamUrl = config.ativa && config.modo === "stream"
+    ? httpsUrl(config.url)
+    : null;
+  const state = !config.ativa
+    ? "offline"
+    : config.modo === "stream"
+      ? (streamUrl ? "live" : "offline")
+      : "automated";
+  return {
+    state,
+    mode: config.modo === "stream" ? "stream" : "playlist",
+    streamUrl,
+  } as const;
+}
+
+type TrackRow = {
+  id: string;
+  titulo: unknown;
+  artista: unknown;
+  album: unknown;
+  categoria: unknown;
+  url: unknown;
+  capa: unknown;
+  duracao_seg: unknown;
+};
+type PlaylistRow = { id: string; nome: unknown; embaralhar: unknown };
+type PlaylistItemRow = { id: string; playlist_id: string; musica_id: string; ordem: unknown };
+type ScheduleRow = {
+  id: string;
+  titulo: unknown;
+  locutor: unknown;
+  dia_semana: number | null;
+  hora_ini: unknown;
+  hora_fim: unknown;
+  playlist_id: string | null;
+};
+
+export function normalizarCatalogo(input: {
+  tracks: TrackRow[];
+  playlists: PlaylistRow[];
+  playlistItems: PlaylistItemRow[];
+  schedule: ScheduleRow[];
+}) {
+  const activeTrackIds = new Set<string>();
+  const activePlaylistIds = new Set(input.playlists.map((playlist) => playlist.id));
+  const tracks = input.tracks.map((track) => {
+    const audioUrl = httpsUrl(track.url);
+    const durationSeconds = Number(track.duracao_seg) || 0;
+    if (audioUrl && durationSeconds > 0) activeTrackIds.add(track.id);
+    return {
+      id: track.id,
+      title: texto(track.titulo),
+      artist: texto(track.artista),
+      album: texto(track.album),
+      category: texto(track.categoria),
+      audioUrl,
+      coverUrl: httpsUrl(track.capa),
+      durationSeconds,
+    };
+  }).filter((track) => track.audioUrl && track.durationSeconds > 0);
+
+  return {
+    tracks,
+    playlists: input.playlists.map((playlist) => ({
+      id: playlist.id,
+      name: texto(playlist.nome),
+      shuffle: Boolean(playlist.embaralhar),
+    })),
+    playlistItems: input.playlistItems
+      .filter((item) => activePlaylistIds.has(item.playlist_id) && activeTrackIds.has(item.musica_id))
+      .map((item) => ({
+        id: item.id,
+        playlistId: item.playlist_id,
+        trackId: item.musica_id,
+        order: Number(item.ordem) || 0,
+      })),
+    schedule: input.schedule.map((program) => ({
+      id: program.id,
+      title: texto(program.titulo),
+      host: texto(program.locutor),
+      weekday: program.dia_semana,
+      startsAt: texto(program.hora_ini),
+      endsAt: texto(program.hora_fim),
+      playlistId: program.playlist_id,
+    })),
+  };
+}
