@@ -257,7 +257,7 @@ export const SECOES_INFO: Record<string, { nome: string; icone: string; cor: str
   cuidado: { nome: 'Cuidado pastoral', icone: '💚', cor: '#16a34a' },
   comunidade: { nome: 'Comunidade', icone: '🤝', cor: '#7c3aed' },
   ministerios: { nome: 'Ministérios e Serviços', icone: '🙌', cor: '#db2777' },
-  secretaria: { nome: 'Secretaria', icone: '🗂️', cor: '#2563eb' },
+  secretaria: { nome: 'Gestão IBNM', icone: '🗂️', cor: '#2563eb' },
   financeiro: { nome: 'Financeiro', icone: '💰', cor: '#d97706' },
   radio: { nome: 'Rádio IBNM', icone: '📻', cor: '#dc2626' },
   revistas: { nome: 'Revistas e estoque EBD', icone: '📚', cor: '#0e7490' },
