@@ -50,3 +50,17 @@ A PR #10 foi novamente verificada no commit `00d46493a21e445652432c371d7c7a6f28b
 - O CI de interface da mesma PR, run `53184722424`, concluiu com sucesso; ele não substitui a homologação SQL.
 
 A falha reproduz a lacuna histórica já registrada. Nenhuma função foi criada, nenhuma migration/policy foi alterada e o teste ocorreu somente no PostgreSQL descartável do workflow. A homologação continua bloqueada até a recuperação de fonte autoritativa ou aprovação expressa da matriz de publicação.
+
+
+## Critérios de entrada para recuperar a definição original
+
+Para evitar repetir buscas já concluídas em branches e migrations acessíveis, a próxima rodada deve começar somente quando houver uma nova fonte de evidência ou uma autorização formal. São fontes aceitáveis para análise histórica:
+
+- export SQL/backup do projeto Supabase referente ao período em que a policy foi criada;
+- dump PostgreSQL de ambiente antigo, com procedência e data identificadas;
+- commit, patch ou arquivo original fornecido pelo responsável que contenha a definição;
+- registro documental aprovado que especifique integralmente a regra de publicação do bucket `igreja-publico`.
+
+Ao receber a fonte, preservar o artefato original, registrar origem/data/hash quando disponível e comparar a definição com a policy em `sql/03-v2.sql`. Um nome semelhante, outra função de autorização ou apenas a existência de uma área administrativa não constitui prova de equivalência.
+
+Sem uma dessas fontes, o estado permanece **bloqueado**: não criar função substituta, não alterar policy e não avançar a homologação das migrations dependentes.
