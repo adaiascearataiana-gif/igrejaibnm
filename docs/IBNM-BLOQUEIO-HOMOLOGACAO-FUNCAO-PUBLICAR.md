@@ -112,17 +112,19 @@ O diff completo do commit `5b8e36308c095111204a862a6ff025f40cdf16e7` foi inspeci
 **Limites:** apenas o diff versionado foi inspecionado. Nenhuma migration foi executada, nenhuma policy/função foi modificada e nenhuma base de dados foi acessada.
 
 
-### Conferência da árvore imediatamente anterior à versão 2.0 — 31/12/2026
+### Varredura integral da árvore SQL versionada — 01/01/2027
 
-Para verificar se a implementação poderia ter sido criada antes da migration `sql/03-v2.sql`, foi consultada a árvore Git do commit-pai `1c075243ad5d070cdf9312bcd582de16399c708e`, imediatamente anterior ao commit da versão 2.0 `a7b424eacbba5c4fd905c371b36d7e93a34ac8ba`.
+A árvore Git da referência documental foi percorrida recursivamente: 532 entradas, sem truncamento. Foram identificados 22 arquivos SQL versionados (20 migrations e 2 arquivos de teste/bootstrap). Os 20 arquivos de migration e os dois arquivos auxiliares foram lidos e pesquisados individualmente pelo identificador exato e por declarações de função com o nome `pode_publicar`.
 
-A árvore recursiva desse commit retornou apenas duas migrations SQL versionadas: `sql/01-base.sql` e `sql/02-radio.sql`. Os dois arquivos foram lidos integralmente:
+Resultado reproduzível:
+- `sql/03-v2.sql`: exatamente duas ocorrências, ambas chamadas pelas policies; zero declarações da função.
+- Os outros 19 arquivos SQL de migration: zero ocorrências do identificador e zero declarações correspondentes.
+- Os dois arquivos em `sql/tests/`: zero ocorrências.
+- A árvore não contém arquivo ou diretório nomeado como backup, dump ou archive, nem arquivos SQL adicionais fora dos 22 listados.
+- A árvore inclui `legado/` com código e assets antigos, mas não há scripts SQL históricos nessa pasta.
 
-- `sql/01-base.sql` (blob `3e52ea68f4f10744661c56a3205ce55dcf936469`): contém as funções `ibnm_is_adm`, `ibnm_perfil_bootstrap`, `ibnm_protege_adm`, `ibnm_novo_usuario`, `ibnm_toque` e `ibnm_aniversariantes`; não contém `ibnm_pode_publicar`.
-- `sql/02-radio.sql` (blob `c0a2eee78233334b1d53de070bf542ed8151e9fe`): contém funções da rádio; não contém `ibnm_pode_publicar`.
+A listagem de commits que alteraram especificamente `sql/03-v2.sql` retornou duas entradas: o commit da versão 2.0 (`a7b424eacbba5c4fd905c371b36d7e93a34ac8ba`) e o commit da versão 3.0 (`b67d08e49b9372c3b944429f0641c1bef908c82a`). No diff do commit da versão 2.0, a migration 03 já contém as policies que chamam a função, sem sua declaração. A busca de código pelo identificador exato no repositório `mmibnmapp` também não retornou resultado; a API marcou a pesquisa como incompleta, portanto esse resultado não prova ausência absoluta naquele repositório.
 
-Isso demonstra que a implementação não estava nos dois arquivos SQL que compunham a árvore imediatamente anterior à versão 2.0. Combinado à inspeção do diff do commit da versão 2.0, a evidência indica que a chamada à função foi introduzida em `sql/03-v2.sql` sem uma definição correspondente nos scripts SQL anteriores do repositório.
+**Conclusão atualizada:** a varredura integral da árvore SQL atualmente versionada não recuperou a função original. Não foi encontrado backup SQL versionado no repositório. Continuam como fontes externas ainda não verificadas: exportação/backup antigo do projeto Supabase, histórico de migrações do provedor, cópias locais fora do Git e eventuais arquivos privados não indexados.
 
-**Limite da conclusão:** esta conferência cobre a árvore Git versionada e acessível nesse commit, não um banco Supabase externo, backup SQL não versionado, branches inacessíveis ou cópias locais. Portanto, a origem externa ainda pode existir. A implementação não será presumida nem recriada sem fonte autoritativa.
-
-**Nenhuma alteração SQL foi feita e nenhuma consulta foi executada em banco de dados.**
+**Limites mantidos:** nenhuma base foi acessada, nenhum dump foi restaurado, nenhuma migration/policy/função foi executada ou alterada e nenhuma regra de permissão foi inventada.
