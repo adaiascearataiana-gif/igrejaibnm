@@ -38,3 +38,15 @@ A PR #13, de testes de parsing de datas, continua com CI aprovado no run `529742
 ## Próximo passo técnico
 
 Recuperar uma fonte autoritativa da regra de publicação (backup SQL, export histórico do banco ou documentação aprovada). Se a fonte não existir, a regra deve ser especificada e aprovada antes de qualquer implementação, seguida de testes positivos e negativos no PostgreSQL descartável.
+
+
+## Revalidação da homologação em 01/01/2027
+
+A PR #10 foi novamente verificada no commit `00d46493a21e445652432c371d7c7a6f28b529f8`.
+
+- GitHub Actions **IBNM SQL homologation**, run `53184722437`, job `164696230243`: falha reproduzida no PostgreSQL descartável.
+- O log confirma que `sql/01-base.sql` e `sql/02-radio.sql` avançam e a execução para em `sql/03-v2.sql:717`.
+- Erro literal: `function public.ibnm_pode_publicar() does not exist`.
+- O CI de interface da mesma PR, run `53184722424`, concluiu com sucesso; ele não substitui a homologação SQL.
+
+A falha reproduz a lacuna histórica já registrada. Nenhuma função foi criada, nenhuma migration/policy foi alterada e o teste ocorreu somente no PostgreSQL descartável do workflow. A homologação continua bloqueada até a recuperação de fonte autoritativa ou aprovação expressa da matriz de publicação.
