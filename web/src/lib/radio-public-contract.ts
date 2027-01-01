@@ -71,7 +71,10 @@ export function normalizarCatalogo(input: {
   const activePlaylistIds = new Set(input.playlists.map((playlist) => playlist.id));
   const tracks = input.tracks.map((track) => {
     const audioUrl = httpsUrl(track.url);
-    const durationSeconds = Number(track.duracao_seg) || 0;
+    const parsedDuration = Number(track.duracao_seg);
+    const durationSeconds = Number.isFinite(parsedDuration) && parsedDuration > 0
+      ? parsedDuration
+      : 0;
     if (audioUrl && durationSeconds > 0) activeTrackIds.add(track.id);
     return {
       id: track.id,
