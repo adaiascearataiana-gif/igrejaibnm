@@ -73,6 +73,46 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     const c = cachePegar<Partial<Motor.Dados>>('radio');
     if (c && !dadosRef.current) { dadosRef.current = Motor.indexar(c.dados); setDados(dadosRef.current); }
     try {
+      const resposta = await fetch('/api/v1/radio/public', { cache: 'no-store' });
+      if (resposta.ok) {
+        const payload = await resposta.json() as {
+          schemaVersion?: number;
+          station?: { state?: string };
+          catalog?: {
+            tracks?: { id: string; title: string; artist: string; album: string; category: string; audioUrl: string; coverUrl: string | null; durationSeconds: number }[];
+            playlists?: { id: string; name: string; shuffle: boolean }[];
+            playlistItems?: { id: string; playlistId: string; trackId: string; order: number }[];
+            schedule?: { id: string; title: string; host: string; weekday: number | null; startsAt: string; endsAt: string; playlistId: string | null }[];
+          };
+        };
+        if (payload.schemaVersion === 1 && payload.station?.state === 'automated' && payload.catalog) {
+          const bruto: Partial<Motor.Dados> = {
+            musicas: (payload.catalog.tracks || []).map((track) => ({
+              id: track.id, titulo: track.title, artista: track.artist, album: track.album,
+              categoria: track.category, url: track.audioUrl, capa: track.coverUrl || '',
+              duracao_seg: track.durationSeconds, ativo: true,
+            })),
+            playlists: (payload.catalog.playlists || []).map((playlist) => ({
+              id: playlist.id, nome: playlist.name, embaralhar: playlist.shuffle, ativa: true,
+            })),
+            itens: (payload.catalog.playlistItems || []).map((item) => ({
+              id: item.id, playlist_id: item.playlistId, musica_id: item.trackId,
+              ordem: item.order, criado_em: '',
+            })),
+            grade: (payload.catalog.schedule || []).map((program) => ({
+              id: program.id, titulo: program.title, locutor: program.host,
+              dia_semana: program.weekday, hora_ini: program.startsAt, hora_fim: program.endsAt,
+              playlist_id: program.playlistId || '', ativo: true,
+            })),
+          };
+          cacheGuardar('radio', bruto);
+          dadosRef.current = Motor.indexar(bruto);
+          setDados(dadosRef.current);
+          return;
+        }
+      }
+
+      // Compatibilidade temporária: se a API não estiver disponível, mantém a leitura anterior.
       const [musicas, playlists, itens, grade] = await Promise.all([
         listarTudo<Motor.Musica>('ibnm_radio_musicas'), listarTudo<Motor.Playlist>('ibnm_radio_playlists'),
         listarTudo<Motor.Item>('ibnm_radio_playlist_itens', 'ordem'), listarTudo<Motor.Programa>('ibnm_radio_grade'),
