@@ -59,3 +59,19 @@ test("automated catalog drops unsafe audio and orphan playlist items", () => {
   assert.equal(catalog.schedule[0].title, "Manhã");
   assert.deepEqual(catalog.schedule.map((program) => program.id), ["program-1", "program-manual"]);
 });
+
+
+test("player catalog reads only through the public API contract", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hook = await readFile(new URL("../src/hooks/useRadio.tsx", import.meta.url), "utf8");
+  const route = await readFile(new URL("../src/app/api/v1/radio/public/route.ts", import.meta.url), "utf8");
+
+  for (const table of ["ibnm_radio_musicas", "ibnm_radio_playlists", "ibnm_radio_playlist_itens", "ibnm_radio_grade"]) {
+    assert.equal(hook.includes(".from('" + table + "')"), false, "player must not read catalog table directly: " + table);
+    assert.equal(route.includes(".from('" + table + "')"), true, "public API must own catalog selection: " + table);
+  }
+  assert.match(hook, /fetch\(['"]\/api\/v1\/radio\/public['"]/);
+  assert.match(hook, /ibnm_radio_tocou/);
+  assert.match(hook, /ibnm_radio_batida/);
+  assert.doesNotMatch(route, /\.insert\(|\.update\(|\.delete\(/);
+});
