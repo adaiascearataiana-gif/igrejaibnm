@@ -43,6 +43,19 @@ A migração 07 também separa a gravação das configurações gerais da igreja
 
 Nenhum endpoint, URL de streaming, provedor, SLA ou contrato de integração é considerado ativo por este documento.
 
+
+## 4.1 Contrato mínimo proposto para o player público
+
+Como contrato futuro de leitura, o player poderá consumir um recurso por estação com apenas:
+- identificador público/slug da estação;
+- nome de exibição;
+- estado normalizado (`offline`, `live` ou `automated`);
+- URL pública HTTPS do stream, quando disponível;
+- faixa atual (título e artista), quando conhecida;
+- instante da última atualização em ISO 8601.
+
+O contrato não deve expor URL administrativa, endereço interno, credencial, token, chave de API, caminho privado de arquivo ou dados de cobrança. O estado `offline` deve ser representável sem URL de stream. Este é um desenho de interface, não um endpoint implementado.
+
 ## 5. Observação de permissões existentes
 
 Na migração `sql/02-radio.sql`, as operações administrativas sobre músicas, playlists, itens, grade e arquivos usam `ibnm_is_adm()`. A migração `sql/07-radio-central.sql` introduz `area:radio-config` para configurações e capas. Não presumir que a permissão de configuração já concede administração de toda a biblioteca/grade. Qualquer evolução desse modelo depende de revisão funcional e de autorização específica; este documento não altera permissões nem políticas.
