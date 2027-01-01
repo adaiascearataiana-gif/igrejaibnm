@@ -43,6 +43,8 @@ test("automated catalog drops unsafe audio and orphan playlist items", () => {
     ],
     schedule: [
       { id: "program-1", titulo: "Manhã", locutor: "Locutor", dia_semana: 1, hora_ini: "08:00", hora_fim: "09:00", playlist_id: "playlist-active" },
+      { id: "program-orphan", titulo: "Sem playlist", locutor: "", dia_semana: 2, hora_ini: "10:00", hora_fim: "11:00", playlist_id: "playlist-missing" },
+      { id: "program-manual", titulo: "Manual", locutor: "", dia_semana: 3, hora_ini: "12:00", hora_fim: "13:00", playlist_id: null },
     ],
   });
 
@@ -51,4 +53,5 @@ test("automated catalog drops unsafe audio and orphan playlist items", () => {
   assert.deepEqual(catalog.playlistItems.map((item) => item.order), [1, 0, 0]);
   assert.equal(catalog.playlists[0].shuffle, true);
   assert.equal(catalog.schedule[0].title, "Manhã");
+  assert.deepEqual(catalog.schedule.map((program) => program.id), ["program-1", "program-manual"]);
 });
