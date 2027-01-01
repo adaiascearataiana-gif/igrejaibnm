@@ -36,6 +36,8 @@ test("automated catalog drops unsafe audio and orphan playlist items", () => {
     playlists: [{ id: "playlist-active", nome: "Active", embaralhar: true }],
     playlistItems: [
       { id: "item-valid", playlist_id: "playlist-active", musica_id: "track-good", ordem: 1 },
+      { id: "item-infinite-order", playlist_id: "playlist-active", musica_id: "track-good", ordem: Number.POSITIVE_INFINITY },
+      { id: "item-negative-order", playlist_id: "playlist-active", musica_id: "track-good", ordem: -1 },
       { id: "item-inactive-playlist", playlist_id: "playlist-missing", musica_id: "track-good", ordem: 2 },
       { id: "item-unsafe-track", playlist_id: "playlist-active", musica_id: "track-http", ordem: 3 },
     ],
@@ -45,7 +47,8 @@ test("automated catalog drops unsafe audio and orphan playlist items", () => {
   });
 
   assert.deepEqual(catalog.tracks.map((track) => track.id), ["track-good"]);
-  assert.deepEqual(catalog.playlistItems.map((item) => item.id), ["item-valid"]);
+  assert.deepEqual(catalog.playlistItems.map((item) => item.id), ["item-valid", "item-infinite-order", "item-negative-order"]);
+  assert.deepEqual(catalog.playlistItems.map((item) => item.order), [1, 0, 0]);
   assert.equal(catalog.playlists[0].shuffle, true);
   assert.equal(catalog.schedule[0].title, "Manhã");
 });
