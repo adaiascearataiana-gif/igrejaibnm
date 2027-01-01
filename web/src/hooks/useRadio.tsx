@@ -85,6 +85,22 @@ export function RadioProvider({ children }: { children: ReactNode }) {
             schedule?: { id: string; title: string; host: string; weekday: number | null; startsAt: string; endsAt: string; playlistId: string | null }[];
           };
         };
+        if (payload.schemaVersion === 1 && payload.station?.state === 'offline') {
+          // Offline é um estado válido da API, não uma falha: não recorrer ao catálogo legado.
+          const vazio: Partial<Motor.Dados> = { musicas: [], playlists: [], itens: [], grade: [] };
+          cacheGuardar('radio', vazio);
+          dadosRef.current = Motor.indexar(vazio);
+          setDados(dadosRef.current);
+          return;
+        }
+        if (payload.schemaVersion === 1 && payload.station?.state === 'live') {
+          // O stream ao vivo é tratado pelo modo stream; não carregar listas por leitura direta.
+          const vazio: Partial<Motor.Dados> = { musicas: [], playlists: [], itens: [], grade: [] };
+          cacheGuardar('radio', vazio);
+          dadosRef.current = Motor.indexar(vazio);
+          setDados(dadosRef.current);
+          return;
+        }
         if (payload.schemaVersion === 1 && payload.station?.state === 'automated' && payload.catalog) {
           const bruto: Partial<Motor.Dados> = {
             musicas: (payload.catalog.tracks || []).map((track) => ({
