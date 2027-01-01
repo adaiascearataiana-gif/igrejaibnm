@@ -108,7 +108,9 @@ export function normalizarCatalogo(input: {
           order: Number.isFinite(parsedOrder) && parsedOrder >= 0 ? parsedOrder : 0,
         };
       }),
-    schedule: input.schedule.map((program) => ({
+    schedule: input.schedule
+      .filter((program) => program.playlist_id === null || activePlaylistIds.has(program.playlist_id))
+      .map((program) => ({
       id: program.id,
       title: texto(program.titulo),
       host: texto(program.locutor),
