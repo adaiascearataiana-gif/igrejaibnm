@@ -1,6 +1,6 @@
 # Rádio IBNM — contrato do player público e API
 
-Status: desenho técnico para implementação incremental. O player e o painel já existem no código da Gestão IBNM; a API HTTP descrita aqui ainda não foi implementada.
+Status: contrato implementado em branch isolada, aguardando CI aplicável e revisão. O player e o painel já existem no código da Gestão IBNM; o endpoint público e o consumo pelo player foram adicionados nesta PR, ainda sem deploy.
 
 ## 1. O que já existe no código
 
@@ -12,7 +12,7 @@ Status: desenho técnico para implementação incremental. O player e o painel j
 - Dados operacionais: tabelas `ibnm_radio_musicas`, `ibnm_radio_playlists`, `ibnm_radio_playlist_itens`, `ibnm_radio_grade`, `ibnm_radio_pedidos`, `ibnm_radio_ouvintes` e `ibnm_radio_tocadas`.
 - Configuração da rádio: RPC `ibnm_salvar_config_radio(jsonb)`, criada por `sql/07-radio-central.sql`.
 
-Hoje, o player carrega músicas, playlists, itens e grade diretamente do Supabase pelo cliente público, mantendo cache local e atualização periódica. A proposta abaixo introduz uma API de leitura para desacoplar o player do formato do banco; não afirma que essa API já exista.
+Antes desta PR, o player carregava músicas, playlists, itens e grade diretamente do Supabase pelo cliente público, mantendo cache local e atualização periódica. Nesta branch foi criado o handler GET e o hook passou a consumi-lo; a leitura direta anterior permanece como fallback temporário.
 
 ## 2. Contrato HTTP proposto
 
@@ -81,14 +81,14 @@ As migrations 01/02 permitem leitura pública das configurações e das tabelas 
 
 ## 4. Integração incremental no player
 
-1. Implementar o handler público de leitura no Next.js usando apenas URL/chave pública do Supabase e respeitando RLS existente.
-2. Criar tipos TypeScript para `RadioPublicResponse` e validação de payload.
-3. Adaptar `useRadio.tsx` para buscar `/api/v1/radio/public`, mantendo o cache local como fallback offline.
-4. Manter `radio-motor.ts` como motor puro: a API entrega dados, e o motor calcula a faixa no ar de forma determinística para todos os ouvintes.
-5. Preservar RPCs atuais de contagem e registro de reprodução; elas não fazem parte do endpoint público de catálogo.
-6. Adicionar testes de contrato para estados `offline/live/automated`, campos permitidos, URLs HTTPS, payload inválido e falha da fonte.
+1. Implementado `web/src/app/api/v1/radio/public/route.ts`: endpoint somente GET, chave pública, RLS existente e seleção explícita de colunas.
+2. O handler filtra músicas/playlists/grade ativos e cruza itens de playlist apenas com playlists ativas e músicas ativas; URLs públicas são aceitas somente em HTTPS.
+3. O estado `offline` não devolve catálogo; `live` exige URL HTTPS; `automated` devolve catálogo normalizado.
+4. `useRadio.tsx` consome `/api/v1/radio/public` e converte o contrato para os tipos do motor atual. A leitura direta antiga permanece como fallback temporário se a API falhar ou retornar payload incompatível.
+5. `radio-motor.ts` permanece puro e continua calculando a faixa no ar de forma determinística.
+6. RPCs existentes de contagem e registro de reprodução permanecem no fluxo atual e não fazem parte do endpoint de catálogo.
 
-A migração deve ocorrer sem mudar as tabelas, policies ou RPCs atuais. Primeiro comparar a resposta da API com o resultado atual do carregamento direto; depois trocar o consumidor e manter fallback temporário.
+Próxima validação: CI TypeScript/Lint/Build, testes de contrato isolados e comparação de catálogo em ambiente descartável/homologação antes de remover o fallback. A alteração não muda tabelas, policies ou RPCs.
 
 ## 5. Fronteira administrativa
 
@@ -109,7 +109,8 @@ A futura versão comercial será multi-tenant, em repositório/ambiente próprio
 ## 7. Estado e limites
 
 - Player e painel existem no código da Gestão IBNM.
-- A leitura atual do catálogo ocorre diretamente pelo cliente Supabase; a API HTTP acima é proposta e ainda não existe.
+- Handler público e consumo pelo player estão implementados apenas nesta branch; não estão publicados nem foram validados contra ambiente conectado.
+- O endpoint usa a chave pública e RLS; não usa service role nem permite escrita.
 - A existência de tabelas/migrations no repositório não comprova que a transmissão esteja ativa ou que migrations estejam aplicadas no ambiente atual.
-- Nenhuma API foi implantada, migration executada, banco conectado, credencial criada ou URL de stream configurada por este documento.
+- Nenhuma API foi implantada, migration executada, banco conectado, credencial criada ou URL de stream configurada.
 - O repositório `radioonline` continua com bloqueio 403; esta especificação fica no repositório acessível da Gestão IBNM.
