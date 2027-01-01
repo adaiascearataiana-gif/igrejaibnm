@@ -110,3 +110,21 @@ O diff completo do commit `5b8e36308c095111204a862a6ff025f40cdf16e7` foi inspeci
 **Conclusão desta rodada:** o commit histórico de publicação acrescenta uma função de autorização de arquivos com nome e parâmetros diferentes, mas não recupera a definição da função chamada pelas policies legadas de `sql/03-v2.sql`. Não há equivalência demonstrada entre as duas funções; `ibnm_pode_arquivo` não será usada como substituta sem comprovação da regra de negócio.
 
 **Limites:** apenas o diff versionado foi inspecionado. Nenhuma migration foi executada, nenhuma policy/função foi modificada e nenhuma base de dados foi acessada.
+
+
+### Varredura integral da árvore SQL versionada — 01/01/2027
+
+A árvore Git da referência documental foi percorrida recursivamente: 532 entradas, sem truncamento. Foram identificados 22 arquivos SQL versionados (20 migrations e 2 arquivos de teste/bootstrap). Os 20 arquivos de migration e os dois arquivos auxiliares foram lidos e pesquisados individualmente pelo identificador exato e por declarações de função com o nome `pode_publicar`.
+
+Resultado reproduzível:
+- `sql/03-v2.sql`: exatamente duas ocorrências, ambas chamadas pelas policies; zero declarações da função.
+- Os outros 19 arquivos SQL de migration: zero ocorrências do identificador e zero declarações correspondentes.
+- Os dois arquivos em `sql/tests/`: zero ocorrências.
+- A árvore não contém arquivo ou diretório nomeado como backup, dump ou archive, nem arquivos SQL adicionais fora dos 22 listados.
+- A árvore inclui `legado/` com código e assets antigos, mas não há scripts SQL históricos nessa pasta.
+
+A listagem de commits que alteraram especificamente `sql/03-v2.sql` retornou duas entradas: o commit da versão 2.0 (`a7b424eacbba5c4fd905c371b36d7e93a34ac8ba`) e o commit da versão 3.0 (`b67d08e49b9372c3b944429f0641c1bef908c82a`). No diff do commit da versão 2.0, a migration 03 já contém as policies que chamam a função, sem sua declaração. A busca de código pelo identificador exato no repositório `mmibnmapp` também não retornou resultado; a API marcou a pesquisa como incompleta, portanto esse resultado não prova ausência absoluta naquele repositório.
+
+**Conclusão atualizada:** a varredura integral da árvore SQL atualmente versionada não recuperou a função original. Não foi encontrado backup SQL versionado no repositório. Continuam como fontes externas ainda não verificadas: exportação/backup antigo do projeto Supabase, histórico de migrações do provedor, cópias locais fora do Git e eventuais arquivos privados não indexados.
+
+**Limites mantidos:** nenhuma base foi acessada, nenhum dump foi restaurado, nenhuma migration/policy/função foi executada ou alterada e nenhuma regra de permissão foi inventada.
