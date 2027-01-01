@@ -5,6 +5,7 @@ import { supabase, cachePegar, cacheGuardar } from '@/lib/supabase';
 import { useConfig } from './useApp';
 import { usePathname } from 'next/navigation';
 import * as Motor from '@/lib/radio-motor';
+import { httpsUrl } from '@/lib/radio-public-contract';
 
 type Atual = { faixa: Motor.Faixa | null; programa: Motor.Programa | null; offset: number; restante: number; stream: boolean };
 type RadioCtx = {
@@ -27,7 +28,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const caminho = usePathname();
   const r = cfg.radio || { ativa: false };
   const ligada = !!r.ativa;
-  const modoStream = !!r.url && (r.modo === 'stream' || (!r.modo && !!r.ao_vivo));
+  const urlStream = httpsUrl(r.url);
+  const modoStream = !!urlStream && (r.modo === 'stream' || (!r.modo && !!r.ao_vivo));
 
   const audio = useRef<HTMLAudioElement | null>(null);
   const [dados, setDados] = useState<Motor.Dados | null>(null);
@@ -164,7 +166,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const a = audio.current; if (!a || !querTocar.current) return;
     if (modoStream) {
-      if (chaveAtual.current !== 'stream|' + r.url) { chaveAtual.current = 'stream|' + r.url; a.src = r.url!; a.play().catch(() => {}); }
+      if (chaveAtual.current !== 'stream|' + urlStream) { chaveAtual.current = 'stream|' + urlStream; a.src = urlStream!; a.play().catch(() => {}); }
       return;
     }
     if (!ligada || !estado || estado.vazio) return;
@@ -180,7 +182,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (!a.paused && a.readyState > 2 && Math.abs(a.currentTime - estado.offset) > 4) { try { a.currentTime = estado.offset; } catch { /* ok */ } }
-  }, [estado, modoStream, r.url, ligada]);
+  }, [estado, modoStream, urlStream, ligada]);
 
   /* batida de ouvintes */
   useEffect(() => {
