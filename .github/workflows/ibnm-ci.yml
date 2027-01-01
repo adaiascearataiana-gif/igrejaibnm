@@ -2,7 +2,7 @@ name: IBNM CI
 
 on:
   pull_request:
-    branches: [main, feat/secretaria-igreja-completa]
+    branches: [main, feat/secretaria-igreja-completa, gestao-ibnm-label-20270101]
   push:
     branches: [main, feat/secretaria-igreja-completa]
   workflow_dispatch:
