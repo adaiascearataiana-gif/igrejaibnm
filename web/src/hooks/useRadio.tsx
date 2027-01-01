@@ -1,7 +1,7 @@
 'use client';
 /* Player global da Rádio IBNM — continua tocando ao navegar entre as telas */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cachePegar, cacheGuardar } from '@/lib/supabase';
+import { supabase, cachePegar, cacheGuardar } from '@/lib/supabase';
 import { useConfig } from './useApp';
 import { usePathname } from 'next/navigation';
 import * as Motor from '@/lib/radio-motor';
