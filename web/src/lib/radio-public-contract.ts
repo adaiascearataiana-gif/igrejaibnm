@@ -26,10 +26,11 @@ export function texto(value: unknown, fallback = ""): string {
 }
 
 export function estadoDaRadio(config: RadioConfigPublica) {
-  const streamUrl = config.ativa && config.modo === "stream"
+  const ativa = config.ativa === true;
+  const streamUrl = ativa && config.modo === "stream"
     ? httpsUrl(config.url)
     : null;
-  const state = !config.ativa
+  const state = !ativa
     ? "offline"
     : config.modo === "stream"
       ? (streamUrl ? "live" : "offline")
@@ -95,7 +96,7 @@ export function normalizarCatalogo(input: {
     playlists: input.playlists.map((playlist) => ({
       id: playlist.id,
       name: texto(playlist.nome),
-      shuffle: Boolean(playlist.embaralhar),
+      shuffle: playlist.embaralhar === true,
     })),
     playlistItems: input.playlistItems
       .filter((item) => activePlaylistIds.has(item.playlist_id) && activeTrackIds.has(item.musica_id))
