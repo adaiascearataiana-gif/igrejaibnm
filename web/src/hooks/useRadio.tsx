@@ -1,7 +1,7 @@
 'use client';
 /* Player global da Rádio IBNM — continua tocando ao navegar entre as telas */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { supabase, cachePegar, cacheGuardar } from '@/lib/supabase';
+import { cachePegar, cacheGuardar } from '@/lib/supabase';
 import { useConfig } from './useApp';
 import { usePathname } from 'next/navigation';
 import * as Motor from '@/lib/radio-motor';
@@ -15,19 +15,6 @@ type RadioCtx = {
 };
 const Ctx = createContext<RadioCtx | null>(null);
 export const useRadio = () => useContext(Ctx)!;
-
-async function listarTudo<T>(tabela: string, ordem?: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let off = 0; ; off += 1000) {
-    let q = supabase().from(tabela).select('*').range(off, off + 999);
-    if (ordem) q = q.order(ordem);
-    const { data, error } = await q;
-    if (error) throw error;
-    out.push(...((data || []) as T[]));
-    if (!data || data.length < 1000) break;
-  }
-  return out;
-}
 
 const sessaoId = () => {
   let s = sessionStorage.getItem('ibnm3.radio.sessao');
@@ -79,6 +66,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       } catch {
         // API indisponível por rede: tentar a compatibilidade legada abaixo.
       }
+      if (!resposta?.ok) throw new Error('API pública da rádio indisponível.');
       if (resposta?.ok) {
         const payload = await resposta.json() as {
           schemaVersion?: number;
@@ -133,15 +121,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Compatibilidade temporária: se a API não estiver disponível, mantém a leitura anterior.
-      const [musicas, playlists, itens, grade] = await Promise.all([
-        listarTudo<Motor.Musica>('ibnm_radio_musicas'), listarTudo<Motor.Playlist>('ibnm_radio_playlists'),
-        listarTudo<Motor.Item>('ibnm_radio_playlist_itens', 'ordem'), listarTudo<Motor.Programa>('ibnm_radio_grade'),
-      ]);
-      const bruto = { musicas, playlists, itens, grade };
-      cacheGuardar('radio', bruto);
-      dadosRef.current = Motor.indexar(bruto);
-      setDados(dadosRef.current);
+      throw new Error('Contrato público da rádio indisponível ou incompatível.');
     } catch { /* fica com o cache */ }
   }, []);
 
