@@ -20,6 +20,9 @@ test("station state is offline, live or automated according to validated configu
   assert.deepEqual(estadoDaRadio({ ativa: true, modo: "stream", url: "https://stream.example/live" }), {
     state: "live", mode: "stream", streamUrl: "https://stream.example/live",
   });
+  assert.deepEqual(estadoDaRadio({ ativa: "false", modo: "stream", url: "https://stream.example/live" }), {
+    state: "offline", mode: "stream", streamUrl: null,
+  });
   assert.deepEqual(estadoDaRadio({ ativa: true, modo: "playlist" }), {
     state: "automated", mode: "playlist", streamUrl: null,
   });
@@ -52,6 +55,7 @@ test("automated catalog drops unsafe audio and orphan playlist items", () => {
   assert.deepEqual(catalog.playlistItems.map((item) => item.id), ["item-valid", "item-infinite-order", "item-negative-order"]);
   assert.deepEqual(catalog.playlistItems.map((item) => item.order), [1, 0, 0]);
   assert.equal(catalog.playlists[0].shuffle, true);
+  assert.equal(normalizarCatalogo({ tracks: [], playlists: [{ id: "p", nome: "P", embaralhar: "false" }], playlistItems: [], schedule: [] }).playlists[0].shuffle, false);
   assert.equal(catalog.schedule[0].title, "Manhã");
   assert.deepEqual(catalog.schedule.map((program) => program.id), ["program-1", "program-manual"]);
 });
