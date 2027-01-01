@@ -30,6 +30,7 @@ test("automated catalog drops unsafe audio and orphan playlist items", () => {
       { id: "track-good", titulo: "Good", artista: "Artist", album: "", categoria: "", url: "https://media.example/good.mp3", capa: "https://media.example/cover.jpg", duracao_seg: 180 },
       { id: "track-http", titulo: "Unsafe", artista: "", album: "", categoria: "", url: "http://media.example/unsafe.mp3", capa: "", duracao_seg: 180 },
       { id: "track-zero", titulo: "Zero", artista: "", album: "", categoria: "", url: "https://media.example/zero.mp3", capa: "", duracao_seg: 0 },
+      { id: "track-infinite", titulo: "Infinite", artista: "", album: "", categoria: "", url: "https://media.example/infinite.mp3", capa: "", duracao_seg: Number.POSITIVE_INFINITY },
     ],
     playlists: [{ id: "playlist-active", nome: "Active", embaralhar: true }],
     playlistItems: [
