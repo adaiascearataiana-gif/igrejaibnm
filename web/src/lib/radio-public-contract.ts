@@ -99,12 +99,15 @@ export function normalizarCatalogo(input: {
     })),
     playlistItems: input.playlistItems
       .filter((item) => activePlaylistIds.has(item.playlist_id) && activeTrackIds.has(item.musica_id))
-      .map((item) => ({
-        id: item.id,
-        playlistId: item.playlist_id,
-        trackId: item.musica_id,
-        order: Number(item.ordem) || 0,
-      })),
+      .map((item) => {
+        const parsedOrder = Number(item.ordem);
+        return {
+          id: item.id,
+          playlistId: item.playlist_id,
+          trackId: item.musica_id,
+          order: Number.isFinite(parsedOrder) && parsedOrder >= 0 ? parsedOrder : 0,
+        };
+      }),
     schedule: input.schedule.map((program) => ({
       id: program.id,
       title: texto(program.titulo),
