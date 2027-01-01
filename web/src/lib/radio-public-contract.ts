@@ -13,7 +13,9 @@ export function httpsUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value) return null;
   try {
     const parsed = new URL(value);
-    return parsed.protocol === "https:" ? parsed.toString() : null;
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password
+      ? parsed.toString()
+      : null;
   } catch {
     return null;
   }
