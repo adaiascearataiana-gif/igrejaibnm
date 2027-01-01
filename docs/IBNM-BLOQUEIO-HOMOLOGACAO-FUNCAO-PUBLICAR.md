@@ -130,6 +130,21 @@ A listagem de commits que alteraram especificamente `sql/03-v2.sql` retornou dua
 **Limites mantidos:** nenhuma base foi acessada, nenhum dump foi restaurado, nenhuma migration/policy/função foi executada ou alterada e nenhuma regra de permissão foi inventada.
 
 
+
+### Busca ampliada em todas as branches do repositório — 01/01/2027
+
+Foi feita varredura da árvore Git de todas as 17 branches retornadas pelo GitHub:
+- 200 ocorrências de arquivos SQL ao somar as branches.
+- 22 blobs SQL distintos após deduplicar conteúdos repetidos.
+- Incluída uma segunda versão histórica de `sql/03-v2.sql`, existente na branch `arena/9a3d705c-igrejaibnm`.
+- Nas duas versões distintas de `sql/03-v2.sql`, `ibnm_pode_publicar()` aparece somente nas duas policies do bucket `igreja-publico`; nenhuma definição `CREATE FUNCTION` foi encontrada.
+- Os demais blobs SQL não trouxeram definição dessa função.
+- As árvores das 17 branches não contêm arquivos com extensões de dump/backup pesquisadas (`.dump`, `.bak`, `.backup`, `.psql`, `.tar`, `.gz`); os arquivos de banco encontrados são scripts SQL versionados.
+
+A busca de código global do GitHub pelo identificador exato e por `igreja-publico` também retornou zero resultados. Isso não cobre backups privados do provedor, armazenamento local não versionado ou fontes externas não conectadas.
+
+**Conclusão atualizada:** o repositório e seu histórico de branches disponíveis foram examinados sem encontrar a implementação original. A definição permanece não localizada. Não foi criada função substituta, e a homologação continua bloqueada até uma fonte autoritativa ou decisão formal da regra de autorização.
+
 ### Busca na Biblioteca de arquivos do ChatGPT — 01/01/2027
 
 Foi feita nova busca semântica na Biblioteca por backup SQL do Supabase/IBNM, dump PostgreSQL, o identificador exato ibnm_pode_publicar, o nome igreja-publico, a migration 03-v2.sql e referências às tabelas de configuração da rádio.
