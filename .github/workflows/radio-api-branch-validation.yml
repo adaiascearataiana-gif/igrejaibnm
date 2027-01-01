@@ -1,4 +1,5 @@
 name: Rádio IBNM API branch validation
+# Dedicated validation for this isolated PR branch; no deployment steps.
 
 on:
   push:
