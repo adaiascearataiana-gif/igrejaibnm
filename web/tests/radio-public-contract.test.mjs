@@ -6,6 +6,7 @@ test("only HTTPS stream and media URLs are accepted", () => {
   assert.equal(httpsUrl("https://cdn.example.com/live.mp3"), "https://cdn.example.com/live.mp3");
   assert.equal(httpsUrl("http://cdn.example.com/live.mp3"), null);
   assert.equal(httpsUrl("javascript:alert(1)"), null);
+  assert.equal(httpsUrl("https://user:secret@stream.example/live.mp3"), null);
   assert.equal(httpsUrl("not a URL"), null);
 });
 
