@@ -84,11 +84,11 @@ As migrations 01/02 permitem leitura pública das configurações e das tabelas 
 1. Implementado `web/src/app/api/v1/radio/public/route.ts`: endpoint somente GET, chave pública, RLS existente e seleção explícita de colunas.
 2. O handler filtra músicas/playlists/grade ativos e cruza itens de playlist apenas com playlists ativas e músicas ativas; URLs públicas são aceitas somente em HTTPS.
 3. O estado `offline` não devolve catálogo; `live` exige URL HTTPS; `automated` devolve catálogo normalizado.
-4. `useRadio.tsx` consome `/api/v1/radio/public` e converte o contrato para os tipos do motor atual. A leitura direta antiga permanece como fallback temporário se a API falhar ou retornar payload incompatível.
+4. `useRadio.tsx` consome `/api/v1/radio/public` e converte o contrato para os tipos do motor atual. A leitura direta do catálogo foi removida; em falha da API, mantém apenas o cache válido e apresenta indisponibilidade, sem fallback de leitura.
 5. `radio-motor.ts` permanece puro e continua calculando a faixa no ar de forma determinística.
 6. RPCs existentes de contagem e registro de reprodução permanecem no fluxo atual e não fazem parte do endpoint de catálogo.
 
-Próxima validação: CI TypeScript/Lint/Build, testes de contrato isolados e comparação de catálogo em ambiente descartável/homologação antes de remover o fallback. A alteração não muda tabelas, policies ou RPCs.
+Próxima validação: CI TypeScript/Lint/Build, testes de contrato isolados e comparação de catálogo em ambiente descartável/homologação. A remoção do fallback já está implementada nesta branch. A alteração não muda tabelas, policies ou RPCs.
 
 ## 5. Fronteira administrativa
 
