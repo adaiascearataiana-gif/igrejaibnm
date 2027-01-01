@@ -73,8 +73,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     const c = cachePegar<Partial<Motor.Dados>>('radio');
     if (c && !dadosRef.current) { dadosRef.current = Motor.indexar(c.dados); setDados(dadosRef.current); }
     try {
-      const resposta = await fetch('/api/v1/radio/public', { cache: 'no-store' });
-      if (resposta.ok) {
+      let resposta: Response | null = null;
+      try {
+        resposta = await fetch('/api/v1/radio/public', { cache: 'no-store' });
+      } catch {
+        // API indisponível por rede: tentar a compatibilidade legada abaixo.
+      }
+      if (resposta?.ok) {
         const payload = await resposta.json() as {
           schemaVersion?: number;
           station?: { state?: string };
