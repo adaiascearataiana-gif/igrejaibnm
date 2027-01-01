@@ -128,3 +128,15 @@ A listagem de commits que alteraram especificamente `sql/03-v2.sql` retornou dua
 **Conclusão atualizada:** a varredura integral da árvore SQL atualmente versionada não recuperou a função original. Não foi encontrado backup SQL versionado no repositório. Continuam como fontes externas ainda não verificadas: exportação/backup antigo do projeto Supabase, histórico de migrações do provedor, cópias locais fora do Git e eventuais arquivos privados não indexados.
 
 **Limites mantidos:** nenhuma base foi acessada, nenhum dump foi restaurado, nenhuma migration/policy/função foi executada ou alterada e nenhuma regra de permissão foi inventada.
+
+
+### Busca na Biblioteca de arquivos do ChatGPT — 01/01/2027
+
+Foi feita nova busca semântica na Biblioteca por backup SQL do Supabase/IBNM, dump PostgreSQL, o identificador exato ibnm_pode_publicar, o nome igreja-publico, a migration 03-v2.sql e referências às tabelas de configuração da rádio.
+
+Resultado:
+- Nenhum backup SQL, dump PostgreSQL, exportação de migrations ou arquivo histórico do projeto IBNM foi retornado.
+- Os resultados retornados eram arquivos HTML do FAST Serviços, sem evidência de conter o backup SQL procurado.
+- A busca da Biblioteca cobre apenas arquivos disponíveis/indexados nela; não acessa discos locais, backups do provedor Supabase ou serviços externos que não estejam conectados.
+
+**Conclusão:** a busca adicional na Biblioteca não recuperou a definição original nem um backup IBNM utilizável. As fontes ainda não verificadas continuam sendo cópias locais externas ao Git e exportações/histórico de backups do projeto Supabase fornecidos pelo proprietário. Nenhuma base foi conectada ou restaurada; nenhuma função ou regra foi criada.
