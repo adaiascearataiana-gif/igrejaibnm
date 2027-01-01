@@ -1,19 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { CFG } from '@/lib/config';
+import { estadoDaRadio, normalizarCatalogo, texto, httpsUrl, type RadioConfigPublica } from '@/lib/radio-public-contract';
 
 export const dynamic = 'force-dynamic';
-
-type RadioConfig = {
-  ativa?: boolean;
-  modo?: string;
-  nome?: string;
-  slogan?: string;
-  url?: string;
-  capa?: string;
-  mensagem?: string;
-  fuso?: string;
-};
 
 const supabase = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {
   auth: {
@@ -22,20 +12,6 @@ const supabase = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {
     detectSessionInUrl: false,
   },
 });
-
-function httpsUrl(value: unknown): string | null {
-  if (typeof value !== 'string' || !value) return null;
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' ? parsed.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-function texto(value: unknown, fallback = ''): string {
-  return typeof value === 'string' ? value : fallback;
-}
 
 export async function GET() {
   try {
@@ -47,16 +23,9 @@ export async function GET() {
 
     if (configError) throw configError;
 
-    const config = configRow?.valor as { radio?: RadioConfig } | null;
+    const config = configRow?.valor as { radio?: RadioConfigPublica } | null;
     const radio = config?.radio ?? {};
-    const streamUrl = radio.ativa && radio.modo === 'stream'
-      ? httpsUrl(radio.url)
-      : null;
-    const state = !radio.ativa
-      ? 'offline'
-      : radio.modo === 'stream'
-        ? (streamUrl ? 'live' : 'offline')
-        : 'automated';
+    const { state, mode, streamUrl } = estadoDaRadio(radio);
 
     if (state !== 'automated') {
       return NextResponse.json({
@@ -66,7 +35,7 @@ export async function GET() {
           name: texto(radio.nome, 'Rádio IBNM'),
           slogan: texto(radio.slogan),
           state,
-          mode: radio.modo === 'stream' ? 'stream' : 'playlist',
+          mode,
           streamUrl,
           coverUrl: httpsUrl(radio.capa),
           message: texto(radio.mensagem),
@@ -122,38 +91,12 @@ export async function GET() {
       playlistItems = data ?? [];
     }
 
-    const catalog = {
-      tracks: tracks.map((track) => ({
-        id: track.id,
-        title: texto(track.titulo),
-        artist: texto(track.artista),
-        album: texto(track.album),
-        category: texto(track.categoria),
-        audioUrl: httpsUrl(track.url),
-        coverUrl: httpsUrl(track.capa),
-        durationSeconds: Number(track.duracao_seg) || 0,
-      })).filter((track) => track.audioUrl && track.durationSeconds > 0),
-      playlists: playlists.map((playlist) => ({
-        id: playlist.id,
-        name: texto(playlist.nome),
-        shuffle: Boolean(playlist.embaralhar),
-      })),
-      playlistItems: playlistItems.map((item) => ({
-        id: item.id,
-        playlistId: item.playlist_id,
-        trackId: item.musica_id,
-        order: Number(item.ordem) || 0,
-      })),
-      schedule: schedule.map((program) => ({
-        id: program.id,
-        title: texto(program.titulo),
-        host: texto(program.locutor),
-        weekday: program.dia_semana,
-        startsAt: texto(program.hora_ini),
-        endsAt: texto(program.hora_fim),
-        playlistId: program.playlist_id,
-      })),
-    };
+    const catalog = normalizarCatalogo({
+      tracks,
+      playlists,
+      playlistItems,
+      schedule,
+    });
 
     return NextResponse.json({
       schemaVersion: 1,
