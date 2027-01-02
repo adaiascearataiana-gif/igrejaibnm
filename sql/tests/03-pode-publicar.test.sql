@@ -84,13 +84,13 @@ from public.ibnm_secoes s
 where s.chave = 'comunidade'
 on conflict (secao_id, user_id) do nothing;
 
-do $
+do $$
 begin
   if public.ibnm_pode_publicar() is distinct from true then
     raise exception 'community section administrator must be allowed to publish';
   end if;
 end;
-$;
+$$;
 
 delete from public.ibnm_secao_adms a
 using public.ibnm_secoes s
@@ -105,13 +105,13 @@ from public.ibnm_secoes s
 where s.chave = 'ministerios'
 on conflict (secao_id, user_id) do nothing;
 
-do $
+do $$
 begin
   if public.ibnm_pode_publicar() is distinct from true then
     raise exception 'ministries section administrator must be allowed to publish';
   end if;
 end;
-$;
+$$;
 
 delete from public.ibnm_secao_adms a
 using public.ibnm_secoes s
@@ -128,18 +128,18 @@ on conflict (secao_id, user_id) do nothing;
 
 update public.ibnm_secoes set ativo = false where chave = 'conteudo';
 
-do $
+do $$
 begin
   if public.ibnm_pode_publicar() is distinct from false then
     raise exception 'deactivated publishing section must not grant publishing';
   end if;
 end;
-$;
+$$;
 
 update public.ibnm_secoes set ativo = true where chave = 'conteudo';
 
 -- The function is callable by authenticated users, never by anon/public.
-do $
+do $$
 begin
   if has_function_privilege('anon', 'public.ibnm_pode_publicar()', 'EXECUTE') then
     raise exception 'anon must not have execute privilege';
