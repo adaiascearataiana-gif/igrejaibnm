@@ -7,7 +7,7 @@ on:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
   push:
-    branches: [feat/secretaria-igreja-completa, feat/ibnm-pode-publicar-recreated-20270102, integration/ibnm-radio-gestao-full-20270102]
+    branches: [feat/secretaria-igreja-completa, feat/ibnm-pode-publicar-recreated-20270102, integration/ibnm-radio-gestao-full-20270102, integration/radio-gestao-nested-allowlist-20270102]
     paths:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
