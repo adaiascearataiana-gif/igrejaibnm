@@ -54,7 +54,7 @@ jobs:
           SECURITY DEFINER
           SET search_path = public, pg_temp
           AS $probe$
-            SELECT auth.uid() = '70000000-0000-4000-8000-000000000101'::uuid;
+            SELECT auth.uid() = '00000000-0000-4000-8000-000000000123'::uuid;
           $probe$;
           GRANT EXECUTE ON FUNCTION public.ibnm_e_principal() TO authenticated;
           SQL
