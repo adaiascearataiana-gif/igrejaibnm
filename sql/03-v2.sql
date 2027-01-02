@@ -57,9 +57,15 @@ set search_path = ''
 as $$
   select auth.uid() is not null
     and (
-      public.ibnm_tem_secao('conteudo')
-      or public.ibnm_tem_secao('comunidade')
-      or public.ibnm_tem_secao('ministerios')
+      public.ibnm_is_adm()
+      or exists (
+        select 1
+        from public.ibnm_secao_adms a
+        join public.ibnm_secoes s on s.id = a.secao_id
+        where a.user_id = auth.uid()
+          and s.ativo = true
+          and s.chave in ('conteudo', 'comunidade', 'ministerios')
+      )
     );
 $$;
 revoke all on function public.ibnm_pode_publicar() from public, anon;
