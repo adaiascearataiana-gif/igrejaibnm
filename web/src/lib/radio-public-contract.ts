@@ -1,6 +1,7 @@
 export type RadioConfigPublica = {
   ativa?: boolean;
   modo?: string;
+  ao_vivo?: boolean;
   nome?: string;
   slogan?: string;
   url?: string;
@@ -27,17 +28,18 @@ export function texto(value: unknown, fallback = ""): string {
 
 export function estadoDaRadio(config: RadioConfigPublica) {
   const ativa = config.ativa === true;
-  const streamUrl = ativa && config.modo === "stream"
-    ? httpsUrl(config.url)
-    : null;
+  // Preserve the legacy ao_vivo flag only when no explicit mode was saved.
+  const modoStream = config.modo === "stream"
+    || (!config.modo && config.ao_vivo === true);
+  const streamUrl = ativa && modoStream ? httpsUrl(config.url) : null;
   const state = !ativa
     ? "offline"
-    : config.modo === "stream"
+    : modoStream
       ? (streamUrl ? "live" : "offline")
       : "automated";
   return {
     state,
-    mode: config.modo === "stream" ? "stream" : "playlist",
+    mode: modoStream ? "stream" : "playlist",
     streamUrl,
   } as const;
 }
