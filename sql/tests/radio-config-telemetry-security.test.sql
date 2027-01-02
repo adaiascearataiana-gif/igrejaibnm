@@ -16,11 +16,13 @@ WHERE chave='igreja';
 UPDATE public.ibnm_config
 SET valor = jsonb_set(
   jsonb_set(
-    jsonb_set(coalesce(valor,'{}'::jsonb), '{horarios}',
-      '[{"dia":"Domingo","hora":"18:00","titulo":"Culto","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
-    '{congregacoes}',
-      '[{"nome":"Congregação teste","endereco":"Rua Teste","horario":"Domingo","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
-  '{pix,__synthetic_private_marker}', '"nested-secret"'::jsonb, true)
+    jsonb_set(
+      jsonb_set(coalesce(valor,'{}'::jsonb), '{horarios}',
+        '[{"dia":"Domingo","hora":"18:00","titulo":"Culto","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
+      '{congregacoes}',
+        '[{"nome":"Congregação teste","endereco":"Rua Teste","horario":"Domingo","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
+    '{pix,__synthetic_private_marker}', '"nested-secret"'::jsonb, true),
+  '{oferta,tipos}', '["Dízimo",{"__synthetic_private_marker":"nested-secret"}]'::jsonb, true)
 WHERE chave='igreja';
 -- Malformed scalar slots and array entries must not carry nested JSON.
 UPDATE public.ibnm_config
