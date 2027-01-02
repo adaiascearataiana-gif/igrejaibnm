@@ -97,7 +97,8 @@ jobs:
             sql/17-secretaria-atas-protocolo-familias-revistas.sql \
             sql/18-indicadores-secretaria.sql \
             sql/19-recepcao-visitacao-diaconia-fiscal-gestoes-inventario.sql \
-            sql/20-hardening-autorizacao-e-aprovacao-atas.sql
+            sql/20-hardening-autorizacao-e-aprovacao-atas.sql \
+            sql/21-publicacao-administracao-principal.sql
           do
             echo "::group::Applying ${migration}"
             psql -v ON_ERROR_STOP=1 -f "${migration}"
