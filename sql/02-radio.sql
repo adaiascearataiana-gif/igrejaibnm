@@ -240,7 +240,17 @@ create policy ibnm_radio_playlists_adm on public.ibnm_radio_playlists
 -- ITENS DAS PLAYLISTS
 drop policy if exists ibnm_radio_itens_ler on public.ibnm_radio_playlist_itens;
 create policy ibnm_radio_itens_ler on public.ibnm_radio_playlist_itens
-  for select to anon, authenticated using (true);
+  for select to anon, authenticated
+  using (
+    exists (
+      select 1
+      from public.ibnm_radio_playlists p
+      join public.ibnm_radio_musicas m on m.id = public.ibnm_radio_playlist_itens.musica_id
+      where p.id = public.ibnm_radio_playlist_itens.playlist_id
+        and p.ativa = true
+        and m.ativo = true
+    )
+  );
 
 drop policy if exists ibnm_radio_itens_adm on public.ibnm_radio_playlist_itens;
 create policy ibnm_radio_itens_adm on public.ibnm_radio_playlist_itens
