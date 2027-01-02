@@ -178,7 +178,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       const ir = () => { try { a.currentTime = estado.offset + 0.4; } catch { /* ok */ } a.play().catch(() => {}); };
       a.onloadedmetadata = ir;
       a.load();
-      supabase().rpc('ibnm_radio_tocou', { p_musica: estado.faixa.id }).then(() => {}, () => {});
+      supabase().rpc('ibnm_radio_tocou', { p_musica: estado.faixa.id, p_sessao: sessaoId() }).then(() => {}, () => {});
       return;
     }
     if (!a.paused && a.readyState > 2 && Math.abs(a.currentTime - estado.offset) > 4) { try { a.currentTime = estado.offset; } catch { /* ok */ } }
