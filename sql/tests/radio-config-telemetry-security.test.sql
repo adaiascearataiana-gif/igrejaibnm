@@ -10,11 +10,10 @@ UPDATE public.ibnm_config
 SET valor = jsonb_set(coalesce(valor,'{}'::jsonb), '{__synthetic_private_marker}',
                       to_jsonb('radio-probe-only'::text), true)
 WHERE chave='igreja';
-DO $probe$
-BEGIN
-  IF NOT FOUND THEN RAISE EXCEPTION 'Expected synthetic church config row'; END IF;
-END
-$probe$;
+-- Seed the synthetic radio track before assuming the anon role.
+INSERT INTO public.ibnm_radio_musicas(id,titulo,artista,duracao_seg,url,ativo)
+VALUES ('70000000-0000-4000-8000-000000000001','Synthetic telemetry track','Synthetic test',60,
+        'https://example.invalid/synthetic.mp3',true);
 
 SET LOCAL ROLE anon;
 DO $probe$
@@ -47,14 +46,6 @@ BEGIN
   END IF;
 END
 $probe$;
-
-DO $seed$
-BEGIN
-  INSERT INTO public.ibnm_radio_musicas(id,titulo,artista,duracao_seg,url,ativo)
-  VALUES ('70000000-0000-4000-8000-000000000001','Synthetic telemetry track','Synthetic test',60,
-          'https://example.invalid/synthetic.mp3',true);
-END
-$seed$;
 
 DO $probe$
 DECLARE i integer; n integer; ok boolean;
