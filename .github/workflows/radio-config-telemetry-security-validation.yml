@@ -44,7 +44,21 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f sql/01-base.sql
           psql -v ON_ERROR_STOP=1 -f sql/02-radio.sql
-      - name: Apply public config allowlist migration to disposable PostgreSQL only
-        run: psql -v ON_ERROR_STOP=1 -f sql/21-radio-config-public-allowlist.sql
+      - name: Install synthetic principal contract for isolated test only
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE OR REPLACE FUNCTION public.ibnm_e_principal()
+          RETURNS boolean
+          LANGUAGE sql
+          STABLE
+          SECURITY DEFINER
+          SET search_path = public, pg_temp
+          AS $probe$
+            SELECT auth.uid() = '70000000-0000-4000-8000-000000000101'::uuid;
+          $probe$;
+          GRANT EXECUTE ON FUNCTION public.ibnm_e_principal() TO authenticated;
+          SQL
+      - name: Apply migration 22 to disposable PostgreSQL only
+        run: psql -v ON_ERROR_STOP=1 -f sql/22-radio-config-public-allowlist.sql
       - name: Run synthetic config exposure and telemetry probes
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/radio-config-telemetry-security.test.sql
