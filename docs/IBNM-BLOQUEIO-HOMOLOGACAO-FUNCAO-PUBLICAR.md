@@ -128,3 +128,16 @@ A listagem de commits que alteraram especificamente `sql/03-v2.sql` retornou dua
 **Conclusão atualizada:** a varredura integral da árvore SQL atualmente versionada não recuperou a função original. Não foi encontrado backup SQL versionado no repositório. Continuam como fontes externas ainda não verificadas: exportação/backup antigo do projeto Supabase, histórico de migrações do provedor, cópias locais fora do Git e eventuais arquivos privados não indexados.
 
 **Limites mantidos:** nenhuma base foi acessada, nenhum dump foi restaurado, nenhuma migration/policy/função foi executada ou alterada e nenhuma regra de permissão foi inventada.
+
+
+### Continuação da investigação — 02/01/2027
+
+Nova consulta direta ao histórico por caminho e aos arquivos SQL da versão atual:
+
+- O histórico de sql/03-v2.sql expõe somente os commits a7b424e (versão 2.0) e b67d08e (versão 3.0). Em ambos, o arquivo contém a chamada à função, mas não a definição.
+- No commit histórico a7b424e, a árvore completa contém somente sql/01-base.sql, sql/02-radio.sql e sql/03-v2.sql; não há outros arquivos SQL ou arquivos de backup/arquivo compactado na árvore.
+- No estado atual de main, as migrations sql/04-v3-1-discipulado-cuidado.sql até sql/15-avisos-escalas.sql foram verificadas individualmente. Nenhuma contém a referência nem uma definição de ibnm_pode_publicar().
+- Os arquivos-base 01 e 02, no commit histórico consultado, também não contêm a função.
+- A busca direta nos endpoints públicos de pesquisa de commits/código não pôde ser concluída nesta rodada por restrição do endpoint; portanto, não é contabilizada como resultado negativo.
+
+**Conclusão desta rodada:** o histórico acessível por caminho e o conjunto de migrations SQL atual não fornecem a implementação original. A evidência continua insuficiente para inferir a regra de autorização. A função não foi criada, e nenhuma migration ou policy foi alterada.
