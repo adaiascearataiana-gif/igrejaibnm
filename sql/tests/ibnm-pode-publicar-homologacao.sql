@@ -1,7 +1,7 @@
 -- ============================================================
 -- HOMOLOGAÇÃO: public.ibnm_pode_publicar() + Storage
 -- SOMENTE PostgreSQL DESCARTÁVEL. Nunca rodar no Supabase real.
--- Pré-requisito: homologation-bootstrap.sql + migrações 01–20
+-- Pré-requisito: homologation-bootstrap.sql + migrações 01–21
 --                (perfil inicial criado antes da 06, como no CI).
 -- Rodar como superusuário:
 --   psql -X -v ON_ERROR_STOP=1 -d ibnm_homologation \
