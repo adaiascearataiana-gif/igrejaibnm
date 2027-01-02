@@ -167,7 +167,7 @@ create or replace function public.ibnm_radio_tocou(p_musica uuid, p_sessao text)
 returns boolean
 language plpgsql security definer
 set search_path = public, pg_temp
-as $
+as $radio$
 declare v_agora timestamptz := clock_timestamp();
 begin
   if p_sessao is null or length(p_sessao) < 8 or length(p_sessao) > 64 then
@@ -188,7 +188,7 @@ begin
   values (p_musica, p_sessao, v_agora);
   return true;
 end;
-$;
+$radio$;
 
 revoke all on function public.ibnm_radio_tocou(uuid,text) from public;
 grant execute on function public.ibnm_radio_tocou(uuid,text) to anon, authenticated;
