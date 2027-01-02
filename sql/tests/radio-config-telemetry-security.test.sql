@@ -26,13 +26,13 @@ WHERE chave='igreja';
 -- The first profile is promoted by the base bootstrap trigger.
 INSERT INTO auth.users (id,email,raw_user_meta_data,raw_app_meta_data)
 VALUES
- ('70000000-0000-4000-8000-000000000101','radio-admin@example.invalid','{"nome":"Synthetic Radio Principal"}','{"provider":"email"}'),
+ ('00000000-0000-4000-8000-000000000123','radio-admin@example.invalid','{"nome":"Synthetic Radio Principal"}','{"provider":"email"}'),
  ('70000000-0000-4000-8000-000000000102','radio-legacy-admin@example.invalid','{"nome":"Synthetic Legacy Admin"}','{"provider":"email"}'),
  ('70000000-0000-4000-8000-000000000103','radio-user@example.invalid','{"nome":"Synthetic Radio User"}','{"provider":"email"}');
 
 -- A principal may still encounter old accounts with is_adm=true.
 -- This synthetic legacy admin must not inherit the principal-only config screen.
-SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000101',true);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000123',true);
 UPDATE public.ibnm_perfis SET is_adm=true
 WHERE id='70000000-0000-4000-8000-000000000102';
 
@@ -73,7 +73,7 @@ $probe$;
 RESET ROLE;
 
 -- Admin settings screen uses the admin RPC; ordinary authenticated users must be denied.
-SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000101',true);
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000123',true);
 SET LOCAL ROLE authenticated;
 DO $probe$
 DECLARE config jsonb;
