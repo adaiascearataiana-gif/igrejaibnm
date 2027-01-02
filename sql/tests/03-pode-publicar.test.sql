@@ -48,7 +48,7 @@ update public.ibnm_perfis
 set is_adm = true
 where id = '00000000-0000-4000-8000-000000000124';
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000124', true);
-do $
+do $$
 begin
   if public.ibnm_is_adm() is distinct from true then
     raise exception 'test setup failed: legacy administrator flag was not set';
@@ -57,7 +57,7 @@ begin
     raise exception 'legacy is_adm flag must not grant public publishing';
   end if;
 end;
-$;
+$$;
 
 -- Granting only a publishing section enables the capability.
 insert into public.ibnm_secao_adms (secao_id, user_id, concedido_por)
