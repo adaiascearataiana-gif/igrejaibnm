@@ -41,6 +41,24 @@ begin
 end;
 $$;
 
+-- A legacy is_adm flag must not bypass the principal-admin model after migration 06.
+-- The principal may set the legacy flag in this disposable test only.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000123', true);
+update public.ibnm_perfis
+set is_adm = true
+where id = '00000000-0000-4000-8000-000000000124';
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000124', true);
+do $
+begin
+  if public.ibnm_is_adm() is distinct from true then
+    raise exception 'test setup failed: legacy administrator flag was not set';
+  end if;
+  if public.ibnm_pode_publicar() is distinct from false then
+    raise exception 'legacy is_adm flag must not grant public publishing';
+  end if;
+end;
+$;
+
 -- Granting only a publishing section enables the capability.
 insert into public.ibnm_secao_adms (secao_id, user_id, concedido_por)
 select s.id, '00000000-0000-4000-8000-000000000124', '00000000-0000-4000-8000-000000000123'
