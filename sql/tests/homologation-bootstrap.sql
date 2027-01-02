@@ -42,6 +42,7 @@ CREATE TABLE storage.buckets (
 CREATE TABLE storage.objects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   bucket_id text NOT NULL,
+  name text NOT NULL DEFAULT '',
   owner uuid
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
