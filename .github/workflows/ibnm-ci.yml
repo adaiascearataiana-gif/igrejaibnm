@@ -2,9 +2,9 @@ name: IBNM CI
 
 on:
   pull_request:
-    branches: [main, feat/secretaria-igreja-completa, fix/radio-public-config-allowlist-20270102]
+    branches: [main, feat/secretaria-igreja-completa]
   push:
-    branches: [main, feat/secretaria-igreja-completa, fix/radio-public-config-allowlist-20270102]
+    branches: [main, feat/secretaria-igreja-completa]
   workflow_dispatch:
 
 permissions:
