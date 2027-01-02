@@ -7,7 +7,7 @@ on:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
   push:
-    branches: [feat/secretaria-igreja-completa, feat/ibnm-pode-publicar-recreated-20270102]
+    branches: [feat/secretaria-igreja-completa, feat/ibnm-pode-publicar-recreated-20270102, integration/ibnm-radio-gestao-full-20270102]
     paths:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   migrations:
-    name: Migrations 01–21 on disposable PostgreSQL
+    name: Migrations 01–22 on disposable PostgreSQL
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -113,3 +113,9 @@ jobs:
 
       - name: Run complete public publishing and Storage security homologation (57 assertions)
         run: psql -X -v ON_ERROR_STOP=1 -f sql/tests/ibnm-pode-publicar-homologacao.sql
+
+      - name: Apply migration 22 public config allowlist
+        run: psql -v ON_ERROR_STOP=1 -f sql/22-radio-config-public-allowlist.sql
+
+      - name: Run integrated radio config, principal-admin and telemetry probes
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/tests/radio-config-telemetry-security.test.sql
