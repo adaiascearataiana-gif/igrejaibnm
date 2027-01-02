@@ -36,7 +36,8 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
       ['comunicacao','comunicacao'], ['intercessao','intercessao'],
       ['visitacoes','visitacao'], ['fiscal-prestacoes','fiscal'],
     ].some(([chave, grupo]) => pode(chave, grupo))
-    : ['igreja','auditoria','indicadores'].includes(parte) ? ehAdm
+    : parte === 'igreja' ? ehPrincipal
+    : ['auditoria','indicadores'].includes(parte) ? ehAdm
     : parte === 'perguntas' ? tem('area:perguntas')
     : parte === 'ebd' ? tem('ebd')
     : parte === 'voluntariado' ? tem('area:voluntarios') || tem('cuidado')
