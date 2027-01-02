@@ -37,7 +37,7 @@ begin
     raise exception 'Falha: trigger de proteção não está ativo na tabela real de atas';
   end if;
 end;
-$;
+$$;
 
 -- Exercita a função real do trigger numa tabela temporária com os campos
 -- consultados pela rotina. Não cria nem altera atas reais.
