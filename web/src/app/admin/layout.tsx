@@ -27,6 +27,15 @@ export default function LayoutAdmin({ children }: { children: React.ReactNode })
   const gestorEscala = !!escalaId && escalaAcesso.dados?.id === escalaId && escalaAcesso.dados.permitido;
   const permitido = parte === 'escala' ? gestorEscala : parte === 'radio' ? ['radio-config','radio-musicas','radio-playlists','radio-grade','radio-pedidos'].some((r) => tem('area:' + r))
     : parte === 'gestores' ? ehPrincipal
+    : parte === 'relatorios' ? [
+      ['social-projetos','social'], ['patrimonio-bens','patrimonio'], ['infantil-criancas','infantil'],
+      ['assembleias','secretaria'], ['documentos-oficiais','secretaria'], ['protocolo','secretaria'],
+      ['processos-eclesiasticos','secretaria'], ['familias','secretaria'], ['revistas','revistas'],
+      ['missoes','missoes'], ['jovens','jovens'], ['mulheres','mulheres'], ['homens','homens'],
+      ['familia','familia'], ['evangelismo','evangelismo'], ['diaconia','diaconia'], ['recepcao','recepcao'],
+      ['comunicacao','comunicacao'], ['intercessao','intercessao'],
+      ['visitacoes','visitacao'], ['fiscal-prestacoes','fiscal'],
+    ].some(([chave, grupo]) => pode(chave, grupo))
     : ['igreja','auditoria','indicadores'].includes(parte) ? ehAdm
     : parte === 'perguntas' ? tem('area:perguntas')
     : parte === 'ebd' ? tem('ebd')
