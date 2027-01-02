@@ -32,6 +32,14 @@ $$;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 
+-- Minimal pg_cron compatibility shim for disposable migration tests.
+-- It records no schedules and never runs background jobs.
+CREATE SCHEMA cron;
+CREATE FUNCTION cron.schedule(text, text, text)
+RETURNS bigint
+LANGUAGE sql
+AS $ SELECT 1::bigint $;
+
 CREATE SCHEMA storage;
 CREATE TABLE storage.buckets (
   id text PRIMARY KEY,
