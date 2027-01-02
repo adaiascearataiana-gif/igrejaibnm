@@ -48,7 +48,8 @@ INSERT INTO auth.users (id,email,raw_user_meta_data,raw_app_meta_data)
 VALUES
  ('00000000-0000-4000-8000-000000000123','radio-admin@example.invalid','{"nome":"Synthetic Radio Principal"}','{"provider":"email"}'),
  ('70000000-0000-4000-8000-000000000102','radio-legacy-admin@example.invalid','{"nome":"Synthetic Legacy Admin"}','{"provider":"email"}'),
- ('70000000-0000-4000-8000-000000000103','radio-user@example.invalid','{"nome":"Synthetic Radio User"}','{"provider":"email"}');
+ ('70000000-0000-4000-8000-000000000103','radio-user@example.invalid','{"nome":"Synthetic Radio User"}','{"provider":"email"}')
+ON CONFLICT (id) DO NOTHING;
 
 -- A principal may still encounter old accounts with is_adm=true.
 -- This synthetic legacy admin must not inherit the principal-only config screen.
