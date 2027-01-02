@@ -76,8 +76,8 @@ export function Provedores({ children }: { children: ReactNode }) {
     let v = configPublica;
     const { data: { user } } = await sb.auth.getUser();
     if (user) {
-      const { data: ehAdm, error: erroAdm } = await sb.rpc('ibnm_is_adm');
-      if (!erroAdm && ehAdm === true) {
+      const { data: ehPrincipal, error: erroPrincipal } = await sb.rpc('ibnm_e_principal');
+      if (!erroPrincipal && ehPrincipal === true) {
         const { data: privada, error: erroPrivado } = await sb.rpc('ibnm_config_admin');
         if (!erroPrivado && privada) v = { ...CONFIG_PADRAO, ...(privada as ConfigIgreja) };
       }
