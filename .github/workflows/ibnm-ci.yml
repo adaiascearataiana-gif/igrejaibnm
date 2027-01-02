@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feat/secretaria-igreja-completa]
   push:
-    branches: [main, feat/secretaria-igreja-completa]
+    branches: [main, feat/secretaria-igreja-completa, integration/ibnm-radio-gestao-full-20270102]
   workflow_dispatch:
 
 permissions:
