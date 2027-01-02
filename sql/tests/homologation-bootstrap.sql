@@ -38,7 +38,9 @@ CREATE SCHEMA cron;
 CREATE FUNCTION cron.schedule(text, text, text)
 RETURNS bigint
 LANGUAGE sql
-AS $ SELECT 1::bigint $;
+AS $$
+  SELECT 1::bigint;
+$$;
 
 CREATE SCHEMA storage;
 CREATE TABLE storage.buckets (
