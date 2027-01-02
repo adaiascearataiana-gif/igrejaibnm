@@ -1,0 +1,86 @@
+BEGIN
+DO
+CREATE TABLE
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TABLE
+INSERT 0 8
+CREATE FUNCTION
+INSERT 0 8
+UPDATE 1
+UPDATE 2
+INSERT 0 5
+DO
+INSERT 0 2
+UPDATE 3
+ n  | grupo |                        teste                        |       esperado       |        obtido        | status 
+----+-------+-----------------------------------------------------+----------------------+----------------------+--------
+  1 | A     | SECURITY DEFINER                                    | true                 | true                 | PASSOU
+  2 | A     | search_path vazio                                   | {"search_path=\"\""} | {"search_path=\"\""} | PASSOU
+  3 | A     | função STABLE                                       | s                    | s                    | PASSOU
+  4 | A     | EXECUTE anon                                        | false                | false                | PASSOU
+  5 | A     | EXECUTE authenticated                               | true                 | true                 | PASSOU
+  6 | A     | EXECUTE PUBLIC                                      | false                | false                | PASSOU
+  7 | A     | anon/authenticated sem superuser e bypassrls        | false                | false                | PASSOU
+  8 | A     | RLS ligado (objects, secoes, secao_adms, principal) | 4                    | 4                    | PASSOU
+  9 | A     | 5 policies do igreja-publico presentes              | 5                    | 5                    | PASSOU
+ 10 | A     | migração 20 preservada em ibnm_tem_secao            | false                | true                 | FALHOU
+ 11 | A     | só o principal concede acessos                      | true                 | false                | FALHOU
+ 12 | B     | principal                                           | true                 | true                 | PASSOU
+ 13 | B     | seção Conteúdo                                      | true                 | true                 | PASSOU
+ 14 | B     | seção Comunidade                                    | true                 | true                 | PASSOU
+ 15 | B     | seção Ministérios                                   | true                 | true                 | PASSOU
+ 16 | B     | usuário sem acesso                                  | false                | false                | PASSOU
+ 17 | B     | somente Financeiro                                  | false                | false                | PASSOU
+ 18 | B     | somente recurso area:avisos                         | false                | false                | PASSOU
+ 19 | B     | is_adm legado, sem ser principal e sem seção        | false                | true                 | FALHOU
+ 20 | B     | authenticated sem identidade                        | false                | false                | PASSOU
+ 21 | B     | anon não executa a função                           | NEGADO               | NEGADO               | PASSOU
+ 22 | C     | principal envia geral/                              | PERMITIDO            | PERMITIDO            | PASSOU
+ 23 | C     | conteudo envia geral/                               | PERMITIDO            | PERMITIDO            | PASSOU
+ 24 | C     | comunidade envia geral/                             | PERMITIDO            | PERMITIDO            | PASSOU
+ 25 | C     | ministerios envia geral/                            | PERMITIDO            | PERMITIDO            | PASSOU
+ 26 | C     | comum envia geral/                                  | NEGADO               | NEGADO               | PASSOU
+ 27 | C     | financeiro envia geral/                             | NEGADO               | NEGADO               | PASSOU
+ 28 | C     | recurso envia geral/                                | NEGADO               | NEGADO               | PASSOU
+ 29 | C     | legado envia geral/                                 | NEGADO               | PERMITIDO            | FALHOU
+ 30 | C     | anon envia geral/                                   | NEGADO               | NEGADO               | PASSOU
+ 31 | C     | recurso area:avisos envia avisos/ (regra da 06)     | PERMITIDO            | PERMITIDO            | PASSOU
+ 32 | C     | financeiro envia avisos/                            | NEGADO               | NEGADO               | PASSOU
+ 33 | D     | envia no próprio perfil                             | PERMITIDO            | PERMITIDO            | PASSOU
+ 34 | D     | envia no próprio testemunho                         | PERMITIDO            | PERMITIDO            | PASSOU
+ 35 | D     | não envia no perfil de outro                        | NEGADO               | NEGADO               | PASSOU
+ 36 | D     | não envia no testemunho de outro                    | NEGADO               | NEGADO               | PASSOU
+ 37 | D     | não envia em perfis/ sem uid                        | NEGADO               | NEGADO               | PASSOU
+ 38 | D     | não envia em pasta geral                            | NEGADO               | NEGADO               | PASSOU
+ 39 | D     | exceção própria não torna pode_publicar verdadeiro  | false                | false                | PASSOU
+ 40 | E     | comum renomeia na própria pasta                     | PERMITIDO            | PERMITIDO            | PASSOU
+ 41 | E     | comum NÃO move o próprio arquivo para geral/        | NEGADO               | PERMITIDO            | FALHOU
+ 42 | E     | comum NÃO move o próprio arquivo para avisos/       | NEGADO               | PERMITIDO            | FALHOU
+ 43 | E     | comum NÃO move para a pasta de outro                | NEGADO               | PERMITIDO            | FALHOU
+ 44 | E     | comum NÃO altera arquivo geral alheio               | NEGADO               | NEGADO               | PASSOU
+ 45 | E     | financeiro NÃO altera arquivo geral                 | NEGADO               | NEGADO               | PASSOU
+ 46 | E     | conteúdo altera arquivo geral                       | PERMITIDO            | PERMITIDO            | PASSOU
+ 47 | E     | anon NÃO altera arquivo                             | NEGADO               | NEGADO               | PASSOU
+ 48 | E     | comum NÃO apaga arquivo geral                       | NEGADO               | NEGADO               | PASSOU
+ 49 | E     | comum NÃO se concede Conteúdo                       | NEGADO               | NEGADO               | PASSOU
+ 50 | E     | is_adm legado NÃO se concede Conteúdo               | NEGADO               | PERMITIDO            | FALHOU
+ 51 | F     | conteudo com seção desativada: função               | false                | false                | PASSOU
+ 52 | F     | conteudo com seção desativada: upload               | NEGADO               | NEGADO               | PASSOU
+ 53 | F     | comunidade com seção desativada: função             | false                | false                | PASSOU
+ 54 | F     | comunidade com seção desativada: upload             | NEGADO               | NEGADO               | PASSOU
+ 55 | F     | ministerios com seção desativada: função            | false                | false                | PASSOU
+ 56 | F     | ministerios com seção desativada: upload            | NEGADO               | NEGADO               | PASSOU
+ 57 | F     | principal continua publicando                       | true                 | true                 | PASSOU
+(57 rows)
+
+ passou | falhou | total 
+--------+--------+-------
+     49 |      8 |    57
+(1 row)
+
+psql:/home/claude/entrega/sql/tests/ibnm-pode-publicar-homologacao.sql:198: ERROR:  HOMOLOGAÇÃO REPROVADA: 8 teste(s) falharam
+CONTEXT:  PL/pgSQL function inline_code_block line 5 at RAISE
