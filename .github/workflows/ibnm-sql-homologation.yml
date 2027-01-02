@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   migrations:
-    name: Migrations 01–20 on disposable PostgreSQL
+    name: Migrations 01–21 on disposable PostgreSQL
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -110,3 +110,6 @@ jobs:
 
       - name: Run public publishing authorization regression test
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/03-pode-publicar.test.sql
+
+      - name: Run complete public publishing and Storage security homologation (57 assertions)
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/tests/ibnm-pode-publicar-homologacao.sql
