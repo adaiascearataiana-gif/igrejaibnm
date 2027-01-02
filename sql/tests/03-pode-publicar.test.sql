@@ -77,8 +77,69 @@ begin
 end;
 $$;
 
+-- Community section grants publishing.
+insert into public.ibnm_secao_adms (secao_id, user_id, concedido_por)
+select s.id, '00000000-0000-4000-8000-000000000124', '00000000-0000-4000-8000-000000000123'
+from public.ibnm_secoes s
+where s.chave = 'comunidade'
+on conflict (secao_id, user_id) do nothing;
+
+do $
+begin
+  if public.ibnm_pode_publicar() is distinct from true then
+    raise exception 'community section administrator must be allowed to publish';
+  end if;
+end;
+$;
+
+delete from public.ibnm_secao_adms a
+using public.ibnm_secoes s
+where a.secao_id = s.id
+  and a.user_id = '00000000-0000-4000-8000-000000000124'
+  and s.chave = 'comunidade';
+
+-- Ministries section grants publishing.
+insert into public.ibnm_secao_adms (secao_id, user_id, concedido_por)
+select s.id, '00000000-0000-4000-8000-000000000124', '00000000-0000-4000-8000-000000000123'
+from public.ibnm_secoes s
+where s.chave = 'ministerios'
+on conflict (secao_id, user_id) do nothing;
+
+do $
+begin
+  if public.ibnm_pode_publicar() is distinct from true then
+    raise exception 'ministries section administrator must be allowed to publish';
+  end if;
+end;
+$;
+
+delete from public.ibnm_secao_adms a
+using public.ibnm_secoes s
+where a.secao_id = s.id
+  and a.user_id = '00000000-0000-4000-8000-000000000124'
+  and s.chave = 'ministerios';
+
+-- A delegated publishing section that is deactivated must not grant publishing.
+insert into public.ibnm_secao_adms (secao_id, user_id, concedido_por)
+select s.id, '00000000-0000-4000-8000-000000000124', '00000000-0000-4000-8000-000000000123'
+from public.ibnm_secoes s
+where s.chave = 'conteudo'
+on conflict (secao_id, user_id) do nothing;
+
+update public.ibnm_secoes set ativo = false where chave = 'conteudo';
+
+do $
+begin
+  if public.ibnm_pode_publicar() is distinct from false then
+    raise exception 'deactivated publishing section must not grant publishing';
+  end if;
+end;
+$;
+
+update public.ibnm_secoes set ativo = true where chave = 'conteudo';
+
 -- The function is callable by authenticated users, never by anon/public.
-do $$
+do $
 begin
   if has_function_privilege('anon', 'public.ibnm_pode_publicar()', 'EXECUTE') then
     raise exception 'anon must not have execute privilege';
