@@ -411,7 +411,7 @@
       });
     }
     if (e.tipo === 'auto') {
-      DB.rpc('ibnm_radio_tocou', { p_musica: e.faixa.id }).catch(function () {});
+      DB.rpc('ibnm_radio_tocou', { p_musica: e.faixa.id, p_sessao: sessaoId() }).catch(function () {});
     }
     setTimeout(function () { R.trocando = false; }, 1500);
   }
