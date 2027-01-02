@@ -1,0 +1,105 @@
+name: IBNM integrated radio config validation (migrations 01-22)
+
+on:
+  push:
+    branches:
+      - integration/ibnm-radio-config-01-22-20270102
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-disposable-postgres:
+    name: Migrations 01–22 + real principal contract on disposable PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ibnm_integrated_homologation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ibnm_integrated_homologation"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: ibnm_integrated_homologation
+    steps:
+      - name: Checkout isolated integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Bootstrap isolated Auth and Storage compatibility objects
+        run: psql -v ON_ERROR_STOP=1 -f sql/tests/homologation-bootstrap.sql
+
+      - name: Apply base migrations 01–05
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in \
+            sql/01-base.sql \
+            sql/02-radio.sql \
+            sql/03-v2.sql \
+            sql/04-v3-1-discipulado-cuidado.sql \
+            sql/05-v3-1-ajustes.sql
+          do
+            echo "::group::Applying ${migration}"
+            psql -v ON_ERROR_STOP=1 -f "${migration}"
+            echo "::endgroup::"
+          done
+
+      - name: Seed first principal account before migration 06
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO public.ibnm_perfis (id, nome, email)
+          VALUES (
+            '00000000-0000-4000-8000-000000000123',
+            'Homologação integrada Rádio IBNM',
+            'radio-integrated@example.invalid'
+          )
+          ON CONFLICT (id) DO NOTHING;
+          SQL
+
+      - name: Apply migrations 06–21 including publication and principal model
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in \
+            sql/06-permissoes-por-recurso.sql \
+            sql/07-radio-central.sql \
+            sql/08-auditoria-sincronizacao.sql \
+            sql/09-ebd.sql \
+            sql/10-voluntariado.sql \
+            sql/11-perguntas-recepcao.sql \
+            sql/12-recepcao-consentimento.sql \
+            sql/13-protecao-sincronizacao.sql \
+            sql/14-estudos-escalas.sql \
+            sql/15-avisos-escalas.sql \
+            sql/16-expansao-setores-ministeriais.sql \
+            sql/17-secretaria-atas-protocolo-familias-revistas.sql \
+            sql/18-indicadores-secretaria.sql \
+            sql/19-recepcao-visitacao-diaconia-fiscal-gestoes-inventario.sql \
+            sql/20-hardening-autorizacao-e-aprovacao-atas.sql \
+            sql/21-publicacao-administracao-principal.sql
+          do
+            echo "::group::Applying ${migration}"
+            psql -v ON_ERROR_STOP=1 -f "${migration}"
+            echo "::endgroup::"
+          done
+
+      - name: Apply migration 22 public config allowlist
+        run: psql -v ON_ERROR_STOP=1 -f sql/22-radio-config-public-allowlist.sql
+
+      - name: Run radio config, principal-admin and telemetry probes
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/tests/radio-config-telemetry-security.test.sql
