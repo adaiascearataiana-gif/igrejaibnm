@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - radio-config-telemetry-probes-20270102
+      - fix/radio-public-config-allowlist-20270102
 
 permissions:
   contents: read
@@ -43,5 +44,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f sql/01-base.sql
           psql -v ON_ERROR_STOP=1 -f sql/02-radio.sql
+      - name: Apply public config allowlist migration to disposable PostgreSQL only
+        run: psql -v ON_ERROR_STOP=1 -f sql/21-radio-config-public-allowlist.sql
       - name: Run synthetic config exposure and telemetry probes
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/radio-config-telemetry-security.test.sql
