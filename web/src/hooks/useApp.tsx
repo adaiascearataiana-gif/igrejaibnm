@@ -69,8 +69,22 @@ export function Provedores({ children }: { children: ReactNode }) {
   /* config */
   const [cfg, setCfg] = useState<ConfigIgreja>(CONFIG_PADRAO);
   const recarregarCfg = useCallback(async () => {
-    const { data } = await supabase().from('ibnm_config').select('valor').eq('chave', 'igreja').maybeSingle();
-    if (data?.valor) { const v = { ...CONFIG_PADRAO, ...(data.valor as ConfigIgreja) }; setCfg((anterior) => JSON.stringify(anterior) === JSON.stringify(v) ? anterior : v); cacheGuardar('config', v); }
+    const sb = supabase();
+    const { data: publica, error: erroPublico } = await sb.rpc('ibnm_config_publica');
+    if (erroPublico) throw erroPublico;
+    const configPublica = { ...CONFIG_PADRAO, ...((publica || {}) as ConfigIgreja) };
+    let v = configPublica;
+    const { data: { user } } = await sb.auth.getUser();
+    if (user) {
+      const { data: ehPrincipal, error: erroPrincipal } = await sb.rpc('ibnm_e_principal');
+      if (!erroPrincipal && ehPrincipal === true) {
+        const { data: privada, error: erroPrivado } = await sb.rpc('ibnm_config_admin');
+        if (!erroPrivado && privada) v = { ...CONFIG_PADRAO, ...(privada as ConfigIgreja) };
+      }
+    }
+    setCfg((anterior) => JSON.stringify(anterior) === JSON.stringify(v) ? anterior : v);
+    // Cache only the public projection; never persist the admin-only JSON locally.
+    cacheGuardar('config', configPublica);
   }, []);
   useEffect(() => { const c = cachePegar<ConfigIgreja>('config'); if (c) setCfg({ ...CONFIG_PADRAO, ...c.dados }); recarregarCfg().catch(() => {}); }, [recarregarCfg]);
 
@@ -118,14 +132,16 @@ export function Provedores({ children }: { children: ReactNode }) {
       if (data.session && pc?.id === data.session.user.id) setPerfil({ ...pc, is_adm: false });
       if (data.session) await recarregarPerfil().catch(() => {});
       else { setPerfil(null); cacheGuardar('perfil', null); }
+      await recarregarCfg().catch(() => {});
       setPronto(true);
     }).catch(() => setPronto(true));
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
       setSessao(s);
       if (s) recarregarPerfil().catch(() => {}); else { setPerfil(null); setSecoes([]); setPrincipal(false); cacheGuardar('perfil', null); }
+      recarregarCfg().catch(() => {});
     });
     return () => sub.subscription.unsubscribe();
-  }, [recarregarPerfil]);
+  }, [recarregarPerfil, recarregarCfg]);
 
   useEffect(() => {
     if (!pronto) return;
