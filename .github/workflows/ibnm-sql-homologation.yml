@@ -106,3 +106,6 @@ jobs:
 
       - name: Run migration 20 authorization and approval regression test
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/20-hardening-autorizacao-e-aprovacao-atas.test.sql
+
+      - name: Run public publishing authorization regression test
+        run: psql -v ON_ERROR_STOP=1 -f sql/tests/03-pode-publicar.test.sql
