@@ -126,8 +126,9 @@ begin
     return 0;
   end if;
   insert into public.ibnm_radio_ouvintes (sessao, visto_em)
-  values (p_sessao, now())
-  on conflict (sessao) do update set visto_em = now();
+  values (p_sessao, clock_timestamp())
+  on conflict (sessao) do update set visto_em = excluded.visto_em
+  where public.ibnm_radio_ouvintes.visto_em < clock_timestamp() - interval '20 seconds';
   if random() < 0.05 then
     delete from public.ibnm_radio_ouvintes where visto_em < now() - interval '15 minutes';
   end if;
@@ -154,6 +155,43 @@ as $$
   insert into public.ibnm_radio_tocadas (musica_id)
   select m.id from public.ibnm_radio_musicas m where m.id = p_musica and m.ativo;
 $$;
+
+-- Registra início de faixa uma vez por sessão em janela de 30 segundos.
+-- A sobrecarga mantém a RPC antiga compatível durante a migração gradual do player.
+alter table public.ibnm_radio_tocadas add column if not exists sessao text;
+create index if not exists ibnm_radio_tocadas_sessao_musica_em_idx
+  on public.ibnm_radio_tocadas (sessao, musica_id, em desc)
+  where sessao is not null;
+
+create or replace function public.ibnm_radio_tocou(p_musica uuid, p_sessao text)
+returns boolean
+language plpgsql security definer
+set search_path = public, pg_temp
+as $radio$
+declare v_agora timestamptz := clock_timestamp();
+begin
+  if p_sessao is null or length(p_sessao) < 8 or length(p_sessao) > 64 then
+    return false;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_sessao || ':' || p_musica::text, 0));
+  if not exists (select 1 from public.ibnm_radio_musicas where id = p_musica and ativo) then
+    return false;
+  end if;
+  if exists (
+    select 1 from public.ibnm_radio_tocadas
+    where sessao = p_sessao and musica_id = p_musica
+      and em > v_agora - interval '30 seconds'
+  ) then
+    return false;
+  end if;
+  insert into public.ibnm_radio_tocadas (musica_id, sessao, em)
+  values (p_musica, p_sessao, v_agora);
+  return true;
+end;
+$radio$;
+
+revoke all on function public.ibnm_radio_tocou(uuid,text) from public;
+grant execute on function public.ibnm_radio_tocou(uuid,text) to anon, authenticated;
 
 -- Números do painel (só administrador).
 create or replace function public.ibnm_radio_stats()
@@ -240,7 +278,17 @@ create policy ibnm_radio_playlists_adm on public.ibnm_radio_playlists
 -- ITENS DAS PLAYLISTS
 drop policy if exists ibnm_radio_itens_ler on public.ibnm_radio_playlist_itens;
 create policy ibnm_radio_itens_ler on public.ibnm_radio_playlist_itens
-  for select to anon, authenticated using (true);
+  for select to anon, authenticated
+  using (
+    exists (
+      select 1
+      from public.ibnm_radio_playlists p
+      join public.ibnm_radio_musicas m on m.id = public.ibnm_radio_playlist_itens.musica_id
+      where p.id = public.ibnm_radio_playlist_itens.playlist_id
+        and p.ativa = true
+        and m.ativo = true
+    )
+  );
 
 drop policy if exists ibnm_radio_itens_adm on public.ibnm_radio_playlist_itens;
 create policy ibnm_radio_itens_adm on public.ibnm_radio_playlist_itens

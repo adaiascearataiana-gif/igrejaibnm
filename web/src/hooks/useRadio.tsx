@@ -5,6 +5,7 @@ import { supabase, cachePegar, cacheGuardar } from '@/lib/supabase';
 import { useConfig } from './useApp';
 import { usePathname } from 'next/navigation';
 import * as Motor from '@/lib/radio-motor';
+import { httpsUrl } from '@/lib/radio-public-contract';
 
 type Atual = { faixa: Motor.Faixa | null; programa: Motor.Programa | null; offset: number; restante: number; stream: boolean };
 type RadioCtx = {
@@ -16,19 +17,6 @@ type RadioCtx = {
 const Ctx = createContext<RadioCtx | null>(null);
 export const useRadio = () => useContext(Ctx)!;
 
-async function listarTudo<T>(tabela: string, ordem?: string): Promise<T[]> {
-  const out: T[] = [];
-  for (let off = 0; ; off += 1000) {
-    let q = supabase().from(tabela).select('*').range(off, off + 999);
-    if (ordem) q = q.order(ordem);
-    const { data, error } = await q;
-    if (error) throw error;
-    out.push(...((data || []) as T[]));
-    if (!data || data.length < 1000) break;
-  }
-  return out;
-}
-
 const sessaoId = () => {
   let s = sessionStorage.getItem('ibnm3.radio.sessao');
   if (!s) { s = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('ibnm3.radio.sessao', s); }
@@ -39,8 +27,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const cfg = useConfig();
   const caminho = usePathname();
   const r = cfg.radio || { ativa: false };
-  const ligada = !!r.ativa;
-  const modoStream = !!r.url && (r.modo === 'stream' || (!r.modo && !!r.ao_vivo));
+  const ligada = r.ativa === true;
+  const urlStream = httpsUrl(r.url);
+  const modoStream = ligada && !!urlStream && (r.modo === 'stream' || (!r.modo && r.ao_vivo === true));
 
   const audio = useRef<HTMLAudioElement | null>(null);
   const [dados, setDados] = useState<Motor.Dados | null>(null);
@@ -73,14 +62,68 @@ export function RadioProvider({ children }: { children: ReactNode }) {
     const c = cachePegar<Partial<Motor.Dados>>('radio');
     if (c && !dadosRef.current) { dadosRef.current = Motor.indexar(c.dados); setDados(dadosRef.current); }
     try {
-      const [musicas, playlists, itens, grade] = await Promise.all([
-        listarTudo<Motor.Musica>('ibnm_radio_musicas'), listarTudo<Motor.Playlist>('ibnm_radio_playlists'),
-        listarTudo<Motor.Item>('ibnm_radio_playlist_itens', 'ordem'), listarTudo<Motor.Programa>('ibnm_radio_grade'),
-      ]);
-      const bruto = { musicas, playlists, itens, grade };
-      cacheGuardar('radio', bruto);
-      dadosRef.current = Motor.indexar(bruto);
-      setDados(dadosRef.current);
+      let resposta: Response | null = null;
+      try {
+        resposta = await fetch('/api/v1/radio/public', { cache: 'no-store' });
+      } catch {
+        // API indisponível por rede: tentar a compatibilidade legada abaixo.
+      }
+      if (!resposta?.ok) throw new Error('API pública da rádio indisponível.');
+      if (resposta?.ok) {
+        const payload = await resposta.json() as {
+          schemaVersion?: number;
+          station?: { state?: string };
+          catalog?: {
+            tracks?: { id: string; title: string; artist: string; album: string; category: string; audioUrl: string; coverUrl: string | null; durationSeconds: number }[];
+            playlists?: { id: string; name: string; shuffle: boolean }[];
+            playlistItems?: { id: string; playlistId: string; trackId: string; order: number }[];
+            schedule?: { id: string; title: string; host: string; weekday: number | null; startsAt: string; endsAt: string; playlistId: string | null }[];
+          };
+        };
+        if (payload.schemaVersion === 1 && payload.station?.state === 'offline') {
+          // Offline é um estado válido da API, não uma falha: não recorrer ao catálogo legado.
+          const vazio: Partial<Motor.Dados> = { musicas: [], playlists: [], itens: [], grade: [] };
+          cacheGuardar('radio', vazio);
+          dadosRef.current = Motor.indexar(vazio);
+          setDados(dadosRef.current);
+          return;
+        }
+        if (payload.schemaVersion === 1 && payload.station?.state === 'live') {
+          // O stream ao vivo é tratado pelo modo stream; não carregar listas por leitura direta.
+          const vazio: Partial<Motor.Dados> = { musicas: [], playlists: [], itens: [], grade: [] };
+          cacheGuardar('radio', vazio);
+          dadosRef.current = Motor.indexar(vazio);
+          setDados(dadosRef.current);
+          return;
+        }
+        if (payload.schemaVersion === 1 && payload.station?.state === 'automated' && payload.catalog) {
+          const bruto: Partial<Motor.Dados> = {
+            musicas: (payload.catalog.tracks || []).map((track) => ({
+              id: track.id, titulo: track.title, artista: track.artist, album: track.album,
+              categoria: track.category, url: track.audioUrl, capa: track.coverUrl || '',
+              duracao_seg: track.durationSeconds, ativo: true,
+            })),
+            playlists: (payload.catalog.playlists || []).map((playlist) => ({
+              id: playlist.id, nome: playlist.name, embaralhar: playlist.shuffle, ativa: true,
+            })),
+            itens: (payload.catalog.playlistItems || []).map((item) => ({
+              id: item.id, playlist_id: item.playlistId, musica_id: item.trackId,
+              ordem: item.order, criado_em: '',
+            })),
+            grade: (payload.catalog.schedule || []).map((program) => ({
+              id: program.id, titulo: program.title, locutor: program.host,
+              dia_semana: program.weekday, hora_ini: program.startsAt, hora_fim: program.endsAt,
+              playlist_id: program.playlistId || '', ativo: true,
+            })),
+          };
+          cacheGuardar('radio', bruto);
+          dadosRef.current = Motor.indexar(bruto);
+          setDados(dadosRef.current);
+          return;
+        }
+      }
+
+      throw new Error('Contrato público da rádio indisponível ou incompatível.');
     } catch { /* fica com o cache */ }
   }, []);
 
@@ -123,7 +166,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const a = audio.current; if (!a || !querTocar.current) return;
     if (modoStream) {
-      if (chaveAtual.current !== 'stream|' + r.url) { chaveAtual.current = 'stream|' + r.url; a.src = r.url!; a.play().catch(() => {}); }
+      if (chaveAtual.current !== 'stream|' + urlStream) { chaveAtual.current = 'stream|' + urlStream; a.src = urlStream!; a.play().catch(() => {}); }
       return;
     }
     if (!ligada || !estado || estado.vazio) return;
@@ -135,11 +178,11 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       const ir = () => { try { a.currentTime = estado.offset + 0.4; } catch { /* ok */ } a.play().catch(() => {}); };
       a.onloadedmetadata = ir;
       a.load();
-      supabase().rpc('ibnm_radio_tocou', { p_musica: estado.faixa.id }).then(() => {}, () => {});
+      supabase().rpc('ibnm_radio_tocou', { p_musica: estado.faixa.id, p_sessao: sessaoId() }).then(() => {}, () => {});
       return;
     }
     if (!a.paused && a.readyState > 2 && Math.abs(a.currentTime - estado.offset) > 4) { try { a.currentTime = estado.offset; } catch { /* ok */ } }
-  }, [estado, modoStream, r.url, ligada]);
+  }, [estado, modoStream, urlStream, ligada]);
 
   /* batida de ouvintes */
   useEffect(() => {
@@ -151,8 +194,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const tocar = useCallback(() => {
     querTocar.current = true; setIniciada(true); setErro(''); chaveAtual.current = '';
     setTick((x) => x + 1);
-    const a = audio.current; if (a && modoStream && r.url) { a.src = r.url; a.play().catch(() => {}); chaveAtual.current = 'stream|' + r.url; }
-  }, [modoStream, r.url]);
+    const a = audio.current; if (a && modoStream && urlStream) { a.src = urlStream; a.play().catch(() => {}); chaveAtual.current = 'stream|' + urlStream; }
+  }, [modoStream, urlStream]);
   const pausar = useCallback(() => { querTocar.current = false; audio.current?.pause(); setTocando(false); }, []);
   const alternar = useCallback(() => { if (querTocar.current) pausar(); else tocar(); }, [pausar, tocar]);
   const fechar = useCallback(() => { pausar(); setIniciada(false); audio.current?.removeAttribute('src'); }, [pausar]);

@@ -1,0 +1,84 @@
+name: Rádio IBNM disposable PostgreSQL security contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "sql/01-base.sql"
+      - "sql/02-radio.sql"
+      - "sql/tests/radio-telemetry-rls.test.sql"
+      - ".github/workflows/radio-postgres-security.yml"
+  push:
+    branches: [gestao-radio-integration-architecture-20270101]
+    paths:
+      - "sql/01-base.sql"
+      - "sql/02-radio.sql"
+      - "sql/tests/radio-telemetry-rls.test.sql"
+      - ".github/workflows/radio-postgres-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  radio-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: radio_security_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d radio_security_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: radio_security_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bootstrap isolated Auth and Storage compatibility
+        run: psql -v ON_ERROR_STOP=1 -f sql/tests/homologation-bootstrap.sql
+      - name: Apply base and radio SQL
+        run: |
+          psql -v ON_ERROR_STOP=1 -f sql/01-base.sql
+          psql -v ON_ERROR_STOP=1 -f sql/02-radio.sql
+      - name: Test telemetry and public RLS with synthetic fixtures
+        run: psql -v ON_ERROR_STOP=1 -f sql/tests/radio-telemetry-rls.test.sql
+      - name: Test concurrent playback deduplication and heartbeat upsert
+        shell: bash
+        run: |
+          set -euo pipefail
+          TRACK_A='90000000-0000-4000-8000-000000000001'
+          TRACK_B='90000000-0000-4000-8000-000000000002'
+          psql -v ON_ERROR_STOP=1 -c "INSERT INTO public.ibnm_radio_musicas (id,titulo,ativo) VALUES ('$TRACK_A','Concurrent synthetic A',true),('$TRACK_B','Concurrent synthetic B',true)"
+          OUT_A="$(mktemp)"
+          OUT_B="$(mktemp)"
+          psql -At -v ON_ERROR_STOP=1 -c "SELECT public.ibnm_radio_tocou('$TRACK_A','concurrency-session-0001')" > "$OUT_A" &
+          PID_A=$!
+          psql -At -v ON_ERROR_STOP=1 -c "SELECT public.ibnm_radio_tocou('$TRACK_A','concurrency-session-0001')" > "$OUT_B" &
+          PID_B=$!
+          wait "$PID_A"
+          wait "$PID_B"
+          TRUE_COUNT="$(grep -hxc 't' "$OUT_A" "$OUT_B" | awk '{s+=$1} END {print s+0}')"
+          test "$TRUE_COUNT" -eq 1
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF NOT public.ibnm_radio_tocou('$TRACK_A','concurrency-session-0002') THEN RAISE EXCEPTION 'Distinct session should register same track'; END IF; IF NOT public.ibnm_radio_tocou('$TRACK_B','concurrency-session-0001') THEN RAISE EXCEPTION 'Same session should register a different track'; END IF; IF public.ibnm_radio_tocou('$TRACK_A','short') THEN RAISE EXCEPTION 'Invalid session must be rejected'; END IF; END \$\$;"
+          psql -At -v ON_ERROR_STOP=1 -c "SELECT public.ibnm_radio_batida('concurrency-heartbeat-0001')" >/dev/null &
+          PID_A=$!
+          psql -At -v ON_ERROR_STOP=1 -c "SELECT public.ibnm_radio_batida('concurrency-heartbeat-0001')" >/dev/null &
+          PID_B=$!
+          wait "$PID_A"
+          wait "$PID_B"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT count(*) FROM public.ibnm_radio_ouvintes WHERE sessao='concurrency-heartbeat-0001') <> 1 THEN RAISE EXCEPTION 'Concurrent heartbeat must retain one row per session'; END IF; END \$\$;"
+          psql -v ON_ERROR_STOP=1 -c "DELETE FROM public.ibnm_radio_tocadas WHERE sessao LIKE 'concurrency-session-%'; DELETE FROM public.ibnm_radio_ouvintes WHERE sessao='concurrency-heartbeat-0001'; DELETE FROM public.ibnm_radio_musicas WHERE id IN ('$TRACK_A','$TRACK_B')"
