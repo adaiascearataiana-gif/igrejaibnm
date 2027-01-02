@@ -148,13 +148,22 @@ jobs:
 
       - name: Export disposable local endpoints and keys
         run: |
-          supabase status --output-format json > /tmp/supabase-status.json
-          echo "API_URL=$(jq -r '.env.API_URL' /tmp/supabase-status.json)" >> "$GITHUB_ENV"
-          echo "ANON_KEY=$(jq -r '.env.ANON_KEY' /tmp/supabase-status.json)" >> "$GITHUB_ENV"
-          echo "SERVICE_ROLE_KEY=$(jq -r '.env.SERVICE_ROLE_KEY' /tmp/supabase-status.json)" >> "$GITHUB_ENV"
-          echo "DB_URL=$(jq -r '.env.DB_URL' /tmp/supabase-status.json)" >> "$GITHUB_ENV"
-          test "$(jq -r '.env.API_URL' /tmp/supabase-status.json)" != "null"
-          test "$(jq -r '.env.SERVICE_ROLE_KEY' /tmp/supabase-status.json)" != "null"
+          supabase status --env --output-format text > /tmp/supabase.env
+          set -a
+          source /tmp/supabase.env
+          set +a
+          SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
+          SUPABASE_SERVICE_ROLE_KEY="${SECRET_KEY:-${SERVICE_ROLE_KEY:-}}"
+          test -n "${API_URL:-}"
+          test -n "${DB_URL:-}"
+          test -n "$SUPABASE_ANON_KEY"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          {
+            echo "API_URL=$API_URL"
+            echo "DB_URL=$DB_URL"
+            echo "ANON_KEY=$SUPABASE_ANON_KEY"
+            echo "SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
 
       - name: Install PostgreSQL client
         run: |
