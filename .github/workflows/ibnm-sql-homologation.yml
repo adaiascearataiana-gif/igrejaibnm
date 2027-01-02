@@ -78,7 +78,7 @@ jobs:
           ON CONFLICT (id) DO NOTHING;
           SQL
 
-      - name: Apply migrations 06–20
+      - name: Apply migrations 06–21
         shell: bash
         run: |
           set -euo pipefail
