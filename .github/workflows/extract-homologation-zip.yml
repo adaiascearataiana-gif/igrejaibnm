@@ -1,0 +1,59 @@
+name: Extract homologation ZIP (temporary audit branch)
+
+on:
+  push:
+    branches:
+      - audit/extract-homologacao-zip-20270102
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+        with:
+          ref: audit/extract-homologacao-zip-20270102
+          persist-credentials: true
+      - name: Validate and extract ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import stat
+
+          archive = Path("ibnm-homologacao-pr17.zip")
+          if not archive.is_file():
+              raise SystemExit("ZIP não encontrado na raiz da branch.")
+          destination = Path("zip-extracted")
+          destination.mkdir(exist_ok=True)
+          with ZipFile(archive) as zf:
+              for info in zf.infolist():
+                  name = info.filename
+                  path = Path(name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Caminho inseguro no ZIP: {name}")
+                  mode = info.external_attr >> 16
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Link simbólico não permitido no ZIP: {name}")
+              zf.extractall(destination)
+          files = [p for p in destination.rglob("*") if p.is_file()]
+          print(f"Arquivos extraídos: {len(files)}")
+          for p in files:
+              print(p.as_posix())
+          PY
+      - name: Commit extracted contents on isolated branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add zip-extracted/
+          if git diff --cached --quiet; then
+            echo "Nenhum arquivo extraído para registrar."
+          else
+            git commit -m "Extract homologation ZIP for isolated audit"
+            git push origin HEAD:audit/extract-homologacao-zip-20270102
+          fi
