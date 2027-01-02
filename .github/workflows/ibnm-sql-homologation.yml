@@ -7,7 +7,7 @@ on:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
   push:
-    branches: [feat/secretaria-igreja-completa, fix/radio-public-config-allowlist-20270102]
+    branches: [feat/secretaria-igreja-completa]
     paths:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   migrations:
-    name: Migrations 01–21 on disposable PostgreSQL
+    name: Migrations 01–20 on disposable PostgreSQL
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -97,8 +97,7 @@ jobs:
             sql/17-secretaria-atas-protocolo-familias-revistas.sql \
             sql/18-indicadores-secretaria.sql \
             sql/19-recepcao-visitacao-diaconia-fiscal-gestoes-inventario.sql \
-            sql/20-hardening-autorizacao-e-aprovacao-atas.sql \
-            sql/21-radio-config-public-allowlist.sql
+            sql/20-hardening-autorizacao-e-aprovacao-atas.sql
           do
             echo "::group::Applying ${migration}"
             psql -v ON_ERROR_STOP=1 -f "${migration}"
@@ -107,6 +106,3 @@ jobs:
 
       - name: Run migration 20 authorization and approval regression test
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/20-hardening-autorizacao-e-aprovacao-atas.test.sql
-
-      - name: Run Rádio IBNM public config and telemetry security probes
-        run: psql -v ON_ERROR_STOP=1 -f sql/tests/radio-config-telemetry-security.test.sql
