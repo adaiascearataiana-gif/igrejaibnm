@@ -12,7 +12,7 @@ Status: contrato implementado em branch isolada, aguardando CI aplicável e revi
 - Dados operacionais: tabelas `ibnm_radio_musicas`, `ibnm_radio_playlists`, `ibnm_radio_playlist_itens`, `ibnm_radio_grade`, `ibnm_radio_pedidos`, `ibnm_radio_ouvintes` e `ibnm_radio_tocadas`.
 - Configuração da rádio: RPC `ibnm_salvar_config_radio(jsonb)`, criada por `sql/07-radio-central.sql`.
 
-Antes desta PR, o player carregava músicas, playlists, itens e grade diretamente do Supabase pelo cliente público, mantendo cache local e atualização periódica. Nesta branch foi criado o handler GET e o hook passou a consumi-lo; a leitura direta anterior permanece como fallback temporário.
+Antes desta PR, o player carregava músicas, playlists, itens e grade diretamente do Supabase pelo cliente público, mantendo cache local e atualização periódica. Nesta branch foi criado o handler GET e o hook passou a consumi-lo. A leitura direta do catálogo foi removida: em falha da API, o player conserva somente o cache já disponível e não consulta as tabelas diretamente.
 
 ## 2. Contrato HTTP proposto
 
@@ -87,6 +87,7 @@ As migrations 01/02 permitem leitura pública das configurações e das tabelas 
 4. `useRadio.tsx` consome `/api/v1/radio/public` e converte o contrato para os tipos do motor atual. A leitura direta do catálogo foi removida; em falha da API, mantém apenas o cache válido e apresenta indisponibilidade, sem fallback de leitura.
 5. `radio-motor.ts` permanece puro e continua calculando a faixa no ar de forma determinística.
 6. RPCs existentes de contagem e registro de reprodução permanecem no fluxo atual e não fazem parte do endpoint de catálogo.
+7. **Risco pendente de exposição da configuração:** `sql/01-base.sql` concede `SELECT` em `ibnm_config` para `anon` e `authenticated` e define `ibnm_config_ler` com `USING (true)`. Portanto, embora esta API retorne apenas `valor.radio`, a linha completa de `ibnm_config.valor` continua consultável diretamente pela Data API pública se essa migration estiver aplicada. A API nova, sozinha, não corrige essa exposição. Antes de alterar a policy, é necessário inventariar os consumidores públicos existentes e separar a configuração pública da configuração administrativa (por exemplo, projeção/view com campos permitidos). Nenhuma policy foi alterada nesta PR.
 
 Próxima validação: CI TypeScript/Lint/Build, testes de contrato isolados e comparação de catálogo em ambiente descartável/homologação. A remoção do fallback já está implementada nesta branch. A alteração não muda tabelas, policies ou RPCs.
 
