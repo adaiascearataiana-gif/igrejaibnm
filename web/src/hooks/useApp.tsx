@@ -72,18 +72,19 @@ export function Provedores({ children }: { children: ReactNode }) {
     const sb = supabase();
     const { data: publica, error: erroPublico } = await sb.rpc('ibnm_config_publica');
     if (erroPublico) throw erroPublico;
-    let valor = (publica || {}) as ConfigIgreja;
+    const configPublica = { ...CONFIG_PADRAO, ...((publica || {}) as ConfigIgreja) };
+    let v = configPublica;
     const { data: { user } } = await sb.auth.getUser();
     if (user) {
       const { data: ehAdm, error: erroAdm } = await sb.rpc('ibnm_is_adm');
       if (!erroAdm && ehAdm === true) {
         const { data: privada, error: erroPrivado } = await sb.rpc('ibnm_config_admin');
-        if (!erroPrivado && privada) valor = privada as ConfigIgreja;
+        if (!erroPrivado && privada) v = { ...CONFIG_PADRAO, ...(privada as ConfigIgreja) };
       }
     }
-    const v = { ...CONFIG_PADRAO, ...valor };
     setCfg((anterior) => JSON.stringify(anterior) === JSON.stringify(v) ? anterior : v);
-    cacheGuardar('config', v);
+    // Cache only the public projection; never persist the admin-only JSON locally.
+    cacheGuardar('config', configPublica);
   }, []);
   useEffect(() => { const c = cachePegar<ConfigIgreja>('config'); if (c) setCfg({ ...CONFIG_PADRAO, ...c.dados }); recarregarCfg().catch(() => {}); }, [recarregarCfg]);
 
@@ -140,7 +141,7 @@ export function Provedores({ children }: { children: ReactNode }) {
       recarregarCfg().catch(() => {});
     });
     return () => sub.subscription.unsubscribe();
-  }, [recarregarPerfil]);
+  }, [recarregarPerfil, recarregarCfg]);
 
   useEffect(() => {
     if (!pronto) return;
