@@ -16,11 +16,13 @@ WHERE chave='igreja';
 UPDATE public.ibnm_config
 SET valor = jsonb_set(
   jsonb_set(
-    jsonb_set(coalesce(valor,'{}'::jsonb), '{horarios}',
-      '[{"dia":"Domingo","hora":"18:00","titulo":"Culto","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
-    '{congregacoes}',
-      '[{"nome":"Congregação teste","endereco":"Rua Teste","horario":"Domingo","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
-  '{pix,__synthetic_private_marker}', '"nested-secret"'::jsonb, true)
+    jsonb_set(
+      jsonb_set(coalesce(valor,'{}'::jsonb), '{horarios}',
+        '[{"dia":"Domingo","hora":"18:00","titulo":"Culto","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
+      '{congregacoes}',
+        '[{"nome":"Congregação teste","endereco":"Rua Teste","horario":"Domingo","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
+    '{pix,__synthetic_private_marker}', '"nested-secret"'::jsonb, true),
+  '{oferta,tipos}', '["Dízimo",{"__synthetic_private_marker":"nested-secret"}]'::jsonb, true)
 WHERE chave='igreja';
 -- Create a principal, a legacy is_adm account, and an ordinary account.
 -- The first profile is promoted by the base bootstrap trigger.
@@ -54,7 +56,12 @@ BEGIN
   END IF;
   IF (config->'horarios'->0) ? '__synthetic_private_marker'
      OR (config->'congregacoes'->0) ? '__synthetic_private_marker'
-     OR (config->'pix') ? '__synthetic_private_marker' THEN
+     OR (config->'pix') ? '__synthetic_private_marker'
+     OR EXISTS (
+       SELECT 1 FROM jsonb_array_elements(config->'oferta'->'tipos') item
+       WHERE jsonb_typeof(item) <> 'string'
+          OR item ? '__synthetic_private_marker'
+     ) THEN
     RAISE EXCEPTION 'Public config RPC leaked a nested synthetic private marker';
   END IF;
   IF config->>'nome' IS NULL OR NOT (config ? 'radio') OR NOT (config ? 'pix') THEN
