@@ -3,6 +3,24 @@
 -- This candidate assumes the principal-administration function from migration 06.
 begin;
 
+-- Internal JSON shape guards: only scalar strings, booleans and string arrays cross the public boundary.
+create or replace function public.ibnm_config_public_string(p_value jsonb, p_default jsonb)
+returns jsonb language sql immutable set search_path = pg_catalog
+as $guard$ select case when jsonb_typeof(p_value) = 'string' then p_value else p_default end; $guard$;
+
+create or replace function public.ibnm_config_public_boolean(p_value jsonb, p_default jsonb)
+returns jsonb language sql immutable set search_path = pg_catalog
+as $guard$ select case when jsonb_typeof(p_value) = 'boolean' then p_value else p_default end; $guard$;
+
+create or replace function public.ibnm_config_public_string_array(p_value jsonb)
+returns jsonb language sql immutable set search_path = pg_catalog
+as $guard$
+  select coalesce(jsonb_agg(item order by ord), '[]'::jsonb)
+  from jsonb_array_elements(case when jsonb_typeof(p_value) = 'array' then p_value else '[]'::jsonb end)
+       with ordinality as entries(item, ord)
+  where jsonb_typeof(item) = 'string';
+$guard$;
+
 create or replace function public.ibnm_config_publica()
 returns jsonb
 language sql
@@ -11,71 +29,71 @@ security definer
 set search_path = public, pg_temp
 as $nexus$
   select jsonb_build_object(
-    'nome', coalesce(valor->'nome', '""'::jsonb),
-    'sigla', coalesce(valor->'sigla', '""'::jsonb),
-    'pastor', coalesce(valor->'pastor', '""'::jsonb),
-    'endereco', coalesce(valor->'endereco', '""'::jsonb),
-    'numero', coalesce(valor->'numero', '""'::jsonb),
-    'bairro', coalesce(valor->'bairro', '""'::jsonb),
-    'cidade', coalesce(valor->'cidade', '""'::jsonb),
-    'uf', coalesce(valor->'uf', '""'::jsonb),
-    'cep', coalesce(valor->'cep', '""'::jsonb),
-    'telefone', coalesce(valor->'telefone', '""'::jsonb),
-    'whatsapp', coalesce(valor->'whatsapp', '""'::jsonb),
-    'email', coalesce(valor->'email', '""'::jsonb),
-    'boas_vindas', coalesce(valor->'boas_vindas', '""'::jsonb),
+    'nome', public.ibnm_config_public_string(valor->'nome', '""'::jsonb),
+    'sigla', public.ibnm_config_public_string(valor->'sigla', '""'::jsonb),
+    'pastor', public.ibnm_config_public_string(valor->'pastor', '""'::jsonb),
+    'endereco', public.ibnm_config_public_string(valor->'endereco', '""'::jsonb),
+    'numero', public.ibnm_config_public_string(valor->'numero', '""'::jsonb),
+    'bairro', public.ibnm_config_public_string(valor->'bairro', '""'::jsonb),
+    'cidade', public.ibnm_config_public_string(valor->'cidade', '""'::jsonb),
+    'uf', public.ibnm_config_public_string(valor->'uf', '""'::jsonb),
+    'cep', public.ibnm_config_public_string(valor->'cep', '""'::jsonb),
+    'telefone', public.ibnm_config_public_string(valor->'telefone', '""'::jsonb),
+    'whatsapp', public.ibnm_config_public_string(valor->'whatsapp', '""'::jsonb),
+    'email', public.ibnm_config_public_string(valor->'email', '""'::jsonb),
+    'boas_vindas', public.ibnm_config_public_string(valor->'boas_vindas', '""'::jsonb),
     'horarios', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'dia', coalesce(h->'dia', '""'::jsonb),
-        'hora', coalesce(h->'hora', '""'::jsonb),
-        'titulo', coalesce(h->'titulo', '""'::jsonb)
+        'dia', public.ibnm_config_public_string(h->'dia', '""'::jsonb),
+        'hora', public.ibnm_config_public_string(h->'hora', '""'::jsonb),
+        'titulo', public.ibnm_config_public_string(h->'titulo', '""'::jsonb)
       ) order by ord)
       from jsonb_array_elements(
         case when jsonb_typeof(valor->'horarios') = 'array' then valor->'horarios' else '[]'::jsonb end
       ) with ordinality as horario(h, ord)
     ), '[]'::jsonb),
     'links', jsonb_build_object(
-      'instagram', coalesce(valor->'links'->'instagram', '""'::jsonb),
-      'youtube', coalesce(valor->'links'->'youtube', '""'::jsonb),
-      'facebook', coalesce(valor->'links'->'facebook', '""'::jsonb),
-      'site', coalesce(valor->'links'->'site', '""'::jsonb),
-      'maps', coalesce(valor->'links'->'maps', '""'::jsonb)
+      'instagram', public.ibnm_config_public_string(valor->'links'->'instagram', '""'::jsonb),
+      'youtube', public.ibnm_config_public_string(valor->'links'->'youtube', '""'::jsonb),
+      'facebook', public.ibnm_config_public_string(valor->'links'->'facebook', '""'::jsonb),
+      'site', public.ibnm_config_public_string(valor->'links'->'site', '""'::jsonb),
+      'maps', public.ibnm_config_public_string(valor->'links'->'maps', '""'::jsonb)
     ),
     'pix', jsonb_build_object(
-      'chave', coalesce(valor->'pix'->'chave', '""'::jsonb),
-      'tipo', coalesce(valor->'pix'->'tipo', '"telefone"'::jsonb),
-      'nome', coalesce(valor->'pix'->'nome', '""'::jsonb),
-      'cidade', coalesce(valor->'pix'->'cidade', '""'::jsonb),
-      'mensagem', coalesce(valor->'pix'->'mensagem', '""'::jsonb)
+      'chave', public.ibnm_config_public_string(valor->'pix'->'chave', '""'::jsonb),
+      'tipo', public.ibnm_config_public_string(valor->'pix'->'tipo', '"telefone"'::jsonb),
+      'nome', public.ibnm_config_public_string(valor->'pix'->'nome', '""'::jsonb),
+      'cidade', public.ibnm_config_public_string(valor->'pix'->'cidade', '""'::jsonb),
+      'mensagem', public.ibnm_config_public_string(valor->'pix'->'mensagem', '""'::jsonb)
     ),
     'oferta', jsonb_build_object(
-      'ativa', coalesce(valor->'oferta'->'ativa', 'true'::jsonb),
-      'tipos', coalesce(valor->'oferta'->'tipos', '[]'::jsonb),
-      'texto', coalesce(valor->'oferta'->'texto', '""'::jsonb)
+      'ativa', public.ibnm_config_public_boolean(valor->'oferta'->'ativa', 'true'::jsonb),
+      'tipos', public.ibnm_config_public_string_array(valor->'oferta'->'tipos'),
+      'texto', public.ibnm_config_public_string(valor->'oferta'->'texto', '""'::jsonb)
     ),
     'radio', jsonb_build_object(
-      'ativa', coalesce(valor->'radio'->'ativa', 'false'::jsonb),
-      'modo', coalesce(valor->'radio'->'modo', '"playlist"'::jsonb),
-      'ao_vivo', coalesce(valor->'radio'->'ao_vivo', 'false'::jsonb),
-      'nome', coalesce(valor->'radio'->'nome', '"Rádio IBNM"'::jsonb),
-      'slogan', coalesce(valor->'radio'->'slogan', '""'::jsonb),
-      'url', coalesce(valor->'radio'->'url', '""'::jsonb),
-      'capa', coalesce(valor->'radio'->'capa', '""'::jsonb),
-      'mensagem', coalesce(valor->'radio'->'mensagem', '""'::jsonb),
-      'fuso', coalesce(valor->'radio'->'fuso', '"America/Fortaleza"'::jsonb),
-      'playlist_padrao', coalesce(valor->'radio'->'playlist_padrao', '""'::jsonb)
+      'ativa', public.ibnm_config_public_boolean(valor->'radio'->'ativa', 'false'::jsonb),
+      'modo', public.ibnm_config_public_string(valor->'radio'->'modo', '"playlist"'::jsonb),
+      'ao_vivo', public.ibnm_config_public_boolean(valor->'radio'->'ao_vivo', 'false'::jsonb),
+      'nome', public.ibnm_config_public_string(valor->'radio'->'nome', '"Rádio IBNM"'::jsonb),
+      'slogan', public.ibnm_config_public_string(valor->'radio'->'slogan', '""'::jsonb),
+      'url', public.ibnm_config_public_string(valor->'radio'->'url', '""'::jsonb),
+      'capa', public.ibnm_config_public_string(valor->'radio'->'capa', '""'::jsonb),
+      'mensagem', public.ibnm_config_public_string(valor->'radio'->'mensagem', '""'::jsonb),
+      'fuso', public.ibnm_config_public_string(valor->'radio'->'fuso', '"America/Fortaleza"'::jsonb),
+      'playlist_padrao', public.ibnm_config_public_string(valor->'radio'->'playlist_padrao', '""'::jsonb)
     ),
     'aovivo', jsonb_build_object(
-      'ativo', coalesce(valor->'aovivo'->'ativo', 'false'::jsonb),
-      'youtube', coalesce(valor->'aovivo'->'youtube', '""'::jsonb),
-      'titulo', coalesce(valor->'aovivo'->'titulo', '""'::jsonb),
-      'texto', coalesce(valor->'aovivo'->'texto', '""'::jsonb)
+      'ativo', public.ibnm_config_public_boolean(valor->'aovivo'->'ativo', 'false'::jsonb),
+      'youtube', public.ibnm_config_public_string(valor->'aovivo'->'youtube', '""'::jsonb),
+      'titulo', public.ibnm_config_public_string(valor->'aovivo'->'titulo', '""'::jsonb),
+      'texto', public.ibnm_config_public_string(valor->'aovivo'->'texto', '""'::jsonb)
     ),
     'congregacoes', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'nome', coalesce(c->'nome', '""'::jsonb),
-        'endereco', coalesce(c->'endereco', '""'::jsonb),
-        'horario', coalesce(c->'horario', '""'::jsonb)
+        'nome', public.ibnm_config_public_string(c->'nome', '""'::jsonb),
+        'endereco', public.ibnm_config_public_string(c->'endereco', '""'::jsonb),
+        'horario', public.ibnm_config_public_string(c->'horario', '""'::jsonb)
       ) order by ord)
       from jsonb_array_elements(
         case when jsonb_typeof(valor->'congregacoes') = 'array' then valor->'congregacoes' else '[]'::jsonb end
@@ -128,6 +146,9 @@ begin
 end;
 $nexus$;
 
+revoke all on function public.ibnm_config_public_string(jsonb,jsonb) from public, anon, authenticated;
+revoke all on function public.ibnm_config_public_boolean(jsonb,jsonb) from public, anon, authenticated;
+revoke all on function public.ibnm_config_public_string_array(jsonb) from public, anon, authenticated;
 revoke all on function public.ibnm_config_publica() from public;
 revoke all on function public.ibnm_config_admin() from public, anon;
 revoke all on function public.ibnm_salvar_config_igreja(jsonb) from public, anon;
