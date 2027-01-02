@@ -27,9 +27,9 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const cfg = useConfig();
   const caminho = usePathname();
   const r = cfg.radio || { ativa: false };
-  const ligada = !!r.ativa;
+  const ligada = r.ativa === true;
   const urlStream = httpsUrl(r.url);
-  const modoStream = !!urlStream && (r.modo === 'stream' || (!r.modo && !!r.ao_vivo));
+  const modoStream = ligada && !!urlStream && (r.modo === 'stream' || (!r.modo && r.ao_vivo === true));
 
   const audio = useRef<HTMLAudioElement | null>(null);
   const [dados, setDados] = useState<Motor.Dados | null>(null);
