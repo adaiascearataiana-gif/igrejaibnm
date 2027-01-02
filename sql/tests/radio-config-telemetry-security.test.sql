@@ -1,7 +1,7 @@
 -- Synthetic security characterization for Rádio IBNM.
 -- Run ONLY on disposable PostgreSQL after sql/tests/homologation-bootstrap.sql,
--- sql/01-base.sql and sql/02-radio.sql. This test documents current permissions;
--- it does not alter policies, grants, credentials, or production data.
+-- sql/01-base.sql, sql/02-radio.sql and sql/21-radio-config-public-allowlist.sql.
+-- All marker data and telemetry rows are synthetic and rolled back.
 \set ON_ERROR_STOP on
 BEGIN;
 
@@ -17,14 +17,22 @@ VALUES ('70000000-0000-4000-8000-000000000001','Synthetic telemetry track','Synt
 
 SET LOCAL ROLE anon;
 DO $probe$
-DECLARE marker text;
+DECLARE config jsonb;
 BEGIN
-  SELECT valor->>'__synthetic_private_marker' INTO marker
-  FROM public.ibnm_config WHERE chave='igreja';
-  IF marker <> 'radio-probe-only' THEN
-    RAISE EXCEPTION 'Expected to observe current whole-row anon config exposure; got %', marker;
+  IF has_table_privilege('anon','public.ibnm_config','SELECT') THEN
+    RAISE EXCEPTION 'anon must not have direct SELECT on ibnm_config';
   END IF;
-  RAISE NOTICE 'KNOWN EXPOSURE CONFIRMED: anon can read arbitrary JSON keys from ibnm_config.valor';
+  config := public.ibnm_config_publica();
+  IF config ? '__synthetic_private_marker' THEN
+    RAISE EXCEPTION 'Public config RPC leaked a synthetic private marker';
+  END IF;
+  IF config->>'nome' IS NULL OR NOT (config ? 'radio') OR NOT (config ? 'pix') THEN
+    RAISE EXCEPTION 'Public config projection omitted fields required by the app';
+  END IF;
+  IF has_function_privilege('anon','public.ibnm_config_admin()','EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute the admin config RPC';
+  END IF;
+  RAISE NOTICE 'PUBLIC CONFIG PASS: direct table SELECT denied; allowlisted RPC excludes arbitrary JSON keys';
 END
 $probe$;
 
