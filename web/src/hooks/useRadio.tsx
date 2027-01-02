@@ -194,8 +194,8 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const tocar = useCallback(() => {
     querTocar.current = true; setIniciada(true); setErro(''); chaveAtual.current = '';
     setTick((x) => x + 1);
-    const a = audio.current; if (a && modoStream && r.url) { a.src = r.url; a.play().catch(() => {}); chaveAtual.current = 'stream|' + r.url; }
-  }, [modoStream, r.url]);
+    const a = audio.current; if (a && modoStream && urlStream) { a.src = urlStream; a.play().catch(() => {}); chaveAtual.current = 'stream|' + urlStream; }
+  }, [modoStream, urlStream]);
   const pausar = useCallback(() => { querTocar.current = false; audio.current?.pause(); setTocando(false); }, []);
   const alternar = useCallback(() => { if (querTocar.current) pausar(); else tocar(); }, [pausar, tocar]);
   const fechar = useCallback(() => { pausar(); setIniciada(false); audio.current?.removeAttribute('src'); }, [pausar]);
