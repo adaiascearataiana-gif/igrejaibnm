@@ -20,7 +20,8 @@ do $$
 begin
   if to_regprocedure('public.ibnm_radio_batida(text)') is null
      or to_regprocedure('public.ibnm_radio_contagem()') is null
-     or to_regprocedure('public.ibnm_radio_tocou(uuid)') is null then
+     or to_regprocedure('public.ibnm_radio_tocou(uuid)') is null
+     or to_regprocedure('public.ibnm_radio_tocou(uuid,text)') is null then
     raise exception 'Expected radio telemetry function is missing';
   end if;
   if not has_function_privilege('anon','public.ibnm_radio_batida(text)','EXECUTE')
@@ -53,7 +54,15 @@ begin
   if public.ibnm_radio_batida('synthetic-listener-0001') < 1 then
     raise exception 'Synthetic heartbeat did not register';
   end if;
-  perform public.ibnm_radio_tocou('10000000-0000-4000-8000-000000000001');
+  if not public.ibnm_radio_tocou('10000000-0000-4000-8000-000000000001','synthetic-listener-0001') then
+    raise exception 'First synthetic playback should be registered';
+  end if;
+  if public.ibnm_radio_tocou('10000000-0000-4000-8000-000000000001','synthetic-listener-0001') then
+    raise exception 'Duplicate playback within 30 seconds should be suppressed';
+  end if;
+  if public.ibnm_radio_tocou('10000000-0000-4000-8000-000000000002','synthetic-listener-0001') then
+    raise exception 'Inactive track playback should be rejected';
+  end if;
 end $$;
 reset role;
 
@@ -62,8 +71,17 @@ begin
   if not exists (select 1 from public.ibnm_radio_ouvintes where sessao='synthetic-listener-0001') then
     raise exception 'Heartbeat telemetry row was not written';
   end if;
-  if (select count(*) from public.ibnm_radio_tocadas where musica_id='10000000-0000-4000-8000-000000000001') <> 1 then
+  if (select count(*) from public.ibnm_radio_tocadas where musica_id='10000000-0000-4000-8000-000000000001' and sessao='synthetic-listener-0001') <> 1 then
     raise exception 'Play telemetry row was not written for active track';
+  end if;
+  update public.ibnm_radio_ouvintes set visto_em=clock_timestamp()-interval '25 seconds' where sessao='synthetic-listener-0001';
+  perform public.ibnm_radio_batida('synthetic-listener-0001');
+  if (select visto_em <= clock_timestamp()-interval '10 seconds' from public.ibnm_radio_ouvintes where sessao='synthetic-listener-0001') then
+    raise exception 'Heartbeat should refresh after the 20-second throttle window';
+  end if;
+  perform public.ibnm_radio_batida('synthetic-listener-0001');
+  if (select count(*) from public.ibnm_radio_ouvintes where sessao='synthetic-listener-0001') <> 1 then
+    raise exception 'Heartbeat upsert should keep one row per session';
   end if;
   perform public.ibnm_radio_batida('short');
   if exists (select 1 from public.ibnm_radio_ouvintes where sessao='short') then
