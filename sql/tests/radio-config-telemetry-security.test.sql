@@ -10,6 +10,13 @@ UPDATE public.ibnm_config
 SET valor = jsonb_set(coalesce(valor,'{}'::jsonb), '{__synthetic_private_marker}',
                       to_jsonb('radio-probe-only'::text), true)
 WHERE chave='igreja';
+-- Create synthetic admin and non-admin identities after the profile triggers exist.
+-- The first profile is promoted by the bootstrap trigger; the second remains ordinary.
+INSERT INTO auth.users (id,email,raw_user_meta_data,raw_app_meta_data)
+VALUES
+ ('70000000-0000-4000-8000-000000000101','radio-admin@example.invalid','{"nome":"Synthetic Radio Admin"}','{"provider":"email"}'),
+ ('70000000-0000-4000-8000-000000000102','radio-user@example.invalid','{"nome":"Synthetic Radio User"}','{"provider":"email"}');
+
 -- Seed the synthetic radio track before assuming the anon role.
 INSERT INTO public.ibnm_radio_musicas(id,titulo,artista,duracao_seg,url,ativo)
 VALUES ('70000000-0000-4000-8000-000000000001','Synthetic telemetry track','Synthetic test',60,
@@ -35,6 +42,40 @@ BEGIN
   RAISE NOTICE 'PUBLIC CONFIG PASS: direct table SELECT denied; allowlisted RPC excludes arbitrary JSON keys';
 END
 $probe$;
+
+RESET ROLE;
+
+-- Admin settings screen uses the admin RPC; ordinary authenticated users must be denied.
+SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000101',true);
+SET LOCAL ROLE authenticated;
+DO $probe$
+DECLARE config jsonb;
+BEGIN
+  IF has_table_privilege('authenticated','public.ibnm_config','SELECT') THEN
+    RAISE EXCEPTION 'authenticated must not have direct SELECT on ibnm_config';
+  END IF;
+  config := public.ibnm_config_admin();
+  IF config->>'__synthetic_private_marker' <> 'radio-probe-only' THEN
+    RAISE EXCEPTION 'Admin RPC did not return the complete config to the synthetic admin';
+  END IF;
+  RAISE NOTICE 'ADMIN CONFIG PASS: synthetic global admin can load the complete config through the protected RPC';
+END
+$probe$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000102',true);
+SET LOCAL ROLE authenticated;
+DO $probe$
+BEGIN
+  BEGIN
+    PERFORM public.ibnm_config_admin();
+    RAISE EXCEPTION 'Ordinary authenticated user unexpectedly read admin config';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'ADMIN CONFIG PASS: ordinary authenticated user denied';
+  END;
+END
+$probe$;
+RESET ROLE;
 
 -- Verify telemetry RPC exposure and bounded synthetic abuse characteristics.
 DO $probe$
