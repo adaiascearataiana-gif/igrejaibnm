@@ -10,10 +10,10 @@ import Link from 'next/link';
 
 type Aba = 'igreja' | 'horarios' | 'links' | 'pix' | 'aovivo';
 export default function PaginaIgreja() {
-  const recarregar = useRecarregarConfig(); const { ehAdm } = useAuth(); const cfgAtual = useConfig(); const { toast } = useToast();
+  const recarregar = useRecarregarConfig(); const { ehPrincipal } = useAuth(); const cfgAtual = useConfig(); const { toast } = useToast();
   const [c, setC] = useState<ConfigIgreja>(cfgAtual); const [aba, setAba] = useState<Aba>('igreja'); const [ocupado, setOcupado] = useState(false);
   useEffect(() => { setC(cfgAtual); }, [cfgAtual]);
-  if (!ehAdm) return <Vazio icone="🔒" titulo="Só o administrador geral" />;
+  if (!ehPrincipal) return <Vazio icone="🔒" titulo="Só a administração principal" />;
   const set = <K extends keyof ConfigIgreja>(k: K, v: ConfigIgreja[K]) => setC({ ...c, [k]: v });
   const e = (k: keyof ConfigIgreja) => ({ value: String(c[k] ?? ''), onChange: (ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(k, ev.target.value as never) });
   const salvar = async () => {
