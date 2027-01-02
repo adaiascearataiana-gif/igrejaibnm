@@ -7,7 +7,7 @@ on:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
   push:
-    branches: [feat/secretaria-igreja-completa]
+    branches: [feat/secretaria-igreja-completa, feat/ibnm-pode-publicar-recreated-20270102]
     paths:
       - "sql/**"
       - ".github/workflows/ibnm-sql-homologation.yml"
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   migrations:
-    name: Migrations 01–20 on disposable PostgreSQL
+    name: Migrations 01–21 on disposable PostgreSQL
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -78,7 +78,7 @@ jobs:
           ON CONFLICT (id) DO NOTHING;
           SQL
 
-      - name: Apply migrations 06–20
+      - name: Apply migrations 06–21
         shell: bash
         run: |
           set -euo pipefail
@@ -97,7 +97,8 @@ jobs:
             sql/17-secretaria-atas-protocolo-familias-revistas.sql \
             sql/18-indicadores-secretaria.sql \
             sql/19-recepcao-visitacao-diaconia-fiscal-gestoes-inventario.sql \
-            sql/20-hardening-autorizacao-e-aprovacao-atas.sql
+            sql/20-hardening-autorizacao-e-aprovacao-atas.sql \
+            sql/21-publicacao-administracao-principal.sql
           do
             echo "::group::Applying ${migration}"
             psql -v ON_ERROR_STOP=1 -f "${migration}"
@@ -106,3 +107,141 @@ jobs:
 
       - name: Run migration 20 authorization and approval regression test
         run: psql -v ON_ERROR_STOP=1 -f sql/tests/20-hardening-autorizacao-e-aprovacao-atas.test.sql
+
+      - name: Run public publishing authorization regression test
+        run: psql -v ON_ERROR_STOP=1 -f sql/tests/03-pode-publicar.test.sql
+
+      - name: Run complete public publishing and Storage security homologation (57 assertions)
+        run: psql -X -v ON_ERROR_STOP=1 -f sql/tests/ibnm-pode-publicar-homologacao.sql
+
+
+  real-storage-api:
+    name: Real Supabase Auth + Storage API (disposable local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install application dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+
+      - name: Initialize disposable local Supabase project
+        run: |
+          supabase init --force
+          supabase start --exclude studio,mail
+
+      - name: Export disposable local endpoints and keys
+        run: |
+          supabase status --env --output-format text > /tmp/supabase.env
+          set -a
+          source /tmp/supabase.env
+          set +a
+          SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-${ANON_KEY:-}}"
+          SUPABASE_SERVICE_ROLE_KEY="${SECRET_KEY:-${SERVICE_ROLE_KEY:-}}"
+          test -n "${API_URL:-}"
+          test -n "${DB_URL:-}"
+          test -n "$SUPABASE_ANON_KEY"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          {
+            echo "API_URL=$API_URL"
+            echo "DB_URL=$DB_URL"
+            echo "ANON_KEY=$SUPABASE_ANON_KEY"
+            echo "SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply migrations 01–05 to disposable Supabase
+        env:
+          PGCONNECT_TIMEOUT: "10"
+        run: |
+          set -euo pipefail
+          for migration in \
+            sql/01-base.sql \
+            sql/02-radio.sql \
+            sql/03-v2.sql \
+            sql/04-v3-1-discipulado-cuidado.sql \
+            sql/05-v3-1-ajustes.sql
+          do
+            echo "::group::Applying \${migration}"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+
+      - name: Seed first synthetic principal before migration 06
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO auth.users (
+            instance_id, id, aud, role, email, encrypted_password,
+            email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+            created_at, updated_at
+          ) VALUES (
+            '00000000-0000-0000-0000-000000000000',
+            '00000000-0000-4000-8000-000000000123',
+            'authenticated', 'authenticated',
+            'principal-storage@example.invalid',
+            crypt('Local-Storage-Test-2027!', gen_salt('bf')),
+            now(),
+            '{"provider":"email","providers":["email"]}'::jsonb,
+            '{"nome":"Principal sintético de homologação"}'::jsonb,
+            now(), now()
+          )
+          ON CONFLICT (id) DO NOTHING;
+          SQL
+
+      - name: Apply migrations 06–21 to disposable Supabase
+        run: |
+          set -euo pipefail
+          for migration in \
+            sql/06-permissoes-por-recurso.sql \
+            sql/07-radio-central.sql \
+            sql/08-auditoria-sincronizacao.sql \
+            sql/09-ebd.sql \
+            sql/10-voluntariado.sql \
+            sql/11-perguntas-recepcao.sql \
+            sql/12-recepcao-consentimento.sql \
+            sql/13-protecao-sincronizacao.sql \
+            sql/14-estudos-escalas.sql \
+            sql/15-avisos-escalas.sql \
+            sql/16-expansao-setores-ministeriais.sql \
+            sql/17-secretaria-atas-protocolo-familias-revistas.sql \
+            sql/18-indicadores-secretaria.sql \
+            sql/19-recepcao-visitacao-diaconia-fiscal-gestoes-inventario.sql \
+            sql/20-hardening-autorizacao-e-aprovacao-atas.sql \
+            sql/21-publicacao-administracao-principal.sql
+          do
+            echo "::group::Applying \${migration}"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            echo "::endgroup::"
+          done
+
+      - name: Exercise real Auth and Storage HTTP APIs with synthetic identities
+        working-directory: web
+        env:
+          SUPABASE_URL: \${{ env.API_URL }}
+          SUPABASE_ANON_KEY: \${{ env.ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: \${{ env.SERVICE_ROLE_KEY }}
+        run: node scripts/storage-api-homologation.mjs
+
+      - name: Stop disposable Supabase stack
+        if: always()
+        run: supabase stop

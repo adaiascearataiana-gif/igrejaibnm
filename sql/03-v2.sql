@@ -44,6 +44,33 @@ returns boolean language sql stable security definer set search_path = public, p
     where a.user_id = auth.uid() and s.chave = p_chave);
 $$;
 
+-- Autorização de publicação no bucket público.
+-- Publicar arquivos gerais é restrito às áreas que administram conteúdo
+-- público da igreja. Perfis e testemunhos pessoais seguem as exceções
+-- específicas por pasta e usuário nas policies de Storage abaixo.
+create or replace function public.ibnm_pode_publicar()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select auth.uid() is not null
+    and (
+      public.ibnm_is_adm()
+      or exists (
+        select 1
+        from public.ibnm_secao_adms a
+        join public.ibnm_secoes s on s.id = a.secao_id
+        where a.user_id = auth.uid()
+          and s.ativo = true
+          and s.chave in ('conteudo', 'comunidade', 'ministerios')
+      )
+    );
+$$;
+revoke all on function public.ibnm_pode_publicar() from public, anon;
+grant execute on function public.ibnm_pode_publicar() to authenticated;
+
 insert into public.ibnm_secoes (chave, nome, icone, descricao, tipo, ordem) values
   ('conteudo',   'Conteúdo',             '📝', 'Devocional, palavra pastoral, avisos e agenda', 'painel', 10),
   ('comunidade', 'Comunidade',           '🤝', 'Testemunhos, galeria, enquetes e grupos',       'painel', 20),
