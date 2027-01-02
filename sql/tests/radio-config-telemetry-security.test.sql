@@ -10,16 +10,29 @@ UPDATE public.ibnm_config
 SET valor = jsonb_set(coalesce(valor,'{}'::jsonb), '{__synthetic_private_marker}',
                       to_jsonb('radio-probe-only'::text), true)
 WHERE chave='igreja';
--- The principal profile was seeded before migration 06 by the integrated workflow.
--- Create only a legacy is_adm account and an ordinary account.
+
+-- Add canary fields inside public arrays and nested objects. The public RPC
+-- must rebuild every nested shape from its documented allowlist.
+UPDATE public.ibnm_config
+SET valor = jsonb_set(
+  jsonb_set(
+    jsonb_set(coalesce(valor,'{}'::jsonb), '{horarios}',
+      '[{"dia":"Domingo","hora":"18:00","titulo":"Culto","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
+    '{congregacoes}',
+      '[{"nome":"Congregação teste","endereco":"Rua Teste","horario":"Domingo","__synthetic_private_marker":"nested-secret"}]'::jsonb, true),
+  '{pix,__synthetic_private_marker}', '"nested-secret"'::jsonb, true)
+WHERE chave='igreja';
+-- Create a principal, a legacy is_adm account, and an ordinary account.
+-- The first profile is promoted by the base bootstrap trigger.
 INSERT INTO auth.users (id,email,raw_user_meta_data,raw_app_meta_data)
 VALUES
+ ('70000000-0000-4000-8000-000000000101','radio-admin@example.invalid','{"nome":"Synthetic Radio Principal"}','{"provider":"email"}'),
  ('70000000-0000-4000-8000-000000000102','radio-legacy-admin@example.invalid','{"nome":"Synthetic Legacy Admin"}','{"provider":"email"}'),
  ('70000000-0000-4000-8000-000000000103','radio-user@example.invalid','{"nome":"Synthetic Radio User"}','{"provider":"email"}');
 
 -- A principal may still encounter old accounts with is_adm=true.
 -- This synthetic legacy admin must not inherit the principal-only config screen.
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000123',true);
+SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000101',true);
 UPDATE public.ibnm_perfis SET is_adm=true
 WHERE id='70000000-0000-4000-8000-000000000102';
 
@@ -39,6 +52,11 @@ BEGIN
   IF config ? '__synthetic_private_marker' THEN
     RAISE EXCEPTION 'Public config RPC leaked a synthetic private marker';
   END IF;
+  IF (config->'horarios'->0) ? '__synthetic_private_marker'
+     OR (config->'congregacoes'->0) ? '__synthetic_private_marker'
+     OR (config->'pix') ? '__synthetic_private_marker' THEN
+    RAISE EXCEPTION 'Public config RPC leaked a nested synthetic private marker';
+  END IF;
   IF config->>'nome' IS NULL OR NOT (config ? 'radio') OR NOT (config ? 'pix') THEN
     RAISE EXCEPTION 'Public config projection omitted fields required by the app';
   END IF;
@@ -55,7 +73,7 @@ $probe$;
 RESET ROLE;
 
 -- Admin settings screen uses the admin RPC; ordinary authenticated users must be denied.
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000123',true);
+SELECT set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000101',true);
 SET LOCAL ROLE authenticated;
 DO $probe$
 DECLARE config jsonb;
