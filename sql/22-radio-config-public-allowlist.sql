@@ -50,7 +50,13 @@ as $nexus$
     ),
     'oferta', jsonb_build_object(
       'ativa', coalesce(valor->'oferta'->'ativa', 'true'::jsonb),
-      'tipos', coalesce(valor->'oferta'->'tipos', '[]'::jsonb),
+      'tipos', coalesce((
+        select jsonb_agg(t order by ord)
+        from jsonb_array_elements(
+          case when jsonb_typeof(valor->'oferta'->'tipos') = 'array' then valor->'oferta'->'tipos' else '[]'::jsonb end
+        ) with ordinality as tipo(t, ord)
+        where jsonb_typeof(t) = 'string'
+      ), '[]'::jsonb),
       'texto', coalesce(valor->'oferta'->'texto', '""'::jsonb)
     ),
     'radio', jsonb_build_object(
