@@ -24,7 +24,16 @@ as $nexus$
     'whatsapp', coalesce(valor->'whatsapp', '""'::jsonb),
     'email', coalesce(valor->'email', '""'::jsonb),
     'boas_vindas', coalesce(valor->'boas_vindas', '""'::jsonb),
-    'horarios', coalesce(valor->'horarios', '[]'::jsonb),
+    'horarios', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'dia', coalesce(h->'dia', '""'::jsonb),
+        'hora', coalesce(h->'hora', '""'::jsonb),
+        'titulo', coalesce(h->'titulo', '""'::jsonb)
+      ) order by ord)
+      from jsonb_array_elements(
+        case when jsonb_typeof(valor->'horarios') = 'array' then valor->'horarios' else '[]'::jsonb end
+      ) with ordinality as horario(h, ord)
+    ), '[]'::jsonb),
     'links', jsonb_build_object(
       'instagram', coalesce(valor->'links'->'instagram', '""'::jsonb),
       'youtube', coalesce(valor->'links'->'youtube', '""'::jsonb),
@@ -62,7 +71,16 @@ as $nexus$
       'titulo', coalesce(valor->'aovivo'->'titulo', '""'::jsonb),
       'texto', coalesce(valor->'aovivo'->'texto', '""'::jsonb)
     ),
-    'congregacoes', coalesce(valor->'congregacoes', '[]'::jsonb)
+    'congregacoes', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'nome', coalesce(c->'nome', '""'::jsonb),
+        'endereco', coalesce(c->'endereco', '""'::jsonb),
+        'horario', coalesce(c->'horario', '""'::jsonb)
+      ) order by ord)
+      from jsonb_array_elements(
+        case when jsonb_typeof(valor->'congregacoes') = 'array' then valor->'congregacoes' else '[]'::jsonb end
+      ) with ordinality as congregacao(c, ord)
+    ), '[]'::jsonb)
   )
   from public.ibnm_config
   where chave = 'igreja';
