@@ -1,0 +1,47 @@
+name: Rádio IBNM synthetic config and telemetry security probes
+
+on:
+  push:
+    branches:
+      - radio-config-telemetry-probes-20270102
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: radio_security_probe
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d radio_security_probe"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: radio_security_probe
+    steps:
+      - name: Checkout isolated probe branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bootstrap disposable Auth and Storage compatibility objects
+        run: psql -v ON_ERROR_STOP=1 -f sql/tests/homologation-bootstrap.sql
+      - name: Apply base and radio migrations to disposable PostgreSQL only
+        run: |
+          psql -v ON_ERROR_STOP=1 -f sql/01-base.sql
+          psql -v ON_ERROR_STOP=1 -f sql/02-radio.sql
+      - name: Run synthetic config exposure and telemetry probes
+        run: psql -v ON_ERROR_STOP=1 -f sql/tests/radio-config-telemetry-security.test.sql
